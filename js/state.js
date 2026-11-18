@@ -37,6 +37,48 @@ function sanitizeProfile(raw, fallbackId) {
   const base = createDefaultProfile({ id: fallbackId || raw?.id || `prof_${Date.now()}` });
   if (!raw || typeof raw !== 'object') return base;
 
+  const validTolerances = ['strict_dry', 'short_shower', 'moderate_rain', 'all_weather'];
+  const validWp = ['none', 'shower_ok', 'waterproof'];
+
+  const legacyToNewTolerance = (legacyVal) => {
+    if (legacyVal === 'avoid') return 'strict_dry';
+    if (legacyVal === 'all_weather') return 'all_weather';
+    if (legacyVal === 'flexible') return 'short_shower';
+    return null;
+  };
+
+  const morningTol = validTolerances.includes(raw.preferences?.morningRainTolerance)
+    ? raw.preferences.morningRainTolerance
+    : legacyToNewTolerance(raw.preferences?.rainTolerance) || base.preferences.morningRainTolerance;
+
+  const eveningTol = validTolerances.includes(raw.preferences?.eveningRainTolerance)
+    ? raw.preferences.eveningRainTolerance
+    : legacyToNewTolerance(raw.preferences?.rainTolerance) || base.preferences.eveningRainTolerance;
+
+  const rawZones = raw.gearZones || {};
+  const legacyGear = raw.gear || {};
+
+  const migratedJacketWarmth = rawZones.jacket?.warmth
+    || (legacyGear.jacket_mesh ? 'mesh' : legacyGear.jacket_textile ? 'winter' : 'allround');
+  const migratedJacketWp = rawZones.jacket?.waterproof
+    || (legacyGear.jacket_goretex ? 'waterproof' : base.gearZones.jacket.waterproof);
+
+  const migratedPantsWarmth = rawZones.pants?.warmth || base.gearZones.pants.warmth;
+  const migratedPantsWp = rawZones.pants?.waterproof
+    || (legacyGear.jacket_goretex ? 'waterproof' : base.gearZones.pants.waterproof);
+
+  const migratedGlovesWarmth = rawZones.gloves?.warmth
+    || (legacyGear.gloves_heated
+      ? 'heated'
+      : legacyGear.gloves_winter
+        ? 'winter'
+        : legacyGear.gloves_summer
+          ? 'summer'
+          : base.gearZones.gloves.warmth);
+  const migratedGlovesWp = rawZones.gloves?.waterproof || base.gearZones.gloves.waterproof;
+  const migratedBootsWp = rawZones.boots?.waterproof
+    || (legacyGear.jacket_goretex ? 'waterproof' : base.gearZones.boots.waterproof);
+
   return {
     id: String(raw.id || base.id),
     name: String(raw.name || base.name).slice(0, 60),
@@ -59,15 +101,35 @@ function sanitizeProfile(raw, fallbackId) {
         : base.route.workdays,
     },
     preferences: {
-      rainTolerance: ['avoid', 'flexible', 'all_weather'].includes(raw.preferences?.rainTolerance)
-        ? raw.preferences.rainTolerance
-        : base.preferences.rainTolerance,
+      morningRainTolerance: morningTol,
+      eveningRainTolerance: eveningTol,
       minTemp: clampNumber(raw.preferences?.minTemp, 0, 18, base.preferences.minTemp),
       maxGusts: clampNumber(raw.preferences?.maxGusts, 35, 80, base.preferences.maxGusts),
     },
+    gearZones: {
+      jacket: {
+        warmth: ['mesh', 'allround', 'winter'].includes(migratedJacketWarmth) ? migratedJacketWarmth : 'winter',
+        waterproof: validWp.includes(migratedJacketWp) ? migratedJacketWp : 'shower_ok',
+      },
+      pants: {
+        warmth: ['jeans', 'allround', 'winter'].includes(migratedPantsWarmth) ? migratedPantsWarmth : 'winter',
+        waterproof: validWp.includes(migratedPantsWp) ? migratedPantsWp : 'none',
+      },
+      gloves: {
+        warmth: ['summer', 'mid', 'winter', 'heated'].includes(migratedGlovesWarmth) ? migratedGlovesWarmth : 'heated',
+        waterproof: validWp.includes(migratedGlovesWp) ? migratedGlovesWp : 'waterproof',
+      },
+      boots: {
+        waterproof: validWp.includes(migratedBootsWp) ? migratedBootsWp : 'shower_ok',
+      },
+    },
     gear: {
-      ...base.gear,
-      ...(raw.gear && typeof raw.gear === 'object' ? raw.gear : {}),
+      rain_jacket: Boolean(legacyGear.rain_jacket ?? legacyGear.extra_rainsuit ?? base.gear.rain_jacket),
+      rain_pants: Boolean(legacyGear.rain_pants ?? legacyGear.extra_rainsuit ?? base.gear.rain_pants),
+      rain_overshoes: Boolean(legacyGear.rain_overshoes ?? base.gear.rain_overshoes),
+      extra_pinlock: Boolean(legacyGear.extra_pinlock ?? base.gear.extra_pinlock),
+      extra_sunvisor: Boolean(legacyGear.extra_sunvisor ?? base.gear.extra_sunvisor),
+      extra_collar: Boolean(legacyGear.extra_collar ?? base.gear.extra_collar),
     },
     garage: {
       motorcycle: {

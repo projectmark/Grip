@@ -728,8 +728,52 @@ button, input, select {
 }
 
 .gear-item.missing {
-  border-color: color-mix(in srgb, var(--m3-status-yellow-main) 60%, transparent);
-  background: color-mix(in srgb, var(--m3-status-yellow-container) 25%, var(--md-sys-color-surface-container-lowest));
+  border-color: color-mix(in srgb, var(--m3-status-red-main) 45%, transparent);
+  background: color-mix(in srgb, var(--m3-status-red-container) 35%, var(--md-sys-color-surface-container-lowest));
+}
+
+.gear-item.warn {
+  border-color: color-mix(in srgb, var(--m3-status-yellow-main) 55%, transparent);
+  background: color-mix(in srgb, var(--m3-status-yellow-container) 30%, var(--md-sys-color-surface-container-lowest));
+}
+
+.gear-zone-card {
+  padding: var(--md-space-4);
+  border-radius: var(--md-sys-shape-corner-large);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-lowest);
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-space-3);
+}
+
+.tolerance-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tolerance-option {
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: var(--md-sys-shape-corner-medium);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-lowest);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  cursor: pointer;
+  transition: border-color 150ms, background-color 150ms;
+}
+
+.tolerance-option:hover {
+  border-color: var(--md-sys-color-primary);
+}
+
+.tolerance-option.active {
+  border: 2px solid var(--md-sys-color-primary);
+  background: color-mix(in srgb, var(--md-sys-color-primary-container) 45%, var(--md-sys-color-surface-container-lowest));
 }
 
 .gear-emoji {

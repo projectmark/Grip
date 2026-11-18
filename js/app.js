@@ -519,22 +519,37 @@ function setupEventListeners() {
     }
   });
 
-  document.getElementById('gear-toggles-wrap').addEventListener('click', (e) => {
-    const chip = e.target.closest('[data-gear-toggle]');
-    if (!chip) return;
-    const gearId = chip.dataset.gearToggle;
+  document.getElementById('gear-zones-wrap').addEventListener('change', (e) => {
+    const sel = e.target.closest('[data-gear-zone]');
+    if (!sel) return;
+    const [zoneId, prop] = sel.dataset.gearZone.split(':');
     store.updateActiveProfile((p) => {
-      p.gear[gearId] = !p.gear[gearId];
+      if (!p.gearZones[zoneId]) p.gearZones[zoneId] = {};
+      p.gearZones[zoneId][prop] = sel.value;
     });
-    // Gear kan score aanpassen (verwarmde handschoenen, regenpak, doorwaaijas) -> lokaal herberekenen!
     recalculateScoresWithoutRefetch();
   });
 
-  document.getElementById('rider-tolerance-cards').addEventListener('click', (e) => {
-    const card = e.target.closest('[data-rain-tolerance]');
-    if (!card) return;
+  document.getElementById('gear-extras-wrap').addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-gear-extra]');
+    if (!chip) return;
+    const gearId = chip.dataset.gearExtra;
     store.updateActiveProfile((p) => {
-      p.preferences.rainTolerance = card.dataset.rainTolerance;
+      p.gear[gearId] = !p.gear[gearId];
+    });
+    recalculateScoresWithoutRefetch();
+  });
+
+  document.getElementById('trip-tolerance-split').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-trip-tolerance]');
+    if (!btn) return;
+    const [direction, tolId] = btn.dataset.tripTolerance.split(':');
+    store.updateActiveProfile((p) => {
+      if (direction === 'evening') {
+        p.preferences.eveningRainTolerance = tolId;
+      } else {
+        p.preferences.morningRainTolerance = tolId;
+      }
     });
     recalculateScoresWithoutRefetch();
   });

@@ -415,23 +415,36 @@
           <article class="m3-card">
             <div class="card-header">
               <div>
-                <h3 class="card-title">Mijn Kledingkast</h3>
-                <p class="card-subtitle">Stuur je persoonlijke score en kledingadvies</p>
+                <h3 class="card-title">Mijn Kledingkast (Warmte &amp; Waterdichtheid)</h3>
+                <p class="card-subtitle">Geef per onderdeel aan of het een kort buitje (5–10 min), langdurige regen of helemaal geen water aankan</p>
               </div>
             </div>
-            <div class="gear-toggle-grid" id="gear-toggles-wrap"></div>
+            <div class="grid-2" id="gear-zones-wrap"></div>
+            <div style="padding-top:8px; border-top:1px solid var(--md-sys-color-outline-variant);">
+              <p class="card-subtitle" style="margin-bottom:10px; font-weight:600;">Losse regenkleding &amp; helm-extra's:</p>
+              <div class="gear-toggle-grid" id="gear-extras-wrap"></div>
+            </div>
           </article>
 
           <!-- Rijstijl & Persoonlijke Drempels -->
           <article class="m3-card">
             <div class="card-header">
               <div>
-                <h3 class="card-title">Rijstijl &amp; Persoonlijke Limieten</h3>
-                <p class="card-subtitle">Stel in hoeveel regen, kou en windstoten jij acceptabel vindt</p>
+                <h3 class="card-title">Regentolerantie (Ochtend vs. Avond) &amp; Limieten</h3>
+                <p class="card-subtitle">Kies apart of je 's ochtends droog op werk wilt aankomen en of een natte rit 's avonds naar huis wel oké is</p>
               </div>
             </div>
 
-            <div class="grid-3" id="rider-tolerance-cards"></div>
+            <div class="grid-2" id="trip-tolerance-split">
+              <div class="m3-card filled" style="padding:16px; gap:10px;">
+                <strong>🌅 Heenrit (Ochtend naar werk)</strong>
+                <div class="tolerance-stack" id="morning-tolerance-list"></div>
+              </div>
+              <div class="m3-card filled" style="padding:16px; gap:10px;">
+                <strong>🌆 Terugrit (Avond naar huis)</strong>
+                <div class="tolerance-stack" id="evening-tolerance-list"></div>
+              </div>
+            </div>
 
             <div class="grid-2" style="margin-top:8px;">
               <div class="m3-slider-row">

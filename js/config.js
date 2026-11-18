@@ -122,37 +122,101 @@ export const DEDUCTION_RULES = {
   },
 };
 
-export const RIDER_PROFILES = {
-  avoid: {
-    id: 'avoid',
-    label: 'Droogrijder',
-    desc: 'Alleen bij droog asfalt en voorspelbaar rustig weer',
+export const WATERPROOF_LEVELS = {
+  none: {
+    id: 'none',
+    label: 'Niet waterdicht',
+    shortLabel: 'Niet waterdicht',
+    desc: 'Wordt nat bij vrijwel elke regenbui',
   },
-  flexible: {
-    id: 'flexible',
-    label: 'Flexibel',
-    desc: 'Een klein buitje is prima met goed pak, maar liever geen stortregen',
+  shower_ok: {
+    id: 'shower_ok',
+    label: 'Redelijk (5–10m oké)',
+    shortLabel: 'Redelijk waterdicht',
+    desc: 'Houdt een kort buitje (5–10 min) tegen, slaat door bij langdurige/gietende regen',
   },
-  all_weather: {
-    id: 'all_weather',
-    label: 'Doorrijder',
-    desc: 'Rijdt het hele jaar door tenzij het glad of gevaarlijk stormachtig is',
+  waterproof: {
+    id: 'waterproof',
+    label: '100% Waterdicht',
+    shortLabel: '100% Waterdicht',
+    desc: 'Blijft droog, ook tijdens langdurige of zware regenval',
   },
 };
 
-export const GEAR_CATALOG = [
-  { id: 'gloves_summer', category: 'handschoenen', label: 'Zomerhandschoenen', emoji: '🧤' },
-  { id: 'gloves_mid', category: 'handschoenen', label: 'Mid-season handschoenen', emoji: '🧤' },
-  { id: 'gloves_winter', category: 'handschoenen', label: 'Winterhandschoenen', emoji: '🧤' },
-  { id: 'gloves_heated', category: 'handschoenen', label: 'Verwarmde handschoenen / handvatverwarming', emoji: '🔥' },
-  { id: 'jacket_mesh', category: 'pak', label: 'Doorwaaijas (Mesh)', emoji: '🌬️' },
-  { id: 'jacket_leather', category: 'pak', label: 'Leren motorpak / jas', emoji: '🧥' },
-  { id: 'jacket_textile', category: 'pak', label: 'Textieljas + thermovoering', emoji: '🧥' },
-  { id: 'jacket_goretex', category: 'pak', label: 'Gelamineerd waterdicht pak (Gore-Tex)', emoji: '🛡️' },
-  { id: 'extra_rainsuit', category: 'extras', label: 'Los regenpak', emoji: '☔' },
-  { id: 'extra_pinlock', category: 'extras', label: 'Pinlock anti-condens vizier', emoji: '🪖' },
-  { id: 'extra_sunvisor', category: 'extras', label: 'Zonnevizier / donker vizier', emoji: '🕶️' },
-  { id: 'extra_collar', category: 'extras', label: 'Windkol / nekwarmer', emoji: '🧣' },
+export const TRIP_RAIN_TOLERANCES = {
+  strict_dry: {
+    id: 'strict_dry',
+    baseProfile: 'avoid',
+    label: 'Droog aankomen',
+    desc: 'Liever geen regen onderweg; je wilt droog op bestemming aankomen.',
+  },
+  short_shower: {
+    id: 'short_shower',
+    baseProfile: 'flexible',
+    label: 'Kort buitje oké (5–10 min)',
+    desc: 'Een licht of kort buitje (5–10 min) kan wel, gietende regen over het traject niet.',
+  },
+  moderate_rain: {
+    id: 'moderate_rain',
+    baseProfile: 'flexible',
+    label: 'Incidenteel nat / matige bui oké',
+    desc: 'Regen onderweg is prima zolang het niet giet of door je kleding slaat.',
+  },
+  all_weather: {
+    id: 'all_weather',
+    baseProfile: 'all_weather',
+    label: 'Nat is prima (Doorrijder)',
+    desc: 'Regen maakt weinig uit; alleen rood bij gevaar (vorst, onweer, storm, wolkbreuk).',
+  },
+};
+
+export const GEAR_ZONES_CONFIG = [
+  {
+    id: 'jacket',
+    emoji: '🧥',
+    label: 'Motorjas',
+    warmthOptions: [
+      { id: 'mesh', label: 'Doorwaaijas (Mesh)' },
+      { id: 'allround', label: '3-seizoenen / Leer' },
+      { id: 'winter', label: 'Warme jas (Thermo)' },
+    ],
+  },
+  {
+    id: 'pants',
+    emoji: '👖',
+    label: 'Motorbroek',
+    warmthOptions: [
+      { id: 'jeans', label: 'Motorjeans / Zomer' },
+      { id: 'allround', label: 'Textiel / Leer' },
+      { id: 'winter', label: 'Warme winterbroek' },
+    ],
+  },
+  {
+    id: 'gloves',
+    emoji: '🧤',
+    label: 'Handschoenen',
+    warmthOptions: [
+      { id: 'summer', label: 'Zomerhandschoenen' },
+      { id: 'mid', label: 'Mid-season' },
+      { id: 'winter', label: 'Winterhandschoenen' },
+      { id: 'heated', label: 'Verwarmd / Handvat' },
+    ],
+  },
+  {
+    id: 'boots',
+    emoji: '🥾',
+    label: 'Laarzen & Sokken-bescherming',
+    warmthOptions: null,
+  },
+];
+
+export const GEAR_EXTRAS_CATALOG = [
+  { id: 'rain_jacket', label: 'Losse regenjas', emoji: '☔' },
+  { id: 'rain_pants', label: 'Losse regenbroek', emoji: '🛡️' },
+  { id: 'rain_overshoes', label: 'Regenoverschoenen (tegen natte sokken)', emoji: '🥾' },
+  { id: 'extra_pinlock', label: 'Pinlock anti-condens vizier', emoji: '🪖' },
+  { id: 'extra_sunvisor', label: 'Zonnevizier / donker vizier', emoji: '🕶️' },
+  { id: 'extra_collar', label: 'Windkol / nekwarmer', emoji: '🧣' },
 ];
 
 export const NL_CITIES = [
@@ -347,21 +411,23 @@ export function createDefaultProfile(overrides = {}) {
       ...(overrides.route || {}),
     },
     preferences: {
-      rainTolerance: 'flexible',
+      morningRainTolerance: 'short_shower',
+      eveningRainTolerance: 'moderate_rain',
       minTemp: 8,
       maxGusts: 55,
       ...(overrides.preferences || {}),
     },
+    gearZones: {
+      jacket: { warmth: 'winter', waterproof: 'shower_ok' },
+      pants: { warmth: 'winter', waterproof: 'none' },
+      gloves: { warmth: 'heated', waterproof: 'waterproof' },
+      boots: { waterproof: 'shower_ok' },
+      ...(overrides.gearZones || {}),
+    },
     gear: {
-      gloves_summer: false,
-      gloves_mid: true,
-      gloves_winter: true,
-      gloves_heated: false,
-      jacket_mesh: false,
-      jacket_leather: false,
-      jacket_textile: true,
-      jacket_goretex: false,
-      extra_rainsuit: true,
+      rain_jacket: false,
+      rain_pants: false,
+      rain_overshoes: false,
       extra_pinlock: true,
       extra_sunvisor: true,
       extra_collar: true,

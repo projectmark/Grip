@@ -4,10 +4,12 @@
 
 import {
   COMMUTE_PRESETS,
-  GEAR_CATALOG,
-  RIDER_PROFILES,
+  GEAR_EXTRAS_CATALOG,
+  GEAR_ZONES_CONFIG,
   THRESHOLDS,
+  TRIP_RAIN_TOLERANCES,
   VEHICLE_PRESETS,
+  WATERPROOF_LEVELS,
 } from './config.js';
 import { CORRIDOR_SCENARIO_LABELS, getWmoInfo, kmhToBeaufort, scoreSlot } from './score-engine.js';
 
@@ -224,14 +226,14 @@ export function renderCockpit(ctx) {
   document.getElementById('cockpit-gear-list').innerHTML = gearAdvice
     .map(
       (g) => `
-      <div class="gear-item ${g.owned ? 'owned' : 'missing'}">
+      <div class="gear-item ${g.status || (g.owned ? 'owned' : 'missing')}">
         <span class="gear-emoji">${g.emoji}</span>
         <div>
           <div style="font-weight:700; font-size:0.88rem;">${escapeHtml(g.title)}</div>
           <div style="font-size:0.78rem; color:var(--md-sys-color-on-surface-variant);">${escapeHtml(g.reason)}</div>
           ${
-            !g.owned && g.missingHint
-              ? `<div style="font-size:0.74rem; color:var(--m3-status-yellow-main); font-weight:600; margin-top:2px;">⚠ ${escapeHtml(g.missingHint)}</div>`
+            g.missingHint
+              ? `<div style="font-size:0.74rem; color:${g.status === 'missing' ? 'var(--m3-status-red-main)' : 'var(--m3-status-yellow-main)'}; font-weight:600; margin-top:2px;">⚠ ${escapeHtml(g.missingHint)}</div>`
               : ''
           }
         </div>
@@ -776,11 +778,48 @@ export function renderProfilesView(ctx) {
   if (document.activeElement !== nameIn) nameIn.value = profile.name;
   if (document.activeElement !== tagIn) tagIn.value = profile.riderTag;
 
-  // Gear toggles
-  document.getElementById('gear-toggles-wrap').innerHTML = GEAR_CATALOG.map((g) => {
+  // 4-Zone Gear Closet Matrix
+  const zones = profile.gearZones || {};
+  document.getElementById('gear-zones-wrap').innerHTML = GEAR_ZONES_CONFIG.map((zone) => {
+    const zState = zones[zone.id] || {};
+    const wpOptions = Object.values(WATERPROOF_LEVELS);
+    return `
+      <div class="gear-zone-card">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="font-size:1.3rem;">${zone.emoji}</span>
+          <strong>${escapeHtml(zone.label)}</strong>
+        </div>
+        <div class="${zone.warmthOptions ? 'grid-2' : ''}" style="gap:10px;">
+          ${
+            zone.warmthOptions
+              ? `<div class="m3-field">
+                   <label for="zone-${zone.id}-warmth">Warmte / Type</label>
+                   <select class="m3-select" id="zone-${zone.id}-warmth" data-gear-zone="${zone.id}:warmth">
+                     ${zone.warmthOptions
+                       .map((o) => `<option value="${o.id}" ${zState.warmth === o.id ? 'selected' : ''}>${escapeHtml(o.label)}</option>`)
+                       .join('')}
+                   </select>
+                 </div>`
+              : ''
+          }
+          <div class="m3-field">
+            <label for="zone-${zone.id}-wp">Waterdichtheid</label>
+            <select class="m3-select" id="zone-${zone.id}-wp" data-gear-zone="${zone.id}:waterproof">
+              ${wpOptions
+                .map((wp) => `<option value="${wp.id}" ${zState.waterproof === wp.id ? 'selected' : ''}>${escapeHtml(wp.label)}</option>`)
+                .join('')}
+            </select>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // Loose rain gear & helmet extras
+  document.getElementById('gear-extras-wrap').innerHTML = GEAR_EXTRAS_CATALOG.map((g) => {
     const owned = Boolean(profile.gear[g.id]);
     return `
-      <button class="m3-chip ${owned ? 'selected' : ''}" type="button" data-gear-toggle="${g.id}">
+      <button class="m3-chip ${owned ? 'selected' : ''}" type="button" data-gear-extra="${g.id}">
         <span>${g.emoji}</span>
         <span>${escapeHtml(g.label)}</span>
         ${owned ? '<strong>✓</strong>' : ''}
@@ -788,21 +827,26 @@ export function renderProfilesView(ctx) {
     `;
   }).join('');
 
-  // Rider tolerance cards
-  document.getElementById('rider-tolerance-cards').innerHTML = Object.values(RIDER_PROFILES)
-    .map((rp) => {
-      const selected = profile.preferences.rainTolerance === rp.id;
-      return `
-        <button class="profile-card ${selected ? 'active' : ''}" type="button" data-rain-tolerance="${rp.id}" style="text-align:left;">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <strong>${escapeHtml(rp.label)}</strong>
-            ${selected ? '<span class="status-badge status-green">Gekozen</span>' : ''}
-          </div>
-          <span style="font-size:0.82rem; color:var(--md-sys-color-on-surface-variant);">${escapeHtml(rp.desc)}</span>
-        </button>
-      `;
-    })
-    .join('');
+  // Split Morning vs Evening Rain Tolerance
+  const renderTolColumn = (containerId, direction, currentId) => {
+    document.getElementById(containerId).innerHTML = Object.values(TRIP_RAIN_TOLERANCES)
+      .map((tol) => {
+        const active = currentId === tol.id;
+        return `
+          <button class="tolerance-option ${active ? 'active' : ''}" type="button" data-trip-tolerance="${direction}:${tol.id}">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <strong style="font-size:0.88rem;">${escapeHtml(tol.label)}</strong>
+              ${active ? '<span class="status-badge status-blue">Gekozen</span>' : ''}
+            </div>
+            <span style="font-size:0.78rem; color:var(--md-sys-color-on-surface-variant);">${escapeHtml(tol.desc)}</span>
+          </button>
+        `;
+      })
+      .join('');
+  };
+
+  renderTolColumn('morning-tolerance-list', 'morning', profile.preferences.morningRainTolerance);
+  renderTolColumn('evening-tolerance-list', 'evening', profile.preferences.eveningRainTolerance);
 
   document.getElementById('slider-min-temp').value = String(profile.preferences.minTemp);
   document.getElementById('label-min-temp').textContent = `${profile.preferences.minTemp} °C`;
@@ -860,10 +904,15 @@ export function renderScoreBreakdownDialog(ctx) {
 
   const renderTripSection = (trip) => {
     const deductions = trip.deductions || [];
+    const tolLabel = trip.toleranceInfo?.label || '';
+    const expLabel = trip.rainExposure?.label || '';
     return `
       <div class="m3-card" style="padding:14px;">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <strong>${escapeHtml(trip.label)} (${trip.departureClock} → ${trip.arrivalClock})</strong>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <div>
+            <strong>${escapeHtml(trip.label)} (${trip.departureClock} → ${trip.arrivalClock})</strong>
+            <div style="font-size:0.76rem; color:var(--md-sys-color-on-surface-variant);">${escapeHtml(tolLabel)} · ${escapeHtml(expLabel)}</div>
+          </div>
           <span class="status-badge ${badgeClass(trip.verdict)} mono">${trip.score} / 100</span>
         </div>
         ${
@@ -923,7 +972,7 @@ export function renderScoreBreakdownDialog(ctx) {
         <div class="tech-meta-item">
           <span class="tech-meta-label">Actief profiel</span>
           <span>${escapeHtml(profile.name)}</span>
-          <span style="opacity:0.75;">Min. ${profile.preferences.minTemp} °C · Max. ${profile.preferences.maxGusts} km/u · ${profile.gear.gloves_heated ? 'Verwarmde handschoenen aan' : 'Geen verwarmde handschoenen'}</span>
+          <span style="opacity:0.75;">Min. ${profile.preferences.minTemp} °C · Max. ${profile.preferences.maxGusts} km/u · ${profile.gearZones?.gloves?.warmth === 'heated' ? 'Verwarmde handschoenen aan' : 'Geen verwarmde handschoenen'}</span>
         </div>
       </div>
     </div>

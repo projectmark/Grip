@@ -363,7 +363,7 @@ export async function evaluateCommuteTrip({
 
   // Bereken alternatieve vertrektijden (hergebruikt dezelfde routeGeo en forecastMap — 0 extra API calls!)
   const alternatives = computeDepartureAlternatives(
-    { routeGeo, origin, destination, departureDate, forecastMap },
+    { direction, routeGeo, origin, destination, departureDate, forecastMap },
     profile
   );
 
@@ -373,7 +373,7 @@ export async function evaluateCommuteTrip({
   };
 }
 
-export function computeDepartureAlternatives({ routeGeo, origin, destination, departureDate, forecastMap }, profile) {
+export function computeDepartureAlternatives({ direction = 'morning', routeGeo, origin, destination, departureDate, forecastMap }, profile) {
   const offsets = [-30, -15, 0, 15, 30, 45, 60, 90];
   let bestFound = false;
 
@@ -381,7 +381,7 @@ export function computeDepartureAlternatives({ routeGeo, origin, destination, de
     const altDep = new Date(departureDate.getTime() + shiftMin * 60 * 1000);
     const rawCps = build15MinCheckpoints(routeGeo, origin, destination, altDep);
     const hydrated = hydrateCheckpointsWithForecasts(rawCps, forecastMap);
-    const scored = scoreCommuteTrip({ checkpoints: hydrated }, profile);
+    const scored = scoreCommuteTrip({ direction, checkpoints: hydrated }, profile);
 
     return {
       shiftMin,
