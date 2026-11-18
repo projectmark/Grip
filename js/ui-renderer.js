@@ -29,6 +29,8 @@ const ICONS = {
     '<svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M20.38 8.57l-1.23 1.85a8 8 0 0 1-.22 7.58H5.07A8 8 0 0 1 15.58 6.85l1.85-1.23A10 10 0 0 0 3.35 19a2 2 0 0 0 1.72 1h13.85a2 2 0 0 0 1.74-1 10 10 0 0 0-.27-10.44zm-9.79 6.84a2 2 0 0 0 2.83 0l5.66-8.49-8.49 5.66a2 2 0 0 0 0 2.83z"/></svg>',
   theme:
     '<svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg>',
+  settings:
+    '<svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.62-.07.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>',
   info:
     '<svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg>',
   refresh:
@@ -193,14 +195,16 @@ function verdictLabel(verdict) {
       : verdictMeta.subline;
   document.getElementById('hero-verdict-summary').textContent = summaryText;
 
+  const hidePoints = Boolean(ctx.state?.settings?.hideIntermediateScores);
+
   document.getElementById('hero-trip-pills').innerHTML = `
     <span class="trip-pill">
       <span>🌅 Heen ${escapeHtml(morningTrip.departureClock)}</span>
-      <span class="status-badge ${badgeClass(morningTrip.verdict)} mono">${morningTrip.score} pt</span>
+      <span class="status-badge ${badgeClass(morningTrip.verdict)} mono">${hidePoints ? verdictLabel(morningTrip.verdict) : `${morningTrip.score} pt`}</span>
     </span>
     <span class="trip-pill">
       <span>🌆 Terug ${escapeHtml(eveningTrip.departureClock)}</span>
-      <span class="status-badge ${badgeClass(eveningTrip.verdict)} mono">${eveningTrip.score} pt</span>
+      <span class="status-badge ${badgeClass(eveningTrip.verdict)} mono">${hidePoints ? verdictLabel(eveningTrip.verdict) : `${eveningTrip.score} pt`}</span>
     </span>
     <span class="trip-pill">
       <span>🏍️ ${escapeHtml(profile.garage.motorcycle.name)}</span>
@@ -349,7 +353,7 @@ function verdictLabel(verdict) {
   `;
 
   renderHourlyStrip(originForecast, profile, animate);
-  renderDailyForecast(originForecast, profile, animate);
+  renderDailyForecast(originForecast, profile, animate, hidePoints);
 }
 
 function renderHourlyStrip(forecast, profile, animate = true) {
@@ -410,7 +414,7 @@ function renderHourlyStrip(forecast, profile, animate = true) {
   container.innerHTML = slice.join('');
 }
 
-function renderDailyForecast(forecast, profile, animate = true) {
+function renderDailyForecast(forecast, profile, animate = true, hidePoints = true) {
   const container = document.getElementById('daily-forecast-list');
   const d = forecast?.daily;
   if (!d?.time?.length) {
@@ -465,7 +469,7 @@ function renderDailyForecast(forecast, profile, animate = true) {
           <span class="daily-rain status-badge ${rain >= 0.1 ? 'status-blue' : 'status-neutral'} mono">
             ${rain >= 0.1 ? `💧 ${fmtNum(rain, 1)} mm` : '☀️ 0%'}
           </span>
-          <span class="status-badge ${badgeClass(estEval.verdict)} mono">${estEval.score} pt</span>
+          ${hidePoints ? '' : `<span class="status-badge ${badgeClass(estEval.verdict)} mono">${estEval.score} pt</span>`}
         </div>
       `;
     })
@@ -525,6 +529,8 @@ function renderDailyForecast(forecast, profile, animate = true) {
   document.getElementById('route-checkpoints-subtitle').textContent =
     `${trip.origin.name} → ${trip.destination.name} · ${trip.departureClock} → ${trip.arrivalClock}`;
 
+  const hidePoints = Boolean(ctx.state?.settings?.hideIntermediateScores);
+
   // Alternatives row
   document.getElementById('route-alternatives-row').innerHTML = (trip.alternatives || [])
     .map(
@@ -532,7 +538,7 @@ function renderDailyForecast(forecast, profile, animate = true) {
       <button class="alt-chip ${alt.shiftMin === 0 ? 'current' : ''} ${alt.bestAlternative ? 'recommended' : ''}"
               type="button" data-alt-shift="${alt.shiftMin}" title="Klik om vertrektijd aan te passen naar ${alt.clockTime} (${fmtNum(alt.maxRainMm, 1)} mm)">
         <span style="font-weight:700;">${alt.label} · ${alt.clockTime}</span>
-        <span class="mono" style="font-weight:800;">${alt.score} pt</span>
+        <span class="mono" style="font-weight:800;">${hidePoints ? verdictLabel(alt.verdict) : `${alt.score} pt`}</span>
         ${alt.bestAlternative ? '<span style="font-size:0.68rem; font-weight:800;">★ Beste optie</span>' : ''}
       </button>`
     )
@@ -580,17 +586,21 @@ function renderDailyForecast(forecast, profile, animate = true) {
             ${
               ev.deductions.length
                 ? `<div style="font-size:0.78rem; color:var(--md-sys-color-on-surface-variant);">
-                     ${ev.deductions.map((d) => `• ${escapeHtml(d.title)} (${d.points} pt)`).join(' &nbsp; ')}
+                     ${ev.deductions.map((d) => `• ${escapeHtml(d.title)}${hidePoints ? '' : ` (${d.points} pt)`}`).join(' &nbsp; ')}
                    </div>`
                 : ''
             }
           </div>
 
           <div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px;">
-            <span class="status-badge ${badgeClass(ev.verdict)} mono" style="font-size:0.92rem; padding:6px 14px;">
-              ${ev.score} / 100
-            </span>
-            <span style="font-size:0.74rem; color:var(--md-sys-color-on-surface-variant);">${verdictLabel(ev.verdict)}</span>
+            ${
+              hidePoints
+                ? `<span class="status-badge ${badgeClass(ev.verdict)}" style="font-size:0.86rem; padding:6px 14px;">${verdictLabel(ev.verdict)}</span>`
+                : `<span class="status-badge ${badgeClass(ev.verdict)} mono" style="font-size:0.92rem; padding:6px 14px;">
+                     ${ev.score} / 100
+                   </span>
+                   <span style="font-size:0.74rem; color:var(--md-sys-color-on-surface-variant);">${verdictLabel(ev.verdict)}</span>`
+            }
           </div>
         </article>
       `;
@@ -924,7 +934,8 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
 }
 
   function renderSimpleMode(ctx) {
-  const { dayScore, profile, fuelComparison, dayMode } = ctx;
+  const { dayScore, profile, fuelComparison, dayMode, state } = ctx;
+  const hidePoints = Boolean(state?.settings?.hideIntermediateScores);
   document.getElementById('simple-route-label').textContent =
     `${profile.route.origin.name} → ${profile.route.destination.name} · ${dayMode === 'next_workday' ? 'Volgende werkdag' : 'Vandaag'}`;
 
@@ -944,12 +955,12 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
     <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px;">
       <div class="m3-card elevated">
         <strong>Heenrit (${dayScore.morningTrip.departureClock})</strong>
-        <div class="mono" style="font-size:1.4rem; font-weight:800;">${dayScore.morningTrip.score} pt · ${fmtNum(dayScore.morningTrip.summary.maxRainMm, 1)} mm</div>
+        <div class="mono" style="font-size:1.4rem; font-weight:800;">${hidePoints ? verdictLabel(dayScore.morningTrip.verdict) : `${dayScore.morningTrip.score} pt`} · ${fmtNum(dayScore.morningTrip.summary.maxRainMm, 1)} mm</div>
         <span class="card-subtitle">Min ${fmtNum(dayScore.morningTrip.summary.minTemp, 1)} °C · Stoot ${Math.round(dayScore.morningTrip.summary.maxGustsKmh)} km/u</span>
       </div>
       <div class="m3-card elevated">
         <strong>Terugrit (${dayScore.eveningTrip.departureClock})</strong>
-        <div class="mono" style="font-size:1.4rem; font-weight:800;">${dayScore.eveningTrip.score} pt · ${fmtNum(dayScore.eveningTrip.summary.maxRainMm, 1)} mm</div>
+        <div class="mono" style="font-size:1.4rem; font-weight:800;">${hidePoints ? verdictLabel(dayScore.eveningTrip.verdict) : `${dayScore.eveningTrip.score} pt`} · ${fmtNum(dayScore.eveningTrip.summary.maxRainMm, 1)} mm</div>
         <span class="card-subtitle">Min ${fmtNum(dayScore.eveningTrip.summary.minTemp, 1)} °C · Stoot ${Math.round(dayScore.eveningTrip.summary.maxGustsKmh)} km/u</span>
       </div>
       <div class="m3-card elevated">
@@ -1048,6 +1059,18 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
   `;
 }
 
+  function renderSettingsView(ctx) {
+    const settings = ctx.state?.settings || {};
+    const theme = settings.theme || 'light';
+    document.querySelectorAll('#settings-theme-seg [data-theme-choice]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.themeChoice === theme);
+    });
+    const hideToggle = document.getElementById('toggle-hide-intermediate-scores');
+    if (hideToggle) {
+      hideToggle.checked = Boolean(settings.hideIntermediateScores);
+    }
+  }
+
   global.GRIP = global.GRIP || {};
   global.GRIP.UIRenderer = {
     escapeHtml,
@@ -1059,6 +1082,7 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
     renderRouteView,
     renderGarageView,
     renderProfilesView,
+    renderSettingsView,
     renderSimpleMode,
     renderScoreBreakdownDialog,
   };

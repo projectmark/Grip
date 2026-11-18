@@ -43,7 +43,7 @@
 
       <div class="rail-footer">
         <button class="icon-btn" id="btn-simple-rail" type="button" title="Stuur / Kiosk Modus (#simple)" data-icon="speed"></button>
-        <button class="icon-btn" id="btn-theme-rail" type="button" title="Thema wisselen (Auto / Licht / Donker)" data-icon="theme"></button>
+        <button class="icon-btn" id="btn-settings-rail" type="button" data-nav="settings" title="Instellingen" data-icon="settings"></button>
         <button class="icon-btn" id="btn-score-info-rail" type="button" title="Score-uitleg &amp; drempelwaarden" data-icon="info"></button>
       </div>
     </aside>
@@ -74,6 +74,7 @@
 
           <button class="icon-btn tonal" id="btn-refresh-all" type="button" title="Ververs weer-, route- en brandstofdata" data-icon="refresh"></button>
           <button class="icon-btn tonal" id="btn-simple-top" type="button" title="Stuur / Kiosk Modus" data-icon="speed"></button>
+          <button class="icon-btn tonal" id="btn-settings-top" type="button" data-nav="settings" title="Instellingen" data-icon="settings"></button>
         </div>
       </header>
 
@@ -463,6 +464,61 @@
                 <input class="m3-range" id="slider-max-gusts" type="range" min="35" max="80" step="5" />
                 <p class="card-subtitle">Boven 75 km/u geldt altijd een Instant No-Go (stormstoten).</p>
               </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- ================================================================
+             VIEW 5: INSTELLINGEN
+             ================================================================ -->
+        <section class="view-panel" id="view-settings" data-view="settings">
+          <article class="m3-card elevated">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Uiterlijk &amp; Thema</h3>
+                <p class="card-subtitle">Kies tussen licht, donker of automatisch op basis van daglicht</p>
+              </div>
+            </div>
+
+            <div class="m3-segmented" id="settings-theme-seg" role="group" aria-label="Themakeuze" style="align-self:flex-start;">
+              <button class="m3-seg-btn active" type="button" data-theme-choice="light">☀️ Licht</button>
+              <button class="m3-seg-btn" type="button" data-theme-choice="auto">🌓 Automatisch</button>
+              <button class="m3-seg-btn" type="button" data-theme-choice="dark">🌙 Donker</button>
+            </div>
+          </article>
+
+          <article class="m3-card elevated">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Weergave &amp; Rust in de interface</h3>
+                <p class="card-subtitle">Bepaal hoeveel detail je in één oogopslag wilt zien</p>
+              </div>
+            </div>
+
+            <label class="settings-switch-row" for="toggle-hide-intermediate-scores">
+              <div>
+                <strong>Alleen eindscore tonen (puntensysteem verbergen)</strong>
+                <p class="card-subtitle">Verbergt tussentijdse punten bij de heen-/terugrit, weekdagen, uitwijkvensters en 15-minuten checkpoints zodat de app rustig oogt.</p>
+              </div>
+              <input class="m3-switch" id="toggle-hide-intermediate-scores" type="checkbox" checked />
+            </label>
+
+            <div style="display:flex; gap:10px; flex-wrap:wrap; padding-top:4px;">
+              <button class="m3-btn m3-btn-tonal" id="btn-settings-simple" type="button">Stuur / Kioskmodus openen</button>
+              <button class="m3-btn m3-btn-outlined" id="btn-settings-score-info" type="button">Bekijk puntensysteem &amp; drempelwaarden</button>
+            </div>
+          </article>
+
+          <article class="m3-card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Gegevens &amp; Cache</h3>
+                <p class="card-subtitle">Vernieuw opgeslagen weer- en brandstofgegevens of beheer je profielback-ups</p>
+              </div>
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button class="m3-btn m3-btn-outlined" id="btn-clear-cache" type="button">Cache wissen &amp; opnieuw laden</button>
+              <button class="m3-btn m3-btn-tonal" id="btn-settings-profiles" type="button">Naar Profielen &amp; Back-up</button>
             </div>
           </article>
         </section>

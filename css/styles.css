@@ -177,6 +177,11 @@ button, input, select {
   color: var(--md-sys-color-on-surface);
 }
 
+.icon-btn.active {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
 .icon-svg {
   width: 22px;
   height: 22px;
@@ -774,6 +779,60 @@ button, input, select {
 .tolerance-option.active {
   border: 2px solid var(--md-sys-color-primary);
   background: color-mix(in srgb, var(--md-sys-color-primary-container) 45%, var(--md-sys-color-surface-container-lowest));
+}
+
+/* ==========================================================================
+   Settings View & M3 Switch
+   ========================================================================== */
+.settings-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--md-space-4);
+  padding: var(--md-space-4);
+  border-radius: var(--md-sys-shape-corner-large);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-low);
+  cursor: pointer;
+}
+
+.m3-switch {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 52px;
+  height: 32px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-highest);
+  border: 2px solid var(--md-sys-color-outline);
+  position: relative;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color 180ms, border-color 180ms;
+}
+
+.m3-switch::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 4px;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-outline);
+  transform: translateY(-50%);
+  transition: transform 200ms var(--md-sys-motion-easing-emphasized), width 160ms, height 160ms, background-color 180ms;
+}
+
+.m3-switch:checked {
+  background: var(--md-sys-color-primary);
+  border-color: var(--md-sys-color-primary);
+}
+
+.m3-switch:checked::after {
+  width: 22px;
+  height: 22px;
+  background: var(--md-sys-color-on-primary);
+  transform: translate(20px, -50%);
 }
 
 .gear-emoji {

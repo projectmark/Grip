@@ -5,7 +5,7 @@
 (function (global) {
   'use strict';
 
-  const { COMMUTE_PRESETS, FUEL_CONFIG, VEHICLE_PRESETS } = global.GRIP.Config;
+  const { APP_META, COMMUTE_PRESETS, FUEL_CONFIG, VEHICLE_PRESETS } = global.GRIP.Config;
   const { computeVehicleFuelComparison, fetchFuelPrices, getEffectiveLiterPrices } = global.GRIP.FuelService;
   const { combineDateAndTime, evaluateCommuteTrip, getTargetCommuteDate } = global.GRIP.RouteEngine;
   const { scoreDay } = global.GRIP.ScoreEngine;
@@ -19,6 +19,7 @@
     renderProfilesView,
     renderRouteView,
     renderScoreBreakdownDialog,
+    renderSettingsView,
     renderSimpleMode,
   } = global.GRIP.UIRenderer;
   const { detectCurrentCity, fetchPointForecast, pruneStaleWeatherCache, searchDutchCities } = global.GRIP.WeatherService;
@@ -143,6 +144,7 @@ function renderAllViews() {
   renderRouteView(latestContext);
   renderGarageView(latestContext);
   renderProfilesView(latestContext);
+  renderSettingsView(latestContext);
   renderSimpleMode(latestContext);
 }
 
@@ -226,15 +228,45 @@ function setupEventListeners() {
     });
   });
 
-  // Theme toggle
-  document.getElementById('btn-theme-rail').addEventListener('click', () => {
-    const order = ['auto', 'light', 'dark'];
-    const cur = store.state.settings.theme;
-    const next = order[(order.indexOf(cur) + 1) % order.length];
+  // Settings view: theme & hide intermediate scores
+  document.getElementById('settings-theme-seg').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-theme-choice]');
+    if (!btn) return;
+    const next = btn.dataset.themeChoice;
     store.updateSettings({ theme: next });
     const isDay = latestContext?.originForecast?.current?.is_day !== 0;
     applyTheme(next, isDay);
+    if (latestContext) renderSettingsView(latestContext);
     showSnackbar(`Thema: ${next === 'auto' ? 'Automatisch (dag/nacht)' : next === 'dark' ? 'Donker' : 'Licht'}`);
+  });
+
+  document.getElementById('toggle-hide-intermediate-scores').addEventListener('change', (e) => {
+    store.updateSettings({ hideIntermediateScores: Boolean(e.target.checked) });
+    if (latestContext) {
+      latestContext.state = store.state;
+      latestContext.animate = false;
+      renderAllViews();
+    }
+    showSnackbar(e.target.checked ? 'Alleen eindscore zichtbaar' : 'Volledig puntensysteem zichtbaar');
+  });
+
+  document.getElementById('btn-settings-profiles').addEventListener('click', () => setActiveView('profiles'));
+
+  document.getElementById('btn-clear-cache').addEventListener('click', () => {
+    try {
+      const toRemove = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && (k.startsWith(APP_META.weatherCachePrefix) || k === APP_META.fuelCacheKey)) {
+          toRemove.push(k);
+        }
+      }
+      toRemove.forEach((k) => localStorage.removeItem(k));
+    } catch {
+      // Ignore storage errors
+    }
+    showSnackbar('Cache gewist — verse gegevens worden opgehaald...');
+    refreshAll(true, true);
   });
 
   // Refresh button
@@ -256,6 +288,7 @@ function setupEventListeners() {
   };
   document.getElementById('btn-simple-rail').addEventListener('click', enterSimple);
   document.getElementById('btn-simple-top').addEventListener('click', enterSimple);
+  document.getElementById('btn-settings-simple').addEventListener('click', enterSimple);
   document.getElementById('btn-exit-simple').addEventListener('click', exitSimple);
   document.getElementById('btn-simple-day-toggle').addEventListener('click', () => {
     const next = store.state.settings.dayMode === 'today' ? 'next_workday' : 'today';
@@ -273,6 +306,7 @@ function setupEventListeners() {
   };
   document.getElementById('btn-open-breakdown').addEventListener('click', openBreakdown);
   document.getElementById('btn-score-info-rail').addEventListener('click', openBreakdown);
+  document.getElementById('btn-settings-score-info').addEventListener('click', openBreakdown);
   document.getElementById('btn-close-breakdown').addEventListener('click', () => dialog.close());
   document.getElementById('btn-ok-breakdown').addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', (e) => {

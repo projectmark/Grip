@@ -15,8 +15,9 @@
     profiles: [defaultProfile],
     settings: {
       theme: 'light', // 'light' | 'auto' | 'dark'
-      activeView: 'cockpit', // 'cockpit' | 'route' | 'garage' | 'profiles'
+      activeView: 'cockpit', // 'cockpit' | 'route' | 'garage' | 'profiles' | 'settings'
       dayMode: 'today', // 'today' | 'next_workday'
+      hideIntermediateScores: true,
       simpleMode: false,
       fullscreenMode: false,
     },
