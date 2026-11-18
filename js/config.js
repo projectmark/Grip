@@ -1,0 +1,388 @@
+/* ==========================================================================
+   GRIP (Ride Or Die 2.0) — Single Source of Truth Configuratie
+   ========================================================================== */
+
+export const APP_META = {
+  name: 'GRIP',
+  subtitle: 'Ride Or Die 2.0',
+  version: '2.0.0',
+  storageKey: 'grip_ride_or_die_v2',
+  weatherCachePrefix: 'grip_weather_v2_',
+  fuelCacheKey: 'grip_cbs_fuel_v2',
+};
+
+export const THRESHOLDS = {
+  RAIN: {
+    TRACE_MM: 0.05,
+    LIGHT_MM: 0.15,
+    MODERATE_MM: 0.8,
+    HEAVY_MM: 1.5,
+    SEVERE_MM: 2.0,
+    CLOUDBURST_MM: 3.5,
+    HIGH_PROB_PERCENT: 60,
+    SEVERE_PROB_PERCENT: 75,
+  },
+  WIND: {
+    MODERATE_GUSTS: 40,
+    STRONG_GUSTS: 50,
+    DEFAULT_MAX_GUSTS: 55,
+    DANGEROUS_GUSTS: 75,
+    STORM_GUSTS: 90,
+  },
+  TEMP: {
+    FREEZING: 1.5,
+    ICE_RISK: 2.0,
+    HEATED_GLOVES_FLOOR: 3.0,
+    COLD_RISK: 4.0,
+    COMPOUND_COLD_WET: 7.0,
+    DEFAULT_MIN: 8,
+    FRESH_UPPER: 8.0,
+    WARM_WARNING: 25,
+    EXTREME_HEAT: 31,
+  },
+  SOLAR: {
+    MAX_ALTITUDE_DEG: 18,
+    MAX_AZIMUTH_DIFF_DEG: 35,
+  },
+};
+
+export const WINTER_CODES = new Set([48, 56, 57, 66, 67, 71, 73, 75, 77, 85, 86]);
+export const THUNDER_CODES = new Set([95, 96, 97, 99]);
+
+export const WMO_CODES = {
+  0: { label: 'Onbewolkt', emoji: '☀️' },
+  1: { label: 'Licht bewolkt', emoji: '🌤️' },
+  2: { label: 'Half bewolkt', emoji: '⛅' },
+  3: { label: 'Zwaar bewolkt', emoji: '☁️' },
+  45: { label: 'Mistig', emoji: '🌫️' },
+  48: { label: 'Aanvriezende mist', emoji: '🥶🌫️' },
+  51: { label: 'Lichte motregen', emoji: '🌦️' },
+  53: { label: 'Matige motregen', emoji: '🌦️' },
+  55: { label: 'Dichte motregen', emoji: '🌧️' },
+  56: { label: 'Lichte ijzel / motregen', emoji: '🧊' },
+  57: { label: 'Dichte ijzel', emoji: '🧊' },
+  61: { label: 'Lichte regen', emoji: '🌧️' },
+  63: { label: 'Matige regen', emoji: '🌧️' },
+  65: { label: 'Zware regen', emoji: '⛈️' },
+  66: { label: 'Lichte ijsregen', emoji: '🧊' },
+  67: { label: 'Zware ijsregen', emoji: '🧊' },
+  71: { label: 'Lichte sneeuwval', emoji: '❄️' },
+  73: { label: 'Matige sneeuwval', emoji: '❄️' },
+  75: { label: 'Zware sneeuwval', emoji: '❄️' },
+  77: { label: 'Sneeuwkorrels', emoji: '❄️' },
+  80: { label: 'Lichte regenbuien', emoji: '🌦️' },
+  81: { label: 'Matige regenbuien', emoji: '🌧️' },
+  82: { label: 'Felle regenbuien', emoji: '⛈️' },
+  85: { label: 'Lichte sneeuwbuien', emoji: '🌨️' },
+  86: { label: 'Zware sneeuwbuien', emoji: '🌨️' },
+  95: { label: 'Onweer', emoji: '⛈️' },
+  96: { label: 'Onweer met lichte hagel', emoji: '⛈️🧊' },
+  97: { label: 'Zwaar onweer', emoji: '⛈️' },
+  99: { label: 'Onweer met zware hagel', emoji: '⛈️🧊' },
+};
+
+export const DEDUCTION_RULES = {
+  INSTANT_NOGO: {
+    freezing: -65,
+    thunder: -60,
+    stormGusts: -55,
+    cloudburst: {
+      all_weather: -50,
+      flexible: -55,
+      avoid: -60,
+    },
+  },
+  RAIN_TIERS: {
+    severe: { all_weather: -28, flexible: -38, avoid: -50 },
+    moderate: { all_weather: -16, flexible: -26, avoid: -38 },
+    light: { all_weather: -9, flexible: -18, avoid: -28 },
+    trace: { all_weather: -3, flexible: -7, avoid: -10 },
+    probOnly: { all_weather: 0, flexible: 0, avoid: -10 },
+  },
+  WIND_TIERS: {
+    overUserPlus10: -30,
+    overUser: -20,
+    over50: -15,
+    over40: -5,
+  },
+  COMPOUND: {
+    coldWet: -22,
+    autumnLeaves: -8,
+    coldHeatedGloves: -5,
+    coldNoHeatedGloves: -20,
+    fresh: -10,
+    extremeHeat: -20,
+    extremeHeatWithMesh: -12,
+    noRainProtection: -6,
+  },
+  CAPS: {
+    instantNoGo: 30,
+    red: 45,
+    yellowOrColdWet: 78,
+  },
+};
+
+export const RIDER_PROFILES = {
+  avoid: {
+    id: 'avoid',
+    label: 'Droogrijder',
+    desc: 'Alleen bij droog asfalt en voorspelbaar rustig weer',
+  },
+  flexible: {
+    id: 'flexible',
+    label: 'Flexibel',
+    desc: 'Een klein buitje is prima met goed pak, maar liever geen stortregen',
+  },
+  all_weather: {
+    id: 'all_weather',
+    label: 'Doorrijder',
+    desc: 'Rijdt het hele jaar door tenzij het glad of gevaarlijk stormachtig is',
+  },
+};
+
+export const GEAR_CATALOG = [
+  { id: 'gloves_summer', category: 'handschoenen', label: 'Zomerhandschoenen', emoji: '🧤' },
+  { id: 'gloves_mid', category: 'handschoenen', label: 'Mid-season handschoenen', emoji: '🧤' },
+  { id: 'gloves_winter', category: 'handschoenen', label: 'Winterhandschoenen', emoji: '🧤' },
+  { id: 'gloves_heated', category: 'handschoenen', label: 'Verwarmde handschoenen / handvatverwarming', emoji: '🔥' },
+  { id: 'jacket_mesh', category: 'pak', label: 'Doorwaaijas (Mesh)', emoji: '🌬️' },
+  { id: 'jacket_leather', category: 'pak', label: 'Leren motorpak / jas', emoji: '🧥' },
+  { id: 'jacket_textile', category: 'pak', label: 'Textieljas + thermovoering', emoji: '🧥' },
+  { id: 'jacket_goretex', category: 'pak', label: 'Gelamineerd waterdicht pak (Gore-Tex)', emoji: '🛡️' },
+  { id: 'extra_rainsuit', category: 'extras', label: 'Los regenpak', emoji: '☔' },
+  { id: 'extra_pinlock', category: 'extras', label: 'Pinlock anti-condens vizier', emoji: '🪖' },
+  { id: 'extra_sunvisor', category: 'extras', label: 'Zonnevizier / donker vizier', emoji: '🕶️' },
+  { id: 'extra_collar', category: 'extras', label: 'Windkol / nekwarmer', emoji: '🧣' },
+];
+
+export const NL_CITIES = [
+  { name: 'Amsterdam', province: 'Noord-Holland', lat: 52.3676, lon: 4.9041 },
+  { name: 'Rotterdam', province: 'Zuid-Holland', lat: 51.9244, lon: 4.4777 },
+  { name: 'Den Haag', province: 'Zuid-Holland', lat: 52.0705, lon: 4.3007 },
+  { name: 'Utrecht', province: 'Utrecht', lat: 52.0907, lon: 5.1214 },
+  { name: 'Eindhoven', province: 'Noord-Brabant', lat: 51.4416, lon: 5.4697 },
+  { name: 'Tilburg', province: 'Noord-Brabant', lat: 51.5606, lon: 5.0919 },
+  { name: 'Groningen', province: 'Groningen', lat: 53.2194, lon: 6.5665 },
+  { name: 'Almere', province: 'Flevoland', lat: 52.3508, lon: 5.2647 },
+  { name: 'Breda', province: 'Noord-Brabant', lat: 51.5719, lon: 4.7683 },
+  { name: 'Nijmegen', province: 'Gelderland', lat: 51.8126, lon: 5.8372 },
+  { name: 'Apeldoorn', province: 'Gelderland', lat: 52.2112, lon: 5.9699 },
+  { name: 'Haarlem', province: 'Noord-Holland', lat: 52.3874, lon: 4.6462 },
+  { name: 'Arnhem', province: 'Gelderland', lat: 51.9851, lon: 5.8987 },
+  { name: 'Enschede', province: 'Overijssel', lat: 52.2215, lon: 6.8937 },
+  { name: 'Amersfoort', province: 'Utrecht', lat: 52.1561, lon: 5.3878 },
+  { name: 'Zaanstad', province: 'Noord-Holland', lat: 52.4531, lon: 4.8136 },
+  { name: "'s-Hertogenbosch", province: 'Noord-Brabant', lat: 51.6978, lon: 5.3037 },
+  { name: 'Zwolle', province: 'Overijssel', lat: 52.5168, lon: 6.0830 },
+  { name: 'Zoetermeer', province: 'Zuid-Holland', lat: 52.0575, lon: 4.4931 },
+  { name: 'Leiden', province: 'Zuid-Holland', lat: 52.1601, lon: 4.4970 },
+  { name: 'Leeuwarden', province: 'Friesland', lat: 53.2012, lon: 5.7999 },
+  { name: 'Maastricht', province: 'Limburg', lat: 50.8514, lon: 5.6910 },
+  { name: 'Dordrecht', province: 'Zuid-Holland', lat: 51.8133, lon: 4.6901 },
+  { name: 'Ede', province: 'Gelderland', lat: 52.0402, lon: 5.6649 },
+  { name: 'Alphen aan den Rijn', province: 'Zuid-Holland', lat: 52.1292, lon: 4.6555 },
+  { name: 'Alkmaar', province: 'Noord-Holland', lat: 52.6324, lon: 4.7534 },
+  { name: 'Emmen', province: 'Drenthe', lat: 52.7858, lon: 6.8976 },
+  { name: 'Delft', province: 'Zuid-Holland', lat: 52.0116, lon: 4.3571 },
+  { name: 'Deventer', province: 'Overijssel', lat: 52.2550, lon: 6.1639 },
+  { name: 'Hilversum', province: 'Noord-Holland', lat: 52.2292, lon: 5.1669 },
+];
+
+export const COMMUTE_PRESETS = [
+  { id: 'utr_ams', label: 'Utrecht ↔ Amsterdam (A2)', from: NL_CITIES[3], to: NL_CITIES[0] },
+  { id: 'haa_ams', label: 'Haarlem ↔ Amsterdam (A9)', from: NL_CITIES[11], to: NL_CITIES[0] },
+  { id: 'dhg_rtm', label: 'Den Haag ↔ Rotterdam (A13)', from: NL_CITIES[2], to: NL_CITIES[1] },
+  { id: 'til_ehv', label: 'Tilburg ↔ Eindhoven (A58)', from: NL_CITIES[5], to: NL_CITIES[4] },
+  { id: 'arn_nij', label: 'Arnhem ↔ Nijmegen (A325)', from: NL_CITIES[12], to: NL_CITIES[9] },
+  { id: 'amf_utr', label: 'Amersfoort ↔ Utrecht (A28)', from: NL_CITIES[14], to: NL_CITIES[3] },
+];
+
+export const VEHICLE_PRESETS = {
+  motorcycles: [
+    {
+      id: 'hornet_2002',
+      name: 'Honda CB600F Hornet (2002)',
+      consumption: 5.8,
+      tankLiters: 16.0,
+      fuelType: 'euro95',
+      note: '600cc viercilinder carburateur • 5,8 L/100km (1 op 17,2)',
+    },
+    {
+      id: 'mt07',
+      name: 'Yamaha MT-07',
+      consumption: 4.3,
+      tankLiters: 14.0,
+      fuelType: 'euro95',
+      note: 'CP2 twin • zuinige woon-werk naked',
+    },
+    {
+      id: 'duke790',
+      name: 'KTM 790 Duke',
+      consumption: 4.6,
+      tankLiters: 14.0,
+      fuelType: 'euro95',
+      note: 'Scherpe parallel-twin',
+    },
+    {
+      id: 'z900',
+      name: 'Kawasaki Z900',
+      consumption: 5.7,
+      tankLiters: 17.0,
+      fuelType: 'euro95',
+      note: '948cc viercilinder',
+    },
+    {
+      id: 'r1250gs',
+      name: 'BMW R 1250 GS',
+      consumption: 5.1,
+      tankLiters: 20.0,
+      fuelType: 'euro95',
+      note: 'Lange-afstand touring boxer',
+    },
+    {
+      id: 'africa_twin',
+      name: 'Honda CRF1100L Africa Twin',
+      consumption: 4.9,
+      tankLiters: 18.8,
+      fuelType: 'euro95',
+      note: 'Allround adventure commuter',
+    },
+    {
+      id: 'street_triple',
+      name: 'Triumph Street Triple 765',
+      consumption: 5.4,
+      tankLiters: 15.0,
+      fuelType: 'euro95',
+      note: 'Sportieve driecilinder',
+    },
+    {
+      id: 'tracer9',
+      name: 'Yamaha Tracer 9 GT',
+      consumption: 5.0,
+      tankLiters: 18.0,
+      fuelType: 'euro95',
+      note: 'Sport-tourer met kuip',
+    },
+  ],
+  cars: [
+    {
+      id: 'swift_sport',
+      name: 'Suzuki Swift Sport',
+      consumption: 6.6,
+      tankLiters: 42.0,
+      fuelType: 'euro95',
+      note: 'Lichte sportieve hatchback • referentie-auto',
+    },
+    {
+      id: 'golf',
+      name: 'Volkswagen Golf 1.5 TSI',
+      consumption: 5.9,
+      tankLiters: 50.0,
+      fuelType: 'euro95',
+      note: 'Allround middenklasser',
+    },
+    {
+      id: 'clio_rs',
+      name: 'Renault Clio R.S.',
+      consumption: 7.4,
+      tankLiters: 45.0,
+      fuelType: 'super98',
+      note: 'Hot hatch op Euro 98',
+    },
+    {
+      id: 'mx5',
+      name: 'Mazda MX-5 2.0',
+      consumption: 6.9,
+      tankLiters: 45.0,
+      fuelType: 'euro95',
+      note: 'Lichtgewicht roadster',
+    },
+    {
+      id: 'peugeot_208',
+      name: 'Peugeot 208 1.2 PureTech',
+      consumption: 5.4,
+      tankLiters: 44.0,
+      fuelType: 'euro95',
+      note: 'Compacte woon-werkauto',
+    },
+    {
+      id: 'yaris_hybrid',
+      name: 'Toyota Yaris Hybrid',
+      consumption: 4.1,
+      tankLiters: 36.0,
+      fuelType: 'euro95',
+      note: 'Ultra-zuinige hybride',
+    },
+    {
+      id: 'octavia_tdi',
+      name: 'Skoda Octavia 2.0 TDI',
+      consumption: 4.7,
+      tankLiters: 45.0,
+      fuelType: 'diesel',
+      note: 'Diesel snelwegcruiser',
+    },
+    {
+      id: 'focus_ecoboost',
+      name: 'Ford Focus 1.0 EcoBoost',
+      consumption: 6.1,
+      tankLiters: 52.0,
+      fuelType: 'euro95',
+      note: 'Ruime station / hatchback',
+    },
+  ],
+};
+
+export function createDefaultProfile(overrides = {}) {
+  const id = overrides.id || 'profile_default';
+  return {
+    id,
+    name: overrides.name || 'Woon-Werk (Hornet 2002)',
+    riderTag: overrides.riderTag || 'Dagelijkse forens',
+    route: {
+      origin: { name: 'Utrecht', lat: 52.0907, lon: 5.1214 },
+      destination: { name: 'Amsterdam', lat: 52.3676, lon: 4.9041 },
+      morningTime: '07:45',
+      eveningTime: '17:00',
+      workdays: [1, 2, 3, 4, 5],
+      ...(overrides.route || {}),
+    },
+    preferences: {
+      rainTolerance: 'flexible',
+      minTemp: 8,
+      maxGusts: 55,
+      ...(overrides.preferences || {}),
+    },
+    gear: {
+      gloves_summer: false,
+      gloves_mid: true,
+      gloves_winter: true,
+      gloves_heated: false,
+      jacket_mesh: false,
+      jacket_leather: false,
+      jacket_textile: true,
+      jacket_goretex: false,
+      extra_rainsuit: true,
+      extra_pinlock: true,
+      extra_sunvisor: true,
+      extra_collar: true,
+      ...(overrides.gear || {}),
+    },
+    garage: {
+      motorcycle: {
+        presetId: 'hornet_2002',
+        name: 'Honda CB600F Hornet (2002)',
+        consumption: 5.8,
+        tankLiters: 16.0,
+        fuelType: 'euro95',
+      },
+      car: {
+        presetId: 'swift_sport',
+        name: 'Suzuki Swift Sport',
+        consumption: 6.6,
+        tankLiters: 42.0,
+        fuelType: 'euro95',
+      },
+      ...(overrides.garage || {}),
+    },
+  };
+}

@@ -1,0 +1,210 @@
+/* ==========================================================================
+   GRIP (Ride Or Die 2.0) — CBS StatLine 80416NED & Brandstofcalculator
+   ========================================================================== */
+
+import { APP_META } from './config.js';
+
+const FUEL_CACHE_TTL_MS = 12 * 60 * 60 * 1000; // 12 uur
+
+// Realistische fallback-reeks (90 dagen) indien CBS OData tijdelijk niet bereikbaar of geblokkeerd is
+function buildFallbackSeries() {
+  const days = [];
+  const today = new Date();
+  let e95 = 2.196;
+  let e98 = 2.391;
+  let dsl = 2.361;
+
+  for (let i = 89; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(today.getDate() - i);
+    const wave = Math.sin(i * 0.22) * 0.025 + Math.cos(i * 0.09) * 0.015;
+    days.push({
+      date: d.toISOString().slice(0, 10),
+      euro95: Number((e95 + wave).toFixed(3)),
+      super98: Number((e98 + wave * 1.05).toFixed(3)),
+      diesel: Number((dsl + wave * 0.9).toFixed(3)),
+    });
+  }
+  return days;
+}
+
+function parseCbsPeriod(periodStr) {
+  // Format uit CBS 80416NED bijv. "2026JJ00" of "2026MM11" of "2026W46" of "20261115"
+  const clean = String(periodStr || '').trim();
+  if (/^\d{4}JJ/.test(clean)) return null; // Jaargemiddelden overslaan
+  if (/^\d{8}$/.test(clean)) {
+    return `${clean.slice(0, 4)}-${clean.slice(4, 6)}-${clean.slice(6, 8)}`;
+  }
+  const mMatch = clean.match(/^(\d{4})MM(\d{2})$/);
+  if (mMatch) return `${mMatch[1]}-${mMatch[2]}-15`;
+  return clean;
+}
+
+export async function fetchFuelPrices(forceRefresh = false) {
+  if (!forceRefresh) {
+    try {
+      const raw = localStorage.getItem(APP_META.fuelCacheKey);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Date.now() - parsed.timestamp < FUEL_CACHE_TTL_MS && parsed.data?.series?.length) {
+          return parsed.data;
+        }
+      }
+    } catch {
+      // Negeer corrupte cache
+    }
+  }
+
+  try {
+    // CBS StatLine 80416NED: Filter op laatste 120 dagen (ODataApi ondersteunt geen $orderby desc op Perioden)
+    const sinceDate = new Date();
+    sinceDate.setDate(sinceDate.getDate() - 120);
+    const sinceStr = sinceDate.toISOString().slice(0, 10).replace(/-/g, '');
+    const url =
+      `https://opendata.cbs.nl/ODataApi/odata/80416NED/TypedDataSet?$filter=Perioden%20ge%20'${sinceStr}'`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(6500) });
+    if (!res.ok) throw new Error(`CBS HTTP ${res.status}`);
+    const json = await res.json();
+    const rows = Array.isArray(json?.value) ? json.value : [];
+
+    const series = [];
+    for (const row of rows) {
+      const parsedDate = parseCbsPeriod(row.Perioden);
+      if (!parsedDate) continue;
+      const euro95 = Number(row.BenzineEuro95_1 ?? row.Euro95_1 ?? 0);
+      const diesel = Number(row.Diesel_2 ?? row.Diesel_3 ?? 0);
+      if (!euro95 || euro95 < 1.0) continue;
+      const super98 = Number(row.Superplus98_3 ?? row.BenzineSuperPlus_2 ?? euro95 + 0.195);
+      series.push({
+        date: parsedDate,
+        euro95: Number(euro95.toFixed(3)),
+        super98: Number(super98.toFixed(3)),
+        diesel: Number((diesel || euro95 - 0.05).toFixed(3)),
+      });
+    }
+
+    if (series.length < 5) {
+      throw new Error('Onvoldoende CBS dagdata ontvangen');
+    }
+
+    series.sort((a, b) => a.date.localeCompare(b.date));
+    const latest = series[series.length - 1];
+    const data = {
+      source: 'CBS StatLine (80416NED)',
+      isFallback: false,
+      updatedAt: new Date().toISOString(),
+      latest,
+      series,
+    };
+
+    try {
+      localStorage.setItem(APP_META.fuelCacheKey, JSON.stringify({ timestamp: Date.now(), data }));
+    } catch {
+      // Ignore storage quota
+    }
+    return data;
+  } catch (err) {
+    console.warn('CBS StatLine fallback gebruikt:', err.message);
+    const series = buildFallbackSeries();
+    return {
+      source: 'Referentie NL Dagkoers (offline/fallback)',
+      isFallback: true,
+      updatedAt: new Date().toISOString(),
+      latest: series[series.length - 1],
+      series,
+    };
+  }
+}
+
+export function getEffectiveLiterPrices(fuelData, fuelSettings) {
+  const latest = fuelData?.latest || { euro95: 1.98, super98: 2.18, diesel: 1.82 };
+  const mode = fuelSettings?.pumpMode || 'unmanned';
+
+  if (mode === 'manual') {
+    return {
+      euro95: Number(fuelSettings.manualPrices?.euro95 ?? latest.euro95),
+      super98: Number(fuelSettings.manualPrices?.super98 ?? latest.super98),
+      diesel: Number(fuelSettings.manualPrices?.diesel ?? latest.diesel),
+      modeLabel: 'Handmatige pompprijs',
+      offsetEur: 0,
+    };
+  }
+
+  let offset = 0;
+  let modeLabel = 'CBS Gemiddelde';
+  if (mode === 'unmanned') {
+    offset = -Math.abs(Number(fuelSettings.unmannedDiscount ?? 0.10));
+    modeLabel = `Onbemande pomp (${Math.round(offset * 100)} ct/L)`;
+  } else if (mode === 'highway') {
+    offset = Math.abs(Number(fuelSettings.highwayMarkup ?? 0.15));
+    modeLabel = `Snelwegpomp (+${Math.round(offset * 100)} ct/L)`;
+  }
+
+  return {
+    euro95: Math.max(0.8, Number((latest.euro95 + offset).toFixed(3))),
+    super98: Math.max(0.8, Number((latest.super98 + offset).toFixed(3))),
+    diesel: Math.max(0.8, Number((latest.diesel + offset).toFixed(3))),
+    modeLabel,
+    offsetEur: offset,
+  };
+}
+
+export function computeVehicleFuelComparison(profile, effectivePrices, oneWayKm, fuelSettings) {
+  const moto = profile.garage.motorcycle;
+  const car = profile.garage.car;
+  const distOneWay = Math.max(1, Number(oneWayKm || 35));
+  const distRoundTrip = distOneWay * 2;
+
+  const workdaysPerWeek = Number(fuelSettings?.workdaysPerWeek ?? 4);
+  const motoShare = Number(fuelSettings?.motoSharePercent ?? 75) / 100;
+  const annualWorkdays = workdaysPerWeek * 48; // ~48 werkweken/jaar
+
+  const calcVehicle = (v) => {
+    const pricePerLiter = effectivePrices[v.fuelType] ?? effectivePrices.euro95;
+    const litersPerKm = v.consumption / 100;
+    const costPerKm = litersPerKm * pricePerLiter;
+    const fullTankCost = v.tankLiters * pricePerLiter;
+    const reserveFillCost = v.tankLiters * 0.8 * pricePerLiter;
+    const rangeKm = Math.round((v.tankLiters / v.consumption) * 100);
+    const singleTripCost = distOneWay * costPerKm;
+    const roundTripCost = distRoundTrip * costPerKm;
+    const tripsPerFullTank = Math.floor(rangeKm / distRoundTrip);
+
+    return {
+      ...v,
+      pricePerLiter,
+      costPerKm,
+      fullTankCost,
+      reserveFillCost,
+      rangeKm,
+      singleTripCost,
+      roundTripCost,
+      tripsPerFullTank,
+    };
+  };
+
+  const motoStats = calcVehicle(moto);
+  const carStats = calcVehicle(car);
+
+  const dailyDiff = carStats.roundTripCost - motoStats.roundTripCost;
+  const annualMotoDays = annualWorkdays * motoShare;
+  const monthlyDiff = (dailyDiff * annualMotoDays) / 12;
+  const annualDiff = dailyDiff * annualMotoDays;
+
+  const fuelLabel = {
+    euro95: 'Euro 95 (E10)',
+    super98: 'Super Plus 98 (E5)',
+    diesel: 'Diesel',
+  };
+
+  return {
+    distanceOneWayKm: distOneWay,
+    distanceRoundTripKm: distRoundTrip,
+    moto: { ...motoStats, fuelLabel: fuelLabel[moto.fuelType] },
+    car: { ...carStats, fuelLabel: fuelLabel[car.fuelType] },
+    dailyDiff,
+    monthlyDiff,
+    annualDiff,
+    annualMotoDays: Math.round(annualMotoDays),
+  };
+}

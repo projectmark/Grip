@@ -1,0 +1,309 @@
+/* ==========================================================================
+   GRIP (Ride Or Die 2.0) — KNMI Harmonie-AROME 2km Weerdienst (Open-Meteo)
+   ========================================================================== */
+
+import { APP_META, NL_CITIES } from './config.js';
+
+const L1_CACHE = new Map();
+const INFLIGHT = new Map();
+const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minuten
+
+function coordKey(lat, lon) {
+  return `${Number(lat).toFixed(2)}_${Number(lon).toFixed(2)}`;
+}
+
+function getTodayDateString() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function readL2Cache(key) {
+  try {
+    const raw = localStorage.getItem(APP_META.weatherCachePrefix + key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !parsed.timestamp || !parsed.date) return null;
+    if (parsed.date !== getTodayDateString()) return null;
+    if (Date.now() - parsed.timestamp > CACHE_TTL_MS) return null;
+    return parsed.data;
+  } catch {
+    return null;
+  }
+}
+
+function writeL2Cache(key, data) {
+  try {
+    localStorage.setItem(
+      APP_META.weatherCachePrefix + key,
+      JSON.stringify({
+        timestamp: Date.now(),
+        date: getTodayDateString(),
+        data,
+      })
+    );
+  } catch {
+    // Quota overschreden -> stilletjes overslaan
+  }
+}
+
+export async function fetchPointForecast(lat, lon, options = {}) {
+  const { slim = false, forceRefresh = false } = options;
+  const key = `${coordKey(lat, lon)}_${slim ? 'slim' : 'full'}`;
+
+  if (!forceRefresh) {
+    const l1 = L1_CACHE.get(key);
+    if (l1 && l1.date === getTodayDateString() && Date.now() - l1.timestamp < CACHE_TTL_MS) {
+      return l1.data;
+    }
+    const l2 = readL2Cache(key);
+    if (l2) {
+      L1_CACHE.set(key, { timestamp: Date.now(), date: getTodayDateString(), data: l2 });
+      return l2;
+    }
+  }
+
+  if (INFLIGHT.has(key)) {
+    return INFLIGHT.get(key);
+  }
+
+  const requestPromise = (async () => {
+    const minutelyVars = [
+      'temperature_2m',
+      'apparent_temperature',
+      'precipitation',
+      'precipitation_probability',
+      'weather_code',
+      'wind_speed_10m',
+      'wind_gusts_10m',
+      'wind_direction_10m',
+      'visibility',
+    ].join(',');
+
+    const params = new URLSearchParams({
+      latitude: Number(lat).toFixed(4),
+      longitude: Number(lon).toFixed(4),
+      timezone: 'Europe/Amsterdam',
+      forecast_days: slim ? '3' : '7',
+      minutely_15: minutelyVars,
+      models: 'knmi_seamless',
+    });
+
+    if (!slim) {
+      params.set(
+        'current',
+        'temperature_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,surface_pressure,is_day'
+      );
+      params.set(
+        'hourly',
+        'temperature_2m,apparent_temperature,precipitation,precipitation_probability,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index,visibility'
+      );
+      params.set(
+        'daily',
+        'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_gusts_10m_max,sunrise,sunset'
+      );
+      params.set('past_hours', '3');
+    }
+
+    const url = `https://api.open-meteo.com/v1/forecast?${params.toString()}`;
+    let responseData = null;
+
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(7000) });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      responseData = await res.json();
+      responseData._modelUsed = 'KNMI Harmonie-AROME 2km (knmi_seamless)';
+    } catch (err) {
+      // Fallback naar best_match als knmi_seamless tijdelijk een fout geeft
+      console.warn('KNMI model fallback geactiveerd:', err.message);
+      params.delete('models');
+      const fallbackUrl = `https://api.open-meteo.com/v1/forecast?${params.toString()}`;
+      const res2 = await fetch(fallbackUrl, { signal: AbortSignal.timeout(7000) });
+      if (!res2.ok) {
+        throw new Error(`Weerdata ophalen mislukt (${res2.status})`);
+      }
+      responseData = await res2.json();
+      responseData._modelUsed = 'Open-Meteo Best Match (fallback)';
+    }
+
+    responseData._fetchedAt = new Date().toISOString();
+    L1_CACHE.set(key, { timestamp: Date.now(), date: getTodayDateString(), data: responseData });
+    writeL2Cache(key, responseData);
+    return responseData;
+  })();
+
+  INFLIGHT.set(key, requestPromise);
+  try {
+    return await requestPromise;
+  } finally {
+    INFLIGHT.delete(key);
+  }
+}
+
+export function extractSlotFromForecast(forecast, targetDate) {
+  const targetMs = targetDate.getTime();
+
+  // 1. Probeer eerst minutely_15 (kwartierdata)
+  if (forecast?.minutely_15?.time?.length) {
+    const times = forecast.minutely_15.time;
+    let bestIdx = -1;
+    let bestDiff = Infinity;
+
+    for (let i = 0; i < times.length; i++) {
+      const tMs = new Date(times[i]).getTime();
+      const diff = Math.abs(tMs - targetMs);
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        bestIdx = i;
+      }
+    }
+
+    if (bestIdx !== -1 && bestDiff <= 45 * 60 * 1000) {
+      const m = forecast.minutely_15;
+      const temp = m.temperature_2m?.[bestIdx];
+      const rain = m.precipitation?.[bestIdx];
+      const gusts = m.wind_gusts_10m?.[bestIdx];
+      if (temp != null) {
+        return {
+          temp: Number(temp),
+          apparentTemp: Number(m.apparent_temperature?.[bestIdx] ?? temp),
+          rainMm: Number(rain ?? 0),
+          rainProb: Number(m.precipitation_probability?.[bestIdx] ?? (rain > 0.05 ? 70 : 10)),
+          wmoCode: Number(m.weather_code?.[bestIdx] ?? 0),
+          windSpeedKmh: Number(m.wind_speed_10m?.[bestIdx] ?? 0),
+          gustsKmh: Number(gusts ?? m.wind_speed_10m?.[bestIdx] ?? 0),
+          windDirDeg: Number(m.wind_direction_10m?.[bestIdx] ?? 225),
+          visibilityM: Number(m.visibility?.[bestIdx] ?? 10000),
+          sourceGranularity: '15-min KNMI',
+          matchedTime: times[bestIdx],
+        };
+      }
+    }
+  }
+
+  // 2. Fallback naar hourly
+  if (forecast?.hourly?.time?.length) {
+    const times = forecast.hourly.time;
+    let bestIdx = 0;
+    let bestDiff = Infinity;
+    for (let i = 0; i < times.length; i++) {
+      const diff = Math.abs(new Date(times[i]).getTime() - targetMs);
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        bestIdx = i;
+      }
+    }
+    const h = forecast.hourly;
+    const temp = h.temperature_2m?.[bestIdx] ?? 10;
+    return {
+      temp: Number(temp),
+      apparentTemp: Number(h.apparent_temperature?.[bestIdx] ?? temp),
+      rainMm: Number(h.precipitation?.[bestIdx] ?? 0),
+      rainProb: Number(h.precipitation_probability?.[bestIdx] ?? 15),
+      wmoCode: Number(h.weather_code?.[bestIdx] ?? 1),
+      windSpeedKmh: Number(h.wind_speed_10m?.[bestIdx] ?? 12),
+      gustsKmh: Number(h.wind_gusts_10m?.[bestIdx] ?? 22),
+      windDirDeg: Number(h.wind_direction_10m?.[bestIdx] ?? 225),
+      visibilityM: Number(h.visibility?.[bestIdx] ?? 10000),
+      sourceGranularity: 'Uurdata',
+      matchedTime: times[bestIdx],
+    };
+  }
+
+  return {
+    temp: 11,
+    apparentTemp: 9,
+    rainMm: 0,
+    rainProb: 10,
+    wmoCode: 2,
+    windSpeedKmh: 15,
+    gustsKmh: 26,
+    windDirDeg: 230,
+    visibilityM: 10000,
+    sourceGranularity: 'Standaard',
+    matchedTime: targetDate.toISOString(),
+  };
+}
+
+export async function searchDutchCities(query) {
+  const clean = (query || '').trim();
+  const qLower = clean.toLowerCase();
+
+  const localMatches = NL_CITIES.filter(
+    (c) => !qLower || c.name.toLowerCase().includes(qLower) || c.province.toLowerCase().includes(qLower)
+  ).slice(0, 8);
+
+  if (clean.length < 2) {
+    return localMatches;
+  }
+
+  try {
+    const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(clean)}&count=6&language=nl&format=json&countryCode=NL`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(4000) });
+    if (!res.ok) return localMatches;
+    const data = await res.json();
+    const remote = (data.results || []).map((r) => ({
+      name: r.name,
+      province: r.admin1 || 'Nederland',
+      lat: r.latitude,
+      lon: r.longitude,
+    }));
+
+    const merged = [...localMatches];
+    for (const item of remote) {
+      if (!merged.some((m) => m.name.toLowerCase() === item.name.toLowerCase())) {
+        merged.push(item);
+      }
+    }
+    return merged.slice(0, 8);
+  } catch {
+    return localMatches;
+  }
+}
+
+export async function detectCurrentCity() {
+  if (!navigator.geolocation) {
+    throw new Error('Geolocatie wordt niet ondersteund door deze browser.');
+  }
+
+  const pos = await new Promise((resolve, reject) => {
+    navigator.geolocation.getCurrentPosition(resolve, reject, {
+      enableHighAccuracy: false,
+      timeout: 8000,
+    });
+  });
+
+  const { latitude: lat, longitude: lon } = pos.coords;
+
+  // Zoek dichtstbijzijnde bekende Nederlandse stad of Nominatim reverse geocode
+  let nearest = NL_CITIES[0];
+  let bestDist = Infinity;
+  for (const c of NL_CITIES) {
+    const d = Math.hypot(c.lat - lat, c.lon - lon);
+    if (d < bestDist) {
+      bestDist = d;
+      nearest = c;
+    }
+  }
+
+  let cityName = nearest.name;
+  try {
+    const revUrl = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&accept-language=nl`;
+    const res = await fetch(revUrl, { signal: AbortSignal.timeout(4000) });
+    if (res.ok) {
+      const json = await res.json();
+      cityName =
+        json.address?.city ||
+        json.address?.town ||
+        json.address?.village ||
+        json.address?.municipality ||
+        cityName;
+    }
+  } catch {
+    // Gebruik dichtstbijzijnde stad als fallback
+  }
+
+  return { name: cityName, lat, lon };
+}

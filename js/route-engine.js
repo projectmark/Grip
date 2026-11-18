@@ -1,0 +1,420 @@
+/* ==========================================================================
+   GRIP (Ride Or Die 2.0) — 15-Minuten Route Checkpoint & Woon-Werk Engine
+   ========================================================================== */
+
+import { NL_CITIES, THRESHOLDS } from './config.js';
+import { scoreCommuteTrip } from './score-engine.js';
+import { extractSlotFromForecast, fetchPointForecast } from './weather-service.js';
+
+const ROUTE_CACHE = new Map();
+const DEG_TO_RAD = Math.PI / 180;
+const RAD_TO_DEG = 180 / Math.PI;
+
+export function haversineKm(lat1, lon1, lat2, lon2) {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * DEG_TO_RAD;
+  const dLon = (lon2 - lon1) * DEG_TO_RAD;
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1 * DEG_TO_RAD) * Math.cos(lat2 * DEG_TO_RAD) * Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+export function computeBearingDeg(lat1, lon1, lat2, lon2) {
+  if (Math.abs(lat1 - lat2) < 1e-6 && Math.abs(lon1 - lon2) < 1e-6) return 0;
+  const y = Math.sin((lon2 - lon1) * DEG_TO_RAD) * Math.cos(lat2 * DEG_TO_RAD);
+  const x =
+    Math.cos(lat1 * DEG_TO_RAD) * Math.sin(lat2 * DEG_TO_RAD) -
+    Math.sin(lat1 * DEG_TO_RAD) * Math.cos(lat2 * DEG_TO_RAD) * Math.cos((lon2 - lon1) * DEG_TO_RAD);
+  return (Math.atan2(y, x) * RAD_TO_DEG + 360) % 360;
+}
+
+export function getTargetCommuteDate(dayMode, workdays = [1, 2, 3, 4, 5]) {
+  const base = new Date();
+  base.setHours(0, 0, 0, 0);
+  if (dayMode !== 'next_workday') {
+    return base;
+  }
+
+  const validDays = workdays.length ? workdays : [1, 2, 3, 4, 5];
+  for (let i = 1; i <= 7; i++) {
+    const candidate = new Date(base);
+    candidate.setDate(base.getDate() + i);
+    if (validDays.includes(candidate.getDay())) {
+      return candidate;
+    }
+  }
+  const tomorrow = new Date(base);
+  tomorrow.setDate(base.getDate() + 1);
+  return tomorrow;
+}
+
+export function combineDateAndTime(baseDate, timeStr) {
+  const [hh, mm] = String(timeStr || '08:00').split(':').map(Number);
+  const d = new Date(baseDate);
+  d.setHours(Number.isFinite(hh) ? hh : 8, Number.isFinite(mm) ? mm : 0, 0, 0);
+  return d;
+}
+
+export function formatClock(dateObj) {
+  return new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2-digit' }).format(dateObj);
+}
+
+export async function fetchRouteGeometry(origin, destination) {
+  const cacheKey = `${origin.lat.toFixed(4)},${origin.lon.toFixed(4)}->${destination.lat.toFixed(4)},${destination.lon.toFixed(4)}`;
+  if (ROUTE_CACHE.has(cacheKey)) {
+    return ROUTE_CACHE.get(cacheKey);
+  }
+
+  const straightKm = haversineKm(origin.lat, origin.lon, destination.lat, destination.lon);
+  if (straightKm < 0.5) {
+    const localRoute = {
+      distanceKm: 0,
+      durationMin: 0,
+      coordinates: [
+        [origin.lon, origin.lat],
+        [destination.lon, destination.lat],
+      ],
+      source: 'Lokale rit',
+    };
+    ROUTE_CACHE.set(cacheKey, localRoute);
+    return localRoute;
+  }
+
+  try {
+    const url = `https://router.project-osrm.org/route/v1/driving/${origin.lon},${origin.lat};${destination.lon},${destination.lat}?overview=full&geometries=geojson`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(6000) });
+    if (!res.ok) throw new Error(`OSRM HTTP ${res.status}`);
+    const json = await res.json();
+    const route = json?.routes?.[0];
+    if (!route?.geometry?.coordinates?.length) throw new Error('Geen OSRM geometrie');
+
+    const result = {
+      distanceKm: Math.round((route.distance / 1000) * 10) / 10,
+      durationMin: Math.max(5, Math.round(route.duration / 60)),
+      coordinates: route.geometry.coordinates,
+      source: 'OSRM (echte wegroute)',
+    };
+    ROUTE_CACHE.set(cacheKey, result);
+    return result;
+  } catch (err) {
+    console.warn('OSRM fallback geactiveerd:', err.message);
+    const estKm = Math.round(straightKm * 1.28 * 10) / 10;
+    const estMin = Math.max(8, Math.round((estKm / 76) * 60));
+    const coords = [];
+    const steps = 16;
+    for (let i = 0; i <= steps; i++) {
+      const f = i / steps;
+      coords.push([
+        origin.lon + (destination.lon - origin.lon) * f,
+        origin.lat + (destination.lat - origin.lat) * f,
+      ]);
+    }
+    const fallback = {
+      distanceKm: estKm,
+      durationMin: estMin,
+      coordinates: coords,
+      source: 'Geschatte wegroute (offline fallback)',
+    };
+    ROUTE_CACHE.set(cacheKey, fallback);
+    return fallback;
+  }
+}
+
+function samplePolylineAtFraction(coordinates, fraction) {
+  if (!coordinates || coordinates.length === 0) {
+    return { lat: 52.1, lon: 5.1, bearingDeg: 0 };
+  }
+  if (coordinates.length === 1) {
+    return { lat: coordinates[0][1], lon: coordinates[0][0], bearingDeg: 0 };
+  }
+
+  const segLengths = [];
+  let totalLen = 0;
+  for (let i = 0; i < coordinates.length - 1; i++) {
+    const [lon1, lat1] = coordinates[i];
+    const [lon2, lat2] = coordinates[i + 1];
+    const d = haversineKm(lat1, lon1, lat2, lon2);
+    segLengths.push(d);
+    totalLen += d;
+  }
+
+  if (totalLen <= 0.001) {
+    return { lat: coordinates[0][1], lon: coordinates[0][0], bearingDeg: 0 };
+  }
+
+  const targetDist = Math.max(0, Math.min(totalLen, fraction * totalLen));
+  let walked = 0;
+
+  for (let i = 0; i < segLengths.length; i++) {
+    const segLen = segLengths[i];
+    if (walked + segLen >= targetDist || i === segLengths.length - 1) {
+      const localFrac = segLen > 0 ? Math.min(1, Math.max(0, (targetDist - walked) / segLen)) : 0;
+      const [lon1, lat1] = coordinates[i];
+      const [lon2, lat2] = coordinates[i + 1];
+      return {
+        lat: lat1 + (lat2 - lat1) * localFrac,
+        lon: lon1 + (lon2 - lon1) * localFrac,
+        bearingDeg: computeBearingDeg(lat1, lon1, lat2, lon2),
+      };
+    }
+    walked += segLen;
+  }
+
+  const last = coordinates[coordinates.length - 1];
+  const prev = coordinates[coordinates.length - 2];
+  return {
+    lat: last[1],
+    lon: last[0],
+    bearingDeg: computeBearingDeg(prev[1], prev[0], last[1], last[0]),
+  };
+}
+
+function findNearestPlaceLabel(lat, lon, index, total, originName, destName) {
+  if (index === 0) return `Vertrek · ${originName}`;
+  if (index === total - 1) return `Aankomst · ${destName}`;
+
+  let closest = null;
+  let minKm = Infinity;
+  for (const city of NL_CITIES) {
+    const d = haversineKm(lat, lon, city.lat, city.lon);
+    if (d < minKm) {
+      minKm = d;
+      closest = city;
+    }
+  }
+  if (closest && minKm <= 16) {
+    return `Nabij ${closest.name}`;
+  }
+  return `Trajectpunt ${index}`;
+}
+
+export function build15MinCheckpoints(routeGeo, origin, destination, departureDate) {
+  const durationMin = Math.max(0, routeGeo.durationMin);
+  const distanceKm = Math.max(0, routeGeo.distanceKm);
+
+  const offsets = [0];
+  if (durationMin > 0) {
+    for (let m = 15; m < durationMin - 3; m += 15) {
+      offsets.push(m);
+    }
+    offsets.push(durationMin);
+  }
+
+  return offsets.map((offsetMin, idx) => {
+    const fraction = durationMin > 0 ? offsetMin / durationMin : 0;
+    const sample = samplePolylineAtFraction(routeGeo.coordinates, fraction);
+    const arrivalDate = new Date(departureDate.getTime() + offsetMin * 60 * 1000);
+    const kmAtPoint = Math.round(distanceKm * fraction * 10) / 10;
+    return {
+      index: idx,
+      isStart: idx === 0,
+      isEnd: idx === offsets.length - 1,
+      offsetMin,
+      kmAtPoint,
+      lat: sample.lat,
+      lon: sample.lon,
+      bearingDeg: Math.round(sample.bearingDeg),
+      arrivalDate,
+      clockTime: formatClock(arrivalDate),
+      areaLabel: findNearestPlaceLabel(sample.lat, sample.lon, idx, offsets.length, origin.name, destination.name),
+    };
+  });
+}
+
+export function computeCrosswind(gustsKmh, windDirDeg, roadBearingDeg) {
+  const diff = ((windDirDeg - roadBearingDeg + 540) % 360) - 180;
+  const absDiff = Math.abs(diff);
+  const crosswindKmh = Math.abs(gustsKmh * Math.sin(diff * DEG_TO_RAD));
+
+  let directionLabel = 'Mee/tegen';
+  if (absDiff >= 45 && absDiff <= 135) {
+    directionLabel = diff > 0 ? 'Zijwind rechts' : 'Zijwind links';
+  } else if (absDiff < 45) {
+    directionLabel = 'Rugwind';
+  } else {
+    directionLabel = 'Tegenwind';
+  }
+
+  return {
+    crosswindKmh: Math.round(crosswindKmh),
+    relativeAngleDeg: Math.round(diff),
+    directionLabel,
+  };
+}
+
+export function computeSolarGlare(dateObj, lat, lon, roadBearingDeg) {
+  // Compacte astronomische zonnestand (voldoende nauwkeurig voor laagstaande-zon waarschuwing)
+  const startOfYear = new Date(dateObj.getFullYear(), 0, 0);
+  const dayOfYear = Math.floor((dateObj - startOfYear) / 86400000);
+  const utcHours = dateObj.getUTCHours() + dateObj.getUTCMinutes() / 60;
+  const gamma = ((2 * Math.PI) / 365) * (dayOfYear - 1 + (utcHours - 12) / 24);
+
+  const eqTime =
+    229.18 *
+    (0.000075 +
+      0.001868 * Math.cos(gamma) -
+      0.032077 * Math.sin(gamma) -
+      0.014615 * Math.cos(2 * gamma) -
+      0.040849 * Math.sin(2 * gamma));
+
+  const decl =
+    0.006918 -
+    0.399912 * Math.cos(gamma) +
+    0.070257 * Math.sin(gamma) -
+    0.006758 * Math.cos(2 * gamma) +
+    0.000907 * Math.sin(2 * gamma) -
+    0.002697 * Math.cos(3 * gamma) +
+    0.00148 * Math.sin(3 * gamma);
+
+  const trueSolarTimeMin = (utcHours * 60 + eqTime + 4 * lon + 1440) % 1440;
+  const hourAngleDeg = trueSolarTimeMin / 4 - 180;
+  const haRad = hourAngleDeg * DEG_TO_RAD;
+  const latRad = lat * DEG_TO_RAD;
+
+  const sinAlt = Math.sin(latRad) * Math.sin(decl) + Math.cos(latRad) * Math.cos(decl) * Math.cos(haRad);
+  const altitudeDeg = Math.asin(Math.max(-1, Math.min(1, sinAlt))) * RAD_TO_DEG;
+
+  const cosAz =
+    (Math.sin(decl) - Math.sin(latRad) * sinAlt) / (Math.cos(latRad) * Math.cos(altitudeDeg * DEG_TO_RAD) || 1e-6);
+  let azimuthDeg = Math.acos(Math.max(-1, Math.min(1, cosAz))) * RAD_TO_DEG;
+  if (hourAngleDeg > 0) azimuthDeg = 360 - azimuthDeg;
+
+  const diffAz = Math.abs(((azimuthDeg - roadBearingDeg + 540) % 360) - 180);
+  const hasGlare =
+    altitudeDeg > 0.5 &&
+    altitudeDeg <= THRESHOLDS.SOLAR.MAX_ALTITUDE_DEG &&
+    diffAz <= THRESHOLDS.SOLAR.MAX_AZIMUTH_DIFF_DEG;
+
+  return {
+    hasGlare,
+    altitudeDeg: Math.round(altitudeDeg),
+    azimuthDeg: Math.round(azimuthDeg),
+  };
+}
+
+async function fetchCheckpointsWeatherMap(checkpoints, forceRefresh = false) {
+  // Dedupliceer coördinaten op ~0.12 graad (~10 km) zodat we spaarzaam met API calls omgaan
+  const buckets = new Map();
+  for (const cp of checkpoints) {
+    const key = `${cp.lat.toFixed(1)}_${cp.lon.toFixed(1)}`;
+    if (!buckets.has(key)) {
+      buckets.set(key, { key, lat: cp.lat, lon: cp.lon });
+    }
+  }
+
+  const entries = Array.from(buckets.values());
+  const results = await Promise.all(
+    entries.map(async (b) => {
+      const forecast = await fetchPointForecast(b.lat, b.lon, { slim: true, forceRefresh });
+      return [b.key, forecast];
+    })
+  );
+  return new Map(results);
+}
+
+function hydrateCheckpointsWithForecasts(rawCheckpoints, forecastMap) {
+  return rawCheckpoints.map((cp) => {
+    const key = `${cp.lat.toFixed(1)}_${cp.lon.toFixed(1)}`;
+    const forecast = forecastMap.get(key);
+    const weather = extractSlotFromForecast(forecast, cp.arrivalDate);
+    const cross = computeCrosswind(weather.gustsKmh, weather.windDirDeg, cp.bearingDeg);
+    const solarGlare = computeSolarGlare(cp.arrivalDate, cp.lat, cp.lon, cp.bearingDeg);
+
+    return {
+      ...cp,
+      weather,
+      crosswindKmh: cross.crosswindKmh,
+      windRelativeLabel: cross.directionLabel,
+      solarGlare,
+    };
+  });
+}
+
+export async function evaluateCommuteTrip({
+  direction, // 'morning' | 'evening'
+  origin,
+  destination,
+  departureDate,
+  profile,
+  forceRefresh = false,
+}) {
+  const routeGeo = await fetchRouteGeometry(origin, destination);
+  const rawCheckpoints = build15MinCheckpoints(routeGeo, origin, destination, departureDate);
+  const forecastMap = await fetchCheckpointsWeatherMap(rawCheckpoints, forceRefresh);
+  const hydratedCheckpoints = hydrateCheckpointsWithForecasts(rawCheckpoints, forecastMap);
+
+  const scoredTrip = scoreCommuteTrip(
+    {
+      direction,
+      label: direction === 'morning' ? 'Heenrit (naar werk)' : 'Terugrit (naar huis)',
+      origin,
+      destination,
+      departureDate,
+      departureClock: formatClock(departureDate),
+      arrivalClock: formatClock(new Date(departureDate.getTime() + routeGeo.durationMin * 60 * 1000)),
+      distanceKm: routeGeo.distanceKm,
+      durationMin: routeGeo.durationMin,
+      routeSource: routeGeo.source,
+      checkpoints: hydratedCheckpoints,
+    },
+    profile
+  );
+
+  // Bereken alternatieve vertrektijden (hergebruikt dezelfde routeGeo en forecastMap — 0 extra API calls!)
+  const alternatives = computeDepartureAlternatives(
+    { routeGeo, origin, destination, departureDate, forecastMap },
+    profile
+  );
+
+  return {
+    ...scoredTrip,
+    alternatives,
+  };
+}
+
+export function computeDepartureAlternatives({ routeGeo, origin, destination, departureDate, forecastMap }, profile) {
+  const offsets = [-30, -15, 0, 15, 30, 45, 60, 90];
+  let bestFound = false;
+
+  const list = offsets.map((shiftMin) => {
+    const altDep = new Date(departureDate.getTime() + shiftMin * 60 * 1000);
+    const rawCps = build15MinCheckpoints(routeGeo, origin, destination, altDep);
+    const hydrated = hydrateCheckpointsWithForecasts(rawCps, forecastMap);
+    const scored = scoreCommuteTrip({ checkpoints: hydrated }, profile);
+
+    return {
+      shiftMin,
+      label: shiftMin === 0 ? 'Gepland' : shiftMin > 0 ? `+${shiftMin}m` : `${shiftMin}m`,
+      clockTime: formatClock(altDep),
+      score: scored.score,
+      verdict: scored.verdict,
+      maxRainMm: scored.summary.maxRainMm,
+      bestAlternative: false,
+    };
+  });
+
+  const planned = list.find((a) => a.shiftMin === 0);
+  // Eerste optie met maxRain < 0.1 mm en score >= 80 wordt bestAlternative (zoals in blueprint §5.2)
+  for (const item of list) {
+    if (!bestFound && item.shiftMin !== 0 && item.maxRainMm < 0.1 && item.score >= 80) {
+      if (!planned || planned.score < 80 || planned.maxRainMm >= 0.1) {
+        item.bestAlternative = true;
+        bestFound = true;
+      }
+    }
+  }
+
+  // Tweede kans: als gepland < 80 en geen 80+ gevonden, markeer hoogste winst >= 8 pt
+  if (!bestFound && planned && planned.score < 80) {
+    let bestAlt = null;
+    for (const item of list) {
+      if (item.shiftMin !== 0 && item.score >= planned.score + 8) {
+        if (!bestAlt || item.score > bestAlt.score) bestAlt = item;
+      }
+    }
+    if (bestAlt) bestAlt.bestAlternative = true;
+  }
+
+  return list;
+}

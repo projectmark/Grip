@@ -1,0 +1,601 @@
+/* ==========================================================================
+   GRIP (Ride Or Die 2.0) — Main Application Controller
+   ========================================================================== */
+
+import { COMMUTE_PRESETS, VEHICLE_PRESETS } from './config.js';
+import { computeVehicleFuelComparison, fetchFuelPrices, getEffectiveLiterPrices } from './fuel-service.js';
+import { combineDateAndTime, evaluateCommuteTrip, getTargetCommuteDate } from './route-engine.js';
+import { scoreDay } from './score-engine.js';
+import { store } from './state.js';
+import {
+  applyTheme,
+  escapeHtml,
+  injectStaticIcons,
+  renderCockpit,
+  renderGarageView,
+  renderProfilesView,
+  renderRouteView,
+  renderScoreBreakdownDialog,
+  renderSimpleMode,
+} from './ui-renderer.js';
+import { detectCurrentCity, fetchPointForecast, searchDutchCities } from './weather-service.js';
+
+let activeTripTab = 'morning';
+let latestContext = null;
+let refreshTimer = null;
+let snackbarTimer = null;
+
+function showSnackbar(message) {
+  const el = document.getElementById('m3-snackbar');
+  el.textContent = message;
+  el.classList.add('show');
+  clearTimeout(snackbarTimer);
+  snackbarTimer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+function setActiveView(viewName) {
+  store.updateSettings({ activeView: viewName });
+  syncViewUI();
+}
+
+function syncViewUI() {
+  const { activeView, dayMode, simpleMode } = store.state.settings;
+
+  document.querySelectorAll('.view-panel').forEach((panel) => {
+    panel.classList.toggle('active', panel.dataset.view === activeView);
+  });
+  document.querySelectorAll('[data-nav]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.nav === activeView);
+  });
+  document.querySelectorAll('[data-day-mode]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.dayMode === dayMode);
+  });
+
+  document.body.classList.toggle('mode-simple', Boolean(simpleMode));
+}
+
+function handleHashNavigation() {
+  const hash = window.location.hash.toLowerCase();
+  const isSimple = hash.includes('simple') || hash.includes('widget');
+  const isFullscreen = hash.includes('fullscreen');
+  if (isSimple !== store.state.settings.simpleMode || isFullscreen !== store.state.settings.fullscreenMode) {
+    store.updateSettings({ simpleMode: isSimple, fullscreenMode: isFullscreen });
+    syncViewUI();
+  }
+}
+
+async function refreshAll(forceRefresh = false) {
+  const profile = store.getActiveProfile();
+  const { dayMode, theme } = store.state.settings;
+  const { fuelSettings } = store.state;
+  const targetDate = getTargetCommuteDate(dayMode, profile.route.workdays);
+
+  const morningDeparture = combineDateAndTime(targetDate, profile.route.morningTime);
+  const eveningDeparture = combineDateAndTime(targetDate, profile.route.eveningTime);
+
+  try {
+    const [originForecast, morningTrip, eveningTrip, fuelData] = await Promise.all([
+      fetchPointForecast(profile.route.origin.lat, profile.route.origin.lon, { slim: false, forceRefresh }),
+      evaluateCommuteTrip({
+        direction: 'morning',
+        origin: profile.route.origin,
+        destination: profile.route.destination,
+        departureDate: morningDeparture,
+        profile,
+        forceRefresh,
+      }),
+      evaluateCommuteTrip({
+        direction: 'evening',
+        origin: profile.route.destination,
+        destination: profile.route.origin,
+        departureDate: eveningDeparture,
+        profile,
+        forceRefresh,
+      }),
+      fetchFuelPrices(forceRefresh),
+    ]);
+
+    const isDay = originForecast?.current?.is_day !== 0;
+    applyTheme(theme, isDay);
+
+    const dayScore = scoreDay(morningTrip, eveningTrip, profile);
+    const effectivePrices = getEffectiveLiterPrices(fuelData, fuelSettings);
+    const fuelComparison = computeVehicleFuelComparison(
+      profile,
+      effectivePrices,
+      morningTrip.distanceKm || 35,
+      fuelSettings
+    );
+
+    latestContext = {
+      state: store.state,
+      profile,
+      dayMode,
+      targetDate,
+      originForecast,
+      dayScore,
+      fuelData,
+      effectivePrices,
+      fuelComparison,
+      fuelSettings,
+      activeTripTab,
+    };
+
+    renderAllViews();
+  } catch (err) {
+    console.error('Fout tijdens laden van GRIP data:', err);
+    showSnackbar(`Kon niet alle live data laden: ${err.message}`);
+  }
+}
+
+function renderAllViews() {
+  if (!latestContext) return;
+  renderCockpit(latestContext);
+  renderRouteView(latestContext);
+  renderGarageView(latestContext);
+  renderProfilesView(latestContext);
+  renderSimpleMode(latestContext);
+}
+
+function scheduleRefresh(delayMs = 250) {
+  clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(() => refreshAll(false), delayMs);
+}
+
+function bindCityAutocomplete(inputId, dropdownId, onSelect) {
+  const input = document.getElementById(inputId);
+  const dropdown = document.getElementById(dropdownId);
+  let debounce = null;
+
+  let currentResults = [];
+
+  const openList = async (query) => {
+    const results = await searchDutchCities(query);
+    currentResults = results;
+    if (!results.length) {
+      dropdown.classList.remove('open');
+      return;
+    }
+    dropdown.innerHTML = results
+      .map(
+        (c, idx) => `
+        <button class="city-option" type="button" data-city-idx="${idx}">
+          <strong>${escapeHtml(c.name)}</strong>
+          <span style="font-size:0.76rem; color:var(--md-sys-color-on-surface-variant);">${escapeHtml(c.province)}</span>
+        </button>`
+      )
+      .join('');
+    dropdown.classList.add('open');
+
+    dropdown.querySelectorAll('.city-option').forEach((btn) => {
+      btn.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        const city = results[Number(btn.dataset.cityIdx)];
+        input.value = city.name;
+        dropdown.classList.remove('open');
+        onSelect({ name: city.name, lat: city.lat, lon: city.lon });
+      });
+    });
+  };
+
+  input.addEventListener('focus', () => openList(input.value));
+  input.addEventListener('input', () => {
+    clearTimeout(debounce);
+    debounce = setTimeout(() => openList(input.value), 180);
+  });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && currentResults.length > 0) {
+      e.preventDefault();
+      const city = currentResults[0];
+      input.value = city.name;
+      dropdown.classList.remove('open');
+      onSelect({ name: city.name, lat: city.lat, lon: city.lon });
+    }
+  });
+  input.addEventListener('blur', () => {
+    setTimeout(() => dropdown.classList.remove('open'), 150);
+  });
+}
+
+function setupEventListeners() {
+  // Navigation
+  document.querySelectorAll('[data-nav]').forEach((btn) => {
+    btn.addEventListener('click', () => setActiveView(btn.dataset.nav));
+  });
+  document.getElementById('brand-home-btn').addEventListener('click', () => setActiveView('cockpit'));
+  document.getElementById('btn-goto-route').addEventListener('click', () => setActiveView('route'));
+  document.getElementById('btn-edit-gear').addEventListener('click', () => setActiveView('profiles'));
+  document.getElementById('btn-goto-garage').addEventListener('click', () => setActiveView('garage'));
+  document.getElementById('top-profile-pill').addEventListener('click', () => setActiveView('profiles'));
+
+  // Day mode toggle
+  document.querySelectorAll('[data-day-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      store.updateSettings({ dayMode: btn.dataset.dayMode });
+      syncViewUI();
+      scheduleRefresh(20);
+    });
+  });
+
+  // Theme toggle
+  document.getElementById('btn-theme-rail').addEventListener('click', () => {
+    const order = ['auto', 'light', 'dark'];
+    const cur = store.state.settings.theme;
+    const next = order[(order.indexOf(cur) + 1) % order.length];
+    store.updateSettings({ theme: next });
+    const isDay = latestContext?.originForecast?.current?.is_day !== 0;
+    applyTheme(next, isDay);
+    showSnackbar(`Thema: ${next === 'auto' ? 'Automatisch (dag/nacht)' : next === 'dark' ? 'Donker' : 'Licht'}`);
+  });
+
+  // Refresh button
+  document.getElementById('btn-refresh-all').addEventListener('click', () => {
+    showSnackbar('Live KNMI, route & CBS data verversen...');
+    refreshAll(true);
+  });
+
+  // Simple mode toggles
+  const enterSimple = () => {
+    window.location.hash = '#simple';
+    store.updateSettings({ simpleMode: true });
+    syncViewUI();
+  };
+  const exitSimple = () => {
+    history.replaceState(null, '', window.location.pathname + window.location.search);
+    store.updateSettings({ simpleMode: false, fullscreenMode: false });
+    syncViewUI();
+  };
+  document.getElementById('btn-simple-rail').addEventListener('click', enterSimple);
+  document.getElementById('btn-simple-top').addEventListener('click', enterSimple);
+  document.getElementById('btn-exit-simple').addEventListener('click', exitSimple);
+  document.getElementById('btn-simple-day-toggle').addEventListener('click', () => {
+    const next = store.state.settings.dayMode === 'today' ? 'next_workday' : 'today';
+    store.updateSettings({ dayMode: next });
+    syncViewUI();
+    scheduleRefresh(20);
+  });
+
+  // Score breakdown modal
+  const dialog = document.getElementById('score-breakdown-dialog');
+  const openBreakdown = () => {
+    if (!latestContext) return;
+    renderScoreBreakdownDialog(latestContext);
+    dialog.showModal();
+  };
+  document.getElementById('btn-open-breakdown').addEventListener('click', openBreakdown);
+  document.getElementById('btn-score-info-rail').addEventListener('click', openBreakdown);
+  document.getElementById('btn-close-breakdown').addEventListener('click', () => dialog.close());
+  document.getElementById('btn-ok-breakdown').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', (e) => {
+    if (e.target === dialog) dialog.close();
+  });
+
+  // Route view: City autocomplete & GPS & swap & times
+  bindCityAutocomplete('input-origin', 'dropdown-origin', (city) => {
+    store.updateActiveProfile((p) => {
+      p.route.origin = city;
+    });
+    scheduleRefresh(50);
+  });
+  bindCityAutocomplete('input-destination', 'dropdown-destination', (city) => {
+    store.updateActiveProfile((p) => {
+      p.route.destination = city;
+    });
+    scheduleRefresh(50);
+  });
+
+  document.getElementById('btn-gps-origin').addEventListener('click', async () => {
+    try {
+      showSnackbar('GPS-locatie ophalen...');
+      const city = await detectCurrentCity();
+      store.updateActiveProfile((p) => {
+        p.route.origin = city;
+      });
+      showSnackbar(`Vertrekpunt ingesteld op ${city.name}`);
+      scheduleRefresh(20);
+    } catch (err) {
+      showSnackbar(`GPS niet beschikbaar: ${err.message}`);
+    }
+  });
+
+  document.getElementById('btn-swap-route').addEventListener('click', () => {
+    store.updateActiveProfile((p) => {
+      const tmp = p.route.origin;
+      p.route.origin = p.route.destination;
+      p.route.destination = tmp;
+    });
+    scheduleRefresh(20);
+  });
+
+  document.getElementById('route-preset-select').addEventListener('change', (e) => {
+    const preset = COMMUTE_PRESETS.find((c) => c.id === e.target.value);
+    if (!preset) return;
+    store.updateActiveProfile((p) => {
+      p.route.origin = { name: preset.from.name, lat: preset.from.lat, lon: preset.from.lon };
+      p.route.destination = { name: preset.to.name, lat: preset.to.lat, lon: preset.to.lon };
+    });
+    e.target.value = '';
+    scheduleRefresh(20);
+  });
+
+  document.getElementById('input-morning-time').addEventListener('change', (e) => {
+    if (!e.target.value) return;
+    store.updateActiveProfile((p) => {
+      p.route.morningTime = e.target.value;
+    });
+    scheduleRefresh(50);
+  });
+
+  document.getElementById('input-evening-time').addEventListener('change', (e) => {
+    if (!e.target.value) return;
+    store.updateActiveProfile((p) => {
+      p.route.eveningTime = e.target.value;
+    });
+    scheduleRefresh(50);
+  });
+
+  document.getElementById('workdays-chips').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-workday]');
+    if (!btn) return;
+    const dayNum = Number(btn.dataset.workday);
+    store.updateActiveProfile((p) => {
+      const exists = p.route.workdays.includes(dayNum);
+      if (exists && p.route.workdays.length > 1) {
+        p.route.workdays = p.route.workdays.filter((d) => d !== dayNum);
+      } else if (!exists) {
+        p.route.workdays.push(dayNum);
+      }
+    });
+    scheduleRefresh(50);
+  });
+
+  document.getElementById('trip-direction-seg').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-trip-tab]');
+    if (!btn) return;
+    activeTripTab = btn.dataset.tripTab;
+    if (latestContext) {
+      latestContext.activeTripTab = activeTripTab;
+      renderRouteView(latestContext);
+    }
+  });
+
+  document.getElementById('route-alternatives-row').addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-alt-shift]');
+    if (!chip) return;
+    const shift = Number(chip.dataset.altShift);
+    if (shift === 0) return;
+    const timeKey = activeTripTab === 'evening' ? 'eveningTime' : 'morningTime';
+    store.updateActiveProfile((p) => {
+      const [hh, mm] = p.route[timeKey].split(':').map(Number);
+      const dt = new Date(2026, 0, 1, hh, mm, 0);
+      dt.setMinutes(dt.getMinutes() + shift);
+      p.route[timeKey] = `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+    });
+    showSnackbar(`Vertrektijd aangepast (${shift > 0 ? '+' : ''}${shift} min)`);
+    scheduleRefresh(20);
+  });
+
+  // Garage & Fuel view listeners
+  const recalcFuelOnly = () => {
+    if (!latestContext) return;
+    const profile = store.getActiveProfile();
+    const { fuelSettings } = store.state;
+    const effectivePrices = getEffectiveLiterPrices(latestContext.fuelData, fuelSettings);
+    const fuelComparison = computeVehicleFuelComparison(
+      profile,
+      effectivePrices,
+      latestContext.dayScore.morningTrip.distanceKm || 35,
+      fuelSettings
+    );
+    latestContext.profile = profile;
+    latestContext.fuelSettings = fuelSettings;
+    latestContext.effectivePrices = effectivePrices;
+    latestContext.fuelComparison = fuelComparison;
+    renderGarageView(latestContext);
+    renderCockpit(latestContext);
+  };
+
+  document.getElementById('pump-mode-seg').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-pump-mode]');
+    if (!btn) return;
+    store.updateFuelSettings({ pumpMode: btn.dataset.pumpMode });
+    recalcFuelOnly();
+  });
+
+  document.getElementById('pump-mode-controls').addEventListener('input', (e) => {
+    if (e.target.id === 'slider-unmanned-discount') {
+      store.updateFuelSettings({ unmannedDiscount: Number(e.target.value) });
+      recalcFuelOnly();
+    } else if (e.target.id === 'input-manual-e95') {
+      store.updateFuelSettings({ manualPrices: { euro95: Number(e.target.value) || 1.9 } });
+      recalcFuelOnly();
+    } else if (e.target.id === 'input-manual-e98') {
+      store.updateFuelSettings({ manualPrices: { super98: Number(e.target.value) || 2.1 } });
+      recalcFuelOnly();
+    } else if (e.target.id === 'input-manual-diesel') {
+      store.updateFuelSettings({ manualPrices: { diesel: Number(e.target.value) || 1.8 } });
+      recalcFuelOnly();
+    }
+  });
+
+  const handleVehicleContainerEvent = (e) => {
+    const presetSel = e.target.closest('[data-vehicle-preset]');
+    if (presetSel) {
+      const kind = presetSel.dataset.vehiclePreset;
+      const list = kind === 'motorcycle' ? VEHICLE_PRESETS.motorcycles : VEHICLE_PRESETS.cars;
+      const found = list.find((v) => v.id === presetSel.value);
+      if (found) {
+        store.updateActiveProfile((p) => {
+          p.garage[kind] = {
+            presetId: found.id,
+            name: found.name,
+            consumption: found.consumption,
+            tankLiters: found.tankLiters,
+            fuelType: found.fuelType,
+          };
+        });
+        recalcFuelOnly();
+      }
+      return;
+    }
+
+    const fieldEl = e.target.closest('[data-vehicle-field]');
+    if (fieldEl) {
+      const [kind, field] = fieldEl.dataset.vehicleField.split(':');
+      store.updateActiveProfile((p) => {
+        p.garage[kind].presetId = 'custom';
+        p.garage[kind][field] =
+          field === 'consumption' || field === 'tankLiters' ? Number(fieldEl.value) : fieldEl.value;
+      });
+      recalcFuelOnly();
+    }
+  };
+
+  document.getElementById('garage-moto-card').addEventListener('change', handleVehicleContainerEvent);
+  document.getElementById('garage-car-card').addEventListener('change', handleVehicleContainerEvent);
+
+  document.getElementById('slider-workdays-week').addEventListener('input', (e) => {
+    store.updateFuelSettings({ workdaysPerWeek: Number(e.target.value) });
+    recalcFuelOnly();
+  });
+
+  document.getElementById('slider-moto-share').addEventListener('input', (e) => {
+    store.updateFuelSettings({ motoSharePercent: Number(e.target.value) });
+    recalcFuelOnly();
+  });
+
+  document.getElementById('fuel-range-seg').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-fuel-range]');
+    if (!btn) return;
+    store.updateFuelSettings({ chartRange: Number(btn.dataset.fuelRange) });
+    recalcFuelOnly();
+  });
+
+  // Profiles, Gear & Backup listeners
+  document.getElementById('profiles-list').addEventListener('click', (e) => {
+    const delBtn = e.target.closest('[data-delete-profile]');
+    if (delBtn) {
+      e.stopPropagation();
+      const ok = store.deleteProfile(delBtn.dataset.deleteProfile);
+      if (ok) {
+        showSnackbar('Profiel verwijderd');
+        scheduleRefresh(20);
+      }
+      return;
+    }
+    const card = e.target.closest('[data-select-profile]');
+    if (card) {
+      store.setActiveProfile(card.dataset.selectProfile);
+      showSnackbar(`Profiel geactiveerd: ${store.getActiveProfile().name}`);
+      scheduleRefresh(20);
+    }
+  });
+
+  document.getElementById('btn-new-profile').addEventListener('click', () => {
+    const count = store.state.profiles.length + 1;
+    store.createProfile(`Motorprofiel ${count}`, true);
+    showSnackbar('Nieuw persoonlijk profiel aangemaakt');
+    scheduleRefresh(20);
+  });
+
+  document.getElementById('input-profile-name').addEventListener('input', (e) => {
+    store.updateActiveProfile((p) => {
+      p.name = e.target.value || 'Mijn Profiel';
+    });
+    if (latestContext) {
+      latestContext.profile = store.getActiveProfile();
+      document.getElementById('top-profile-name').textContent = latestContext.profile.name;
+      renderProfilesView(latestContext);
+    }
+  });
+
+  document.getElementById('input-profile-tag').addEventListener('input', (e) => {
+    store.updateActiveProfile((p) => {
+      p.riderTag = e.target.value;
+    });
+    if (latestContext) {
+      latestContext.profile = store.getActiveProfile();
+      renderProfilesView(latestContext);
+    }
+  });
+
+  document.getElementById('gear-toggles-wrap').addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-gear-toggle]');
+    if (!chip) return;
+    const gearId = chip.dataset.gearToggle;
+    store.updateActiveProfile((p) => {
+      p.gear[gearId] = !p.gear[gearId];
+    });
+    // Gear kan score aanpassen (verwarmde handschoenen, regenpak, doorwaaijas) -> lokaal herberekenen!
+    recalculateScoresWithoutRefetch();
+  });
+
+  document.getElementById('rider-tolerance-cards').addEventListener('click', (e) => {
+    const card = e.target.closest('[data-rain-tolerance]');
+    if (!card) return;
+    store.updateActiveProfile((p) => {
+      p.preferences.rainTolerance = card.dataset.rainTolerance;
+    });
+    recalculateScoresWithoutRefetch();
+  });
+
+  document.getElementById('slider-min-temp').addEventListener('input', (e) => {
+    store.updateActiveProfile((p) => {
+      p.preferences.minTemp = Number(e.target.value);
+    });
+    recalculateScoresWithoutRefetch();
+  });
+
+  document.getElementById('slider-max-gusts').addEventListener('input', (e) => {
+    store.updateActiveProfile((p) => {
+      p.preferences.maxGusts = Number(e.target.value);
+    });
+    recalculateScoresWithoutRefetch();
+  });
+
+  // JSON Backup Export & Import
+  document.getElementById('btn-export-backup').addEventListener('click', () => {
+    const payload = store.exportBackupPayload();
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `grip-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showSnackbar('Back-up JSON gedownload');
+  });
+
+  document.getElementById('input-import-backup').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const count = store.importBackupJson(text);
+      showSnackbar(`Back-up hersteld (${count} profiel${count === 1 ? '' : 'en'})`);
+      scheduleRefresh(20);
+    } catch (err) {
+      showSnackbar(`Import mislukt: ${err.message}`);
+    } finally {
+      e.target.value = '';
+    }
+  });
+
+  window.addEventListener('hashchange', handleHashNavigation);
+}
+
+function recalculateScoresWithoutRefetch() {
+  if (!latestContext) return;
+  scheduleRefresh(80);
+}
+
+function init() {
+  injectStaticIcons();
+  applyTheme(store.state.settings.theme, true);
+  handleHashNavigation();
+  syncViewUI();
+  setupEventListeners();
+  refreshAll(false);
+}
+
+init();

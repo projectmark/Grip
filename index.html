@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="nl" data-theme="light" data-verdict="neutral">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#006d3b" />
+  <meta name="description" content="GRIP (Ride Or Die 2.0) — Material Design 3 motorweer, 15-minuten woon-werk routeanalyse, persoonlijke profielen en brandstofvergelijker." />
+  <title>GRIP — Ride Or Die 2.0 | Motorweer &amp; Woon-Werk Cockpit</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23006d3b'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='800' font-size='26'%3EG%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/m3-tokens.css" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- M3 Navigation Rail (Desktop / Tablet) -->
+    <aside class="m3-nav-rail" aria-label="Hoofdnavigatie">
+      <button class="brand-fab" id="brand-home-btn" type="button" title="GRIP Ride Or Die 2.0">
+        <span>GRIP</span>
+        <span class="sub">2.0</span>
+      </button>
+
+      <nav class="nav-items" id="rail-nav">
+        <button class="nav-item active" type="button" data-nav="cockpit">
+          <span class="nav-pill" data-icon="dashboard"></span>
+          <span class="nav-label">Cockpit</span>
+        </button>
+        <button class="nav-item" type="button" data-nav="route">
+          <span class="nav-pill" data-icon="route"></span>
+          <span class="nav-label">Route 15m</span>
+        </button>
+        <button class="nav-item" type="button" data-nav="garage">
+          <span class="nav-pill" data-icon="fuel"></span>
+          <span class="nav-label">Garage</span>
+        </button>
+        <button class="nav-item" type="button" data-nav="profiles">
+          <span class="nav-pill" data-icon="person"></span>
+          <span class="nav-label">Profielen</span>
+        </button>
+      </nav>
+
+      <div class="rail-footer">
+        <button class="icon-btn" id="btn-simple-rail" type="button" title="Stuur / Kiosk Modus (#simple)" data-icon="speed"></button>
+        <button class="icon-btn" id="btn-theme-rail" type="button" title="Thema wisselen (Auto / Licht / Donker)" data-icon="theme"></button>
+        <button class="icon-btn" id="btn-score-info-rail" type="button" title="Score-uitleg &amp; drempelwaarden" data-icon="info"></button>
+      </div>
+    </aside>
+
+    <!-- Hoofdcontent -->
+    <div class="main-column">
+      <header class="m3-top-bar">
+        <div class="top-bar-left">
+          <div class="app-title-wrap">
+            <h1>
+              <span>GRIP</span>
+              <span class="app-title-badge">RIDE OR DIE 2.0</span>
+            </h1>
+            <p class="top-subtitle" id="top-route-subtitle">Route &amp; weersvoorspelling laden...</p>
+          </div>
+        </div>
+
+        <div class="top-bar-actions">
+          <div class="m3-segmented" role="group" aria-label="Dagkeuze">
+            <button class="m3-seg-btn active" type="button" data-day-mode="today">Vandaag</button>
+            <button class="m3-seg-btn" type="button" data-day-mode="next_workday">Volgende werkdag</button>
+          </div>
+
+          <button class="m3-chip pill" id="top-profile-pill" type="button" title="Wissel of bewerk actief profiel">
+            <span data-icon-sm="helmet"></span>
+            <span id="top-profile-name">Woon-Werk (Hornet 2002)</span>
+          </button>
+
+          <button class="icon-btn tonal" id="btn-refresh-all" type="button" title="Ververs weer-, route- en brandstofdata" data-icon="refresh"></button>
+          <button class="icon-btn tonal" id="btn-simple-top" type="button" title="Stuur / Kiosk Modus" data-icon="speed"></button>
+        </div>
+      </header>
+
+      <main class="content-wrap">
+        <!-- ================================================================
+             VIEW 1: COCKPIT
+             ================================================================ -->
+        <section class="view-panel active" id="view-cockpit" data-view="cockpit">
+          <!-- Hero Verdict Banner -->
+          <article class="hero-verdict-card" id="hero-verdict-card">
+            <div class="score-ring-wrap">
+              <svg class="score-ring-svg" viewBox="0 0 112 112" aria-hidden="true">
+                <circle class="score-ring-bg" cx="56" cy="56" r="48" />
+                <circle class="score-ring-fg" id="hero-score-ring" cx="56" cy="56" r="48" stroke-dasharray="301.59" stroke-dashoffset="301.59" />
+              </svg>
+              <span class="score-number mono" id="hero-score-value">--</span>
+              <span class="score-unit">Score</span>
+            </div>
+
+            <div class="hero-main">
+              <div class="verdict-eyebrow">
+                <span id="hero-day-label">VANDAAG</span>
+              </div>
+              <h2 class="verdict-headline" id="hero-verdict-headline">Weer &amp; Route Analyseren...</h2>
+              <p class="verdict-summary" id="hero-verdict-summary">Moment geduld, we bekijken je woon-werktraject.</p>
+
+              <div class="hero-trip-pills" id="hero-trip-pills"></div>
+            </div>
+
+            <div class="hero-actions">
+              <button class="m3-btn m3-btn-filled" id="btn-open-breakdown" type="button">
+                Score &amp; Info
+              </button>
+              <button class="m3-btn m3-btn-tonal" id="btn-goto-route" type="button">
+                15-min Route bekijken
+              </button>
+            </div>
+          </article>
+
+          <!-- Veiligheidsmatrix (4 live meters) -->
+          <section class="grid-4" id="safety-matrix" aria-label="Veiligheidsmatrix">
+            <article class="metric-tile">
+              <div class="metric-tile-top">
+                <span>Zijwind &amp; Stoten</span>
+                <span class="status-badge status-neutral" id="badge-wind">--</span>
+              </div>
+              <div class="metric-value mono" id="val-wind">-- km/u</div>
+              <div class="metric-detail" id="detail-wind">Wachten op route...</div>
+            </article>
+
+            <article class="metric-tile">
+              <div class="metric-tile-top">
+                <span>Wegdek &amp; Grip</span>
+                <span class="status-badge status-neutral" id="badge-grip">--%</span>
+              </div>
+              <div class="metric-value mono" id="val-grip">--%</div>
+              <div class="progress-track">
+                <div class="progress-fill" id="bar-grip" style="width: 100%; background: var(--m3-status-green-main);"></div>
+              </div>
+              <div class="metric-detail" id="detail-grip">Gripstatus</div>
+            </article>
+
+            <article class="metric-tile">
+              <div class="metric-tile-top">
+                <span>Neerslag &amp; Buien</span>
+                <span class="status-badge status-neutral" id="badge-rain">--</span>
+              </div>
+              <div class="metric-value mono" id="val-rain">-- mm</div>
+              <div class="metric-detail" id="detail-rain">Corridor-analyse</div>
+            </article>
+
+            <article class="metric-tile">
+              <div class="metric-tile-top">
+                <span>Thermisch &amp; Vizier</span>
+                <span class="status-badge status-neutral" id="badge-temp">--</span>
+              </div>
+              <div class="metric-value mono" id="val-temp">-- °C</div>
+              <div class="metric-detail" id="detail-temp">Gevoelstemp &amp; zonnestand</div>
+            </article>
+          </section>
+
+          <!-- Gear & Live Weer + Brandstof Samenvatting -->
+          <section class="grid-2">
+            <article class="m3-card elevated">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Persoonlijk Uitrustingsadvies</h3>
+                  <p class="card-subtitle" id="gear-subtitle">Afgestemd op jouw kledingkast &amp; ritextremen</p>
+                </div>
+                <button class="m3-btn m3-btn-text" id="btn-edit-gear" type="button">Kledingkast</button>
+              </div>
+              <div class="gear-list" id="cockpit-gear-list"></div>
+            </article>
+
+            <article class="m3-card elevated">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Actueel Weer &amp; Pompkoers</h3>
+                  <p class="card-subtitle" id="live-city-subtitle">Vertrekpunt &amp; onbemande pomp vergelijker</p>
+                </div>
+                <button class="m3-btn m3-btn-text" id="btn-goto-garage" type="button">Garage &amp; Kosten</button>
+              </div>
+              <div id="cockpit-live-fuel-wrap"></div>
+            </article>
+          </section>
+
+          <!-- Uurlijkse Trend (-2u t/m +24u) -->
+          <article class="m3-card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Uurlijkse Trend (-2u t/m +24u)</h3>
+                <p class="card-subtitle">Vertrekpunt met markering voor Nu, Heenrit en Terugrit</p>
+              </div>
+              <a class="m3-btn m3-btn-outlined" href="https://www.buienradar.nl/nederland/neerslag/buienradar" target="_blank" rel="noopener noreferrer">
+                Live Buienradar.nl ↗
+              </a>
+            </div>
+            <div class="hourly-scroll" id="hourly-strip"></div>
+          </article>
+
+          <!-- 7-Daagse Verwachting -->
+          <article class="m3-card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">7-Daagse Vooruitblik</h3>
+                <p class="card-subtitle">Dagelijkse motorindicatie voor jouw vertreklocatie</p>
+              </div>
+            </div>
+            <div class="timeline-list" id="daily-forecast-list"></div>
+          </article>
+        </section>
+
+        <!-- ================================================================
+             VIEW 2: WOON-WERK ROUTE & 15-MINUTEN CHECKPOINTS
+             ================================================================ -->
+        <section class="view-panel" id="view-route" data-view="route">
+          <article class="m3-card elevated">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Woon-Werk Traject &amp; Rijtijden</h3>
+                <p class="card-subtitle">Stel thuis, werk, vertrektijden en werkdagen in</p>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <select class="m3-select" id="route-preset-select" style="width:auto; min-width:210px;" aria-label="Snelle woon-werk corridors">
+                  <option value="">Kies snel een NL corridor...</option>
+                </select>
+                <button class="m3-btn m3-btn-tonal" id="btn-swap-route" type="button">⇄ Wissel A/B</button>
+              </div>
+            </div>
+
+            <div class="route-controls-grid">
+              <div class="m3-field">
+                <label for="input-origin">Vertrek (Thuis)</label>
+                <div style="display:flex; gap:6px;">
+                  <input class="m3-input" id="input-origin" type="text" placeholder="Bijv. Utrecht" autocomplete="off" />
+                  <button class="icon-btn tonal" id="btn-gps-origin" type="button" title="Gebruik huidige GPS-locatie" data-icon="gps" style="height:44px; width:44px; flex-shrink:0;"></button>
+                </div>
+                <div class="city-dropdown" id="dropdown-origin"></div>
+              </div>
+
+              <div class="m3-field">
+                <label for="input-destination">Bestemming (Werk)</label>
+                <input class="m3-input" id="input-destination" type="text" placeholder="Bijv. Amsterdam" autocomplete="off" />
+                <div class="city-dropdown" id="dropdown-destination"></div>
+              </div>
+
+              <div class="m3-field">
+                <label for="input-morning-time">Heenrit vertrek</label>
+                <input class="m3-input mono" id="input-morning-time" type="time" />
+              </div>
+
+              <div class="m3-field">
+                <label for="input-evening-time">Terugrit vertrek</label>
+                <input class="m3-input mono" id="input-evening-time" type="time" />
+              </div>
+            </div>
+
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span class="card-subtitle" style="font-weight:600;">Werkdagen:</span>
+                <div id="workdays-chips" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+              </div>
+              <span class="status-badge status-neutral" id="route-meta-badge">Route wordt berekend...</span>
+            </div>
+          </article>
+
+          <!-- Richting Switch + Uitwijkvensters -->
+          <article class="m3-card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">15-Minuten Route Checkpoints</h3>
+                <p class="card-subtitle" id="route-checkpoints-subtitle">Weerscontrole per 15 minuten rijden</p>
+              </div>
+              <div class="m3-segmented" id="trip-direction-seg" role="group" aria-label="Ritrichting">
+                <button class="m3-seg-btn active" type="button" data-trip-tab="morning">Heenrit (ochtend)</button>
+                <button class="m3-seg-btn" type="button" data-trip-tab="evening">Terugrit (avond)</button>
+              </div>
+            </div>
+
+            <div>
+              <p class="card-subtitle" style="margin-bottom:8px; font-weight:600;">Uitwijkvensters (klik op een tijdstip om je vertrektijd direct aan te passen):</p>
+              <div class="alternatives-row" id="route-alternatives-row"></div>
+            </div>
+
+            <div class="timeline-list" id="route-checkpoints-list"></div>
+          </article>
+
+          <!-- Roadmap note (explicitly deferred map) -->
+          <aside class="roadmap-banner">
+            <div>
+              <strong>Roadmap v2.1 — Interactieve Routekaart</strong>
+              <p style="font-size:0.86rem; opacity:0.9;">Een interactieve kaartweergave staat gepland voor een toekomstige update.</p>
+            </div>
+            <span class="status-badge status-neutral">Gepland voor later</span>
+          </aside>
+        </section>
+
+        <!-- ================================================================
+             VIEW 3: GARAGE & BRANDSTOFVERGELIJKER
+             ================================================================ -->
+        <section class="view-panel" id="view-garage" data-view="garage">
+          <!-- Pompkoers Card -->
+          <article class="m3-card elevated">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Actuele Nederlandse Brandstofkoers</h3>
+                <p class="card-subtitle" id="fuel-source-subtitle">Onbemande pompen vergeleken</p>
+              </div>
+              <div class="m3-segmented" id="pump-mode-seg" role="group" aria-label="Pompmodus">
+                <button class="m3-seg-btn active" type="button" data-pump-mode="unmanned">Onbemand</button>
+                <button class="m3-seg-btn" type="button" data-pump-mode="cbs">CBS Gemiddelde</button>
+                <button class="m3-seg-btn" type="button" data-pump-mode="highway">Snelweg</button>
+                <button class="m3-seg-btn" type="button" data-pump-mode="manual">Handmatig</button>
+              </div>
+            </div>
+
+            <div id="pump-mode-controls"></div>
+
+            <div class="fuel-kpi-grid" id="fuel-liter-prices-grid"></div>
+          </article>
+
+          <!-- Garage: Motor vs Auto -->
+          <section class="grid-2">
+            <article class="m3-card elevated" id="garage-moto-card"></article>
+            <article class="m3-card elevated" id="garage-car-card"></article>
+          </section>
+
+          <!-- Vergelijking & Besparing -->
+          <article class="m3-card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Volle Tank &amp; Woon-Werk Kostenvergelijking</h3>
+                <p class="card-subtitle" id="fuel-comparison-subtitle">Gebaseerd op jouw exacte woon-werkafstand</p>
+              </div>
+            </div>
+
+            <div class="grid-2" style="margin-bottom:4px;">
+              <div class="m3-slider-row">
+                <div class="m3-slider-header">
+                  <span>Werkdagen naar locatie per week</span>
+                  <span class="mono" id="label-workdays-week">4 dagen</span>
+                </div>
+                <input class="m3-range" id="slider-workdays-week" type="range" min="1" max="6" step="1" />
+              </div>
+              <div class="m3-slider-row">
+                <div class="m3-slider-header">
+                  <span>Aandeel ritten op de motor</span>
+                  <span class="mono" id="label-moto-share">75%</span>
+                </div>
+                <input class="m3-range" id="slider-moto-share" type="range" min="10" max="100" step="5" />
+              </div>
+            </div>
+
+            <div class="fuel-kpi-grid" id="fuel-comparison-cards"></div>
+          </article>
+
+          <!-- 30 / 90 Dagen SVG Prijsgrafiek -->
+          <article class="m3-card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Brandstofprijstrend Nederland</h3>
+                <p class="card-subtitle">Historische ontwikkeling Euro 95 (E10), Super Plus 98 (E5) &amp; Diesel</p>
+              </div>
+              <div class="m3-segmented" id="fuel-range-seg">
+                <button class="m3-seg-btn active" type="button" data-fuel-range="30">30 dagen</button>
+                <button class="m3-seg-btn" type="button" data-fuel-range="90">90 dagen</button>
+              </div>
+            </div>
+            <div class="fuel-svg-wrap" id="fuel-trend-chart"></div>
+          </article>
+        </section>
+
+        <!-- ================================================================
+             VIEW 4: PROFIELEN, KLEDINGKAST & BACKUP
+             ================================================================ -->
+        <section class="view-panel" id="view-profiles" data-view="profiles">
+          <!-- Profielen & Backup -->
+          <article class="m3-card elevated">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Persoonlijke Profielen &amp; Lokale Back-up</h3>
+                <p class="card-subtitle">Profielen voor woon-werk, weekend of winter · lokaal opgeslagen</p>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="m3-btn m3-btn-filled" id="btn-new-profile" type="button">+ Nieuw profiel</button>
+                <button class="m3-btn m3-btn-tonal" id="btn-export-backup" type="button">Backup Exporteren (.json)</button>
+                <label class="m3-btn m3-btn-outlined" for="input-import-backup" style="cursor:pointer;">
+                  Backup Importeren
+                  <input id="input-import-backup" type="file" accept=".json,application/json" hidden />
+                </label>
+              </div>
+            </div>
+
+            <div class="profile-grid" id="profiles-list"></div>
+
+            <div class="grid-2" style="padding-top:8px; border-top:1px solid var(--md-sys-color-outline-variant);">
+              <div class="m3-field">
+                <label for="input-profile-name">Naam actief profiel</label>
+                <input class="m3-input" id="input-profile-name" type="text" maxlength="60" />
+              </div>
+              <div class="m3-field">
+                <label for="input-profile-tag">Rijder label / notitie</label>
+                <input class="m3-input" id="input-profile-tag" type="text" maxlength="60" />
+              </div>
+            </div>
+          </article>
+
+          <!-- Kledingkast -->
+          <article class="m3-card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Mijn Kledingkast</h3>
+                <p class="card-subtitle">Stuur je persoonlijke score en kledingadvies</p>
+              </div>
+            </div>
+            <div class="gear-toggle-grid" id="gear-toggles-wrap"></div>
+          </article>
+
+          <!-- Rijstijl & Persoonlijke Drempels -->
+          <article class="m3-card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Rijstijl &amp; Persoonlijke Limieten</h3>
+                <p class="card-subtitle">Stel in hoeveel regen, kou en windstoten jij acceptabel vindt</p>
+              </div>
+            </div>
+
+            <div class="grid-3" id="rider-tolerance-cards"></div>
+
+            <div class="grid-2" style="margin-top:8px;">
+              <div class="m3-slider-row">
+                <div class="m3-slider-header">
+                  <span>Persoonlijke minimumtemperatuur</span>
+                  <span class="mono" id="label-min-temp">8 °C</span>
+                </div>
+                <input class="m3-range" id="slider-min-temp" type="range" min="0" max="18" step="1" />
+                <p class="card-subtitle">Onder deze temperatuur krijg je koude-aftrek (tenzij verwarmde handschoenen ≥ 3 °C).</p>
+              </div>
+
+              <div class="m3-slider-row">
+                <div class="m3-slider-header">
+                  <span>Maximale comfort-windstoten</span>
+                  <span class="mono" id="label-max-gusts">55 km/u</span>
+                </div>
+                <input class="m3-range" id="slider-max-gusts" type="range" min="35" max="80" step="5" />
+                <p class="card-subtitle">Boven 75 km/u geldt altijd een Instant No-Go (stormstoten).</p>
+              </div>
+            </div>
+          </article>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- M3 Mobile Bottom Navigation Bar -->
+  <nav class="m3-bottom-nav" id="mobile-nav" aria-label="Mobiele navigatie">
+    <button class="nav-item active" type="button" data-nav="cockpit">
+      <span class="nav-pill" data-icon="dashboard"></span>
+      <span class="nav-label">Cockpit</span>
+    </button>
+    <button class="nav-item" type="button" data-nav="route">
+      <span class="nav-pill" data-icon="route"></span>
+      <span class="nav-label">Route 15m</span>
+    </button>
+    <button class="nav-item" type="button" data-nav="garage">
+      <span class="nav-pill" data-icon="fuel"></span>
+      <span class="nav-label">Garage</span>
+    </button>
+    <button class="nav-item" type="button" data-nav="profiles">
+      <span class="nav-pill" data-icon="person"></span>
+      <span class="nav-label">Profielen</span>
+    </button>
+  </nav>
+
+  <!-- Simple / Stuur Kiosk Modus Overlay (#simple) -->
+  <section class="simple-overlay" id="simple-overlay" aria-label="Stuur Kiosk Modus">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+      <div>
+        <strong style="font-size:1.2rem;">GRIP 2.0 · Stuurmodus</strong>
+        <span class="card-subtitle" id="simple-route-label" style="margin-left:8px;">--</span>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="m3-btn m3-btn-tonal" id="btn-simple-day-toggle" type="button">Vandaag / Werkdag</button>
+        <button class="m3-btn m3-btn-filled" id="btn-exit-simple" type="button">Sluit Stuurmodus</button>
+      </div>
+    </div>
+
+    <div class="simple-hero" id="simple-hero-content"></div>
+  </section>
+
+  <!-- Native M3 Dialog: Score Breakdown & Kennisbank -->
+  <dialog class="m3-dialog" id="score-breakdown-dialog" aria-labelledby="dialog-score-title">
+    <div class="dialog-inner">
+      <div class="dialog-header">
+        <div>
+          <h3 id="dialog-score-title" style="font-size:1.15rem; font-weight:800;">Score-opbouw &amp; Kennisbank</h3>
+          <p class="card-subtitle">Transparant 100-punts aftreksysteem met zwakste-schakel analyse</p>
+        </div>
+        <button class="icon-btn" id="btn-close-breakdown" type="button" aria-label="Sluiten" data-icon="close"></button>
+      </div>
+      <div class="dialog-body" id="dialog-score-body"></div>
+      <div class="dialog-footer">
+        <button class="m3-btn m3-btn-filled" id="btn-ok-breakdown" type="button">Sluiten</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="m3-snackbar" id="m3-snackbar" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

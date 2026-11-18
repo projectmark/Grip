@@ -1,0 +1,872 @@
+/* ==========================================================================
+   GRIP (Ride Or Die 2.0) — Material Design 3 UI Renderer
+   ========================================================================== */
+
+import {
+  COMMUTE_PRESETS,
+  GEAR_CATALOG,
+  RIDER_PROFILES,
+  THRESHOLDS,
+  VEHICLE_PRESETS,
+} from './config.js';
+import { CORRIDOR_SCENARIO_LABELS, getWmoInfo, kmhToBeaufort, scoreSlot } from './score-engine.js';
+
+const ICONS = {
+  dashboard:
+    '<svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M4 13h6c.55 0 1-.45 1-1V4c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v8c0 .55.45 1 1 1zm0 8h6c.55 0 1-.45 1-1v-4c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v4c0 .55.45 1 1 1zm10 0h6c.55 0 1-.45 1-1v-8c0-.55-.45-1-1-1h-6c-.55 0-1 .45-1 1v8c0 .55.45 1 1 1zM13 4v4c0 .55.45 1 1 1h6c.55 0 1-.45 1-1V4c0-.55-.45-1-1-1h-6c-.55 0-1 .45-1 1z"/></svg>',
+  route:
+    '<svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M19 15.18V7c0-2.21-1.79-4-4-4s-4 1.79-4 4v10c0 1.1-.9 2-2 2s-2-.9-2-2V8.82C8.16 8.4 9 7.3 9 6c0-1.66-1.34-3-3-3S3 4.34 3 6c0 1.3.84 2.4 2 2.82V17c0 2.21 1.79 4 4 4s4-1.79 4-4V7c0-1.1.9-2 2-2s2 .9 2 2v8.18c-1.16.41-2 1.51-2 2.82 0 1.66 1.34 3 3 3s3-1.34 3-3c0-1.3-.84-2.4-2-2.82z"/></svg>',
+  fuel:
+    '<svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M19.77 7.23l.01-.01-3.72-3.72L15 4.56l2.11 2.11c-.94.36-1.61 1.26-1.61 2.33 0 1.38 1.12 2.5 2.5 2.5.36 0 .69-.08 1-.21v7.21c0 .55-.45 1-1 1s-1-.45-1-1V14c0-1.1-.9-2-2-2h-1V5c0-1.1-.9-2-2-2H6c-1.1 0-2 .9-2 2v16h10v-7.5h1.5v5c0 1.38 1.12 2.5 2.5 2.5s2.5-1.12 2.5-2.5V9c0-.69-.28-1.32-.73-1.77zM12 10H6V5h6v5z"/></svg>',
+  person:
+    '<svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>',
+  speed:
+    '<svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M20.38 8.57l-1.23 1.85a8 8 0 0 1-.22 7.58H5.07A8 8 0 0 1 15.58 6.85l1.85-1.23A10 10 0 0 0 3.35 19a2 2 0 0 0 1.72 1h13.85a2 2 0 0 0 1.74-1 10 10 0 0 0-.27-10.44zm-9.79 6.84a2 2 0 0 0 2.83 0l5.66-8.49-8.49 5.66a2 2 0 0 0 0 2.83z"/></svg>',
+  theme:
+    '<svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg>',
+  info:
+    '<svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg>',
+  refresh:
+    '<svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>',
+  gps:
+    '<svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3A8.994 8.994 0 0 0 13 3.06V1h-2v2.06A8.994 8.994 0 0 0 3.06 11H1v2h2.06A8.994 8.994 0 0 0 11 20.94V23h2v-2.06A8.994 8.994 0 0 0 20.94 13H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg>',
+  close:
+    '<svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>',
+  helmet:
+    '<svg class="icon-svg-sm" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a9 9 0 0 0-9 9v3c0 2.21 1.79 4 4 4h11a3 3 0 0 0 3-3v-4a9 9 0 0 0-9-9zm6 10h-7v-3h7.74c.17.64.26 1.31.26 2v1z"/></svg>',
+};
+
+export function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function fmtNum(num, decimals = 1) {
+  return new Intl.NumberFormat('nl-NL', {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  }).format(Number(num || 0));
+}
+
+export function fmtEur(num, decimals = 2) {
+  return new Intl.NumberFormat('nl-NL', {
+    style: 'currency',
+    currency: 'EUR',
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  }).format(Number(num || 0));
+}
+
+export function injectStaticIcons() {
+  document.querySelectorAll('[data-icon]').forEach((el) => {
+    const key = el.getAttribute('data-icon');
+    if (ICONS[key]) el.innerHTML = ICONS[key];
+  });
+  document.querySelectorAll('[data-icon-sm]').forEach((el) => {
+    const key = el.getAttribute('data-icon-sm');
+    if (ICONS[key]) el.innerHTML = ICONS[key];
+  });
+}
+
+export function applyTheme(themeSetting, isDayFromWeather = true) {
+  let effective = themeSetting;
+  if (effective === 'auto') {
+    effective = isDayFromWeather ? 'light' : 'dark';
+  }
+  document.documentElement.setAttribute('data-theme', effective === 'dark' ? 'dark' : 'light');
+}
+
+function badgeClass(verdict) {
+  if (verdict === 'green') return 'status-green';
+  if (verdict === 'yellow') return 'status-yellow';
+  if (verdict === 'red') return 'status-red';
+  return 'status-neutral';
+}
+
+function verdictLabel(verdict) {
+  if (verdict === 'green') return 'Ride On';
+  if (verdict === 'yellow') return 'Opletten';
+  if (verdict === 'red') return 'No-Go';
+  return '--';
+}
+
+export function renderCockpit(ctx) {
+  const { dayScore, originForecast, fuelComparison, effectivePrices, profile, targetDate, dayMode } = ctx;
+  const { score, verdict, verdictMeta, morningTrip, eveningTrip, weakestTrip, gearAdvice } = dayScore;
+
+  document.documentElement.setAttribute('data-verdict', verdict);
+
+  // Top subtitle & profile pill
+  const dateLabel = new Intl.DateTimeFormat('nl-NL', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'short',
+  }).format(targetDate);
+
+  document.getElementById('top-route-subtitle').textContent =
+    `${profile.route.origin.name} → ${profile.route.destination.name} · ${morningTrip.distanceKm} km (${morningTrip.durationMin} min) · ${dateLabel}`;
+  document.getElementById('top-profile-name').textContent = profile.name;
+
+  // Hero Ring
+  const circumference = 301.59;
+  const offset = circumference * (1 - score / 100);
+  document.getElementById('hero-score-ring').style.strokeDashoffset = String(offset);
+  document.getElementById('hero-score-value').textContent = String(score);
+  document.getElementById('hero-day-label').textContent =
+    `${dayMode === 'next_workday' ? 'VOLGENDE WERKDAG' : 'VANDAAG'} · ${dateLabel.toUpperCase()}`;
+  document.getElementById('hero-verdict-headline').textContent = verdictMeta.headline;
+
+  const wp = weakestTrip?.weakestCheckpoint;
+  const weakestDirLabel = weakestTrip.direction === 'morning' ? 'Heenrit' : 'Terugrit';
+  const summaryText =
+    wp && score < 80
+      ? `Aandachtspunt: ${weakestDirLabel} rond ${wp.clockTime} (${wp.areaLabel}).`
+      : verdictMeta.subline;
+  document.getElementById('hero-verdict-summary').textContent = summaryText;
+
+  document.getElementById('hero-trip-pills').innerHTML = `
+    <span class="trip-pill">
+      <span>🌅 Heen ${escapeHtml(morningTrip.departureClock)}</span>
+      <span class="status-badge ${badgeClass(morningTrip.verdict)} mono">${morningTrip.score} pt</span>
+    </span>
+    <span class="trip-pill">
+      <span>🌆 Terug ${escapeHtml(eveningTrip.departureClock)}</span>
+      <span class="status-badge ${badgeClass(eveningTrip.verdict)} mono">${eveningTrip.score} pt</span>
+    </span>
+    <span class="trip-pill">
+      <span>🏍️ ${escapeHtml(profile.garage.motorcycle.name)}</span>
+      <span class="mono">${fmtEur(fuelComparison.moto.roundTripCost)}/dag</span>
+    </span>
+  `;
+
+  // Veiligheidsmatrix (4 meters)
+  const maxGusts = Math.max(morningTrip.summary.maxGustsKmh, eveningTrip.summary.maxGustsKmh);
+  const maxCross = Math.max(morningTrip.summary.maxCrosswindKmh, eveningTrip.summary.maxCrosswindKmh);
+  const bft = kmhToBeaufort(maxGusts);
+  const windLevel = maxGusts > THRESHOLDS.WIND.DANGEROUS_GUSTS ? 'red' : maxGusts > profile.preferences.maxGusts ? 'yellow' : 'green';
+  document.getElementById('val-wind').textContent = `${Math.round(maxGusts)} km/u`;
+  document.getElementById('badge-wind').className = `status-badge ${badgeClass(windLevel)}`;
+  document.getElementById('badge-wind').textContent = `Bft ${bft}`;
+  document.getElementById('detail-wind').textContent = `Max. zijwind ~${Math.round(maxCross)} km/u`;
+
+  const minGrip = Math.min(morningTrip.summary.minGripPercent, eveningTrip.summary.minGripPercent);
+  const gripLevel = minGrip <= 25 ? 'red' : minGrip < 80 ? 'yellow' : 'green';
+  const gripLabel = morningTrip.summary.minGripPercent <= eveningTrip.summary.minGripPercent
+    ? morningTrip.summary.gripLabel
+    : eveningTrip.summary.gripLabel;
+  document.getElementById('val-grip').textContent = `${minGrip}%`;
+  document.getElementById('badge-grip').className = `status-badge ${badgeClass(gripLevel)}`;
+  document.getElementById('badge-grip').textContent = minGrip >= 85 ? 'Goed' : minGrip >= 55 ? 'Let op' : 'Glad';
+  const barGrip = document.getElementById('bar-grip');
+  barGrip.style.width = `${minGrip}%`;
+  barGrip.style.background =
+    gripLevel === 'red'
+      ? 'var(--m3-status-red-main)'
+      : gripLevel === 'yellow'
+        ? 'var(--m3-status-yellow-main)'
+        : 'var(--m3-status-green-main)';
+  document.getElementById('detail-grip').textContent = gripLabel;
+
+  const maxRain = Math.max(morningTrip.summary.maxRainMm, eveningTrip.summary.maxRainMm);
+  const maxRainProb = Math.max(morningTrip.summary.maxRainProb, eveningTrip.summary.maxRainProb);
+  const rainLevel = maxRain > 3.5 ? 'red' : maxRain >= 0.15 ? 'yellow' : 'green';
+  document.getElementById('val-rain').textContent = `${fmtNum(maxRain, 1)} mm`;
+  document.getElementById('badge-rain').className = `status-badge ${badgeClass(rainLevel)}`;
+  document.getElementById('badge-rain').textContent = `${Math.round(maxRainProb)}% kans`;
+  const scenInfo = CORRIDOR_SCENARIO_LABELS[weakestTrip.corridorScenario] || CORRIDOR_SCENARIO_LABELS.FULLY_DRY;
+  document.getElementById('detail-rain').textContent = scenInfo.label;
+
+  const minT = Math.min(morningTrip.summary.minTemp, eveningTrip.summary.minTemp);
+  const maxT = Math.max(morningTrip.summary.maxTemp, eveningTrip.summary.maxTemp);
+  const minApp = Math.min(morningTrip.summary.minApparentTemp, eveningTrip.summary.minApparentTemp);
+  const hasGlare = morningTrip.summary.hasSolarGlare || eveningTrip.summary.hasSolarGlare;
+  const tempLevel = minT <= THRESHOLDS.TEMP.FREEZING ? 'red' : minT < profile.preferences.minTemp ? 'yellow' : 'green';
+  document.getElementById('val-temp').textContent = `${fmtNum(minT, 1)} – ${fmtNum(maxT, 1)} °C`;
+  document.getElementById('badge-temp').className = `status-badge ${badgeClass(tempLevel)}`;
+  document.getElementById('badge-temp').textContent = hasGlare ? '☀️ Laagstaande zon' : `Gevoel ${fmtNum(minApp, 0)}°`;
+  document.getElementById('detail-temp').textContent = hasGlare
+    ? '☀️ Laagstaande zon op route'
+    : `Gevoelstemp tot ${fmtNum(minApp, 1)} °C`;
+
+  // Gear advice
+  document.getElementById('cockpit-gear-list').innerHTML = gearAdvice
+    .map(
+      (g) => `
+      <div class="gear-item ${g.owned ? 'owned' : 'missing'}">
+        <span class="gear-emoji">${g.emoji}</span>
+        <div>
+          <div style="font-weight:700; font-size:0.88rem;">${escapeHtml(g.title)}</div>
+          <div style="font-size:0.78rem; color:var(--md-sys-color-on-surface-variant);">${escapeHtml(g.reason)}</div>
+          ${
+            !g.owned && g.missingHint
+              ? `<div style="font-size:0.74rem; color:var(--m3-status-yellow-main); font-weight:600; margin-top:2px;">⚠ ${escapeHtml(g.missingHint)}</div>`
+              : ''
+          }
+        </div>
+      </div>`
+    )
+    .join('');
+
+  // Live weather + quick fuel summary
+  const cur = originForecast?.current || {};
+  const curWmo = getWmoInfo(cur.weather_code ?? 1);
+  const curHourVis = originForecast?.hourly?.visibility?.[0];
+  document.getElementById('live-city-subtitle').textContent = `${profile.route.origin.name} nu · ${effectivePrices.modeLabel}`;
+  document.getElementById('cockpit-live-fuel-wrap').innerHTML = `
+    <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; margin-bottom:14px;">
+      <div class="cp-stat" style="flex-direction:column; align-items:flex-start;">
+        <span class="card-subtitle">Nu buiten</span>
+        <strong>${curWmo.emoji} ${fmtNum(cur.temperature_2m ?? minT, 1)} °C</strong>
+      </div>
+      <div class="cp-stat" style="flex-direction:column; align-items:flex-start;">
+        <span class="card-subtitle">Wind / Stoot</span>
+        <strong class="mono">${Math.round(cur.wind_speed_10m ?? 12)} / ${Math.round(cur.wind_gusts_10m ?? 22)} km/u</strong>
+      </div>
+      <div class="cp-stat" style="flex-direction:column; align-items:flex-start;">
+        <span class="card-subtitle">Zicht / Druk</span>
+        <strong class="mono">${curHourVis ? Math.round(curHourVis / 1000) : '>10'} km · ${Math.round(cur.surface_pressure ?? 1015)} hPa</strong>
+      </div>
+    </div>
+    <div style="padding:14px; border-radius:12px; background:var(--md-sys-color-surface-container-low); display:flex; flex-direction:column; gap:10px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+        <span style="font-weight:700; font-size:0.88rem;">⛽ ${escapeHtml(effectivePrices.modeLabel)}</span>
+        <span class="mono" style="font-size:0.82rem; color:var(--md-sys-color-on-surface-variant);">E10 ${fmtEur(effectivePrices.euro95, 3)}/L</span>
+      </div>
+      <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; font-size:0.83rem;">
+        <div>
+          <div style="color:var(--md-sys-color-on-surface-variant);">🏍️ ${escapeHtml(fuelComparison.moto.name)}</div>
+          <strong class="mono">Volle tank ${fmtEur(fuelComparison.moto.fullTankCost)}</strong>
+          <div style="font-size:0.76rem; color:var(--md-sys-color-on-surface-variant);">Dagretour ${fmtEur(fuelComparison.moto.roundTripCost)} · ~${fuelComparison.moto.rangeKm} km</div>
+        </div>
+        <div>
+          <div style="color:var(--md-sys-color-on-surface-variant);">🚗 ${escapeHtml(fuelComparison.car.name)}</div>
+          <strong class="mono">Volle tank ${fmtEur(fuelComparison.car.fullTankCost)}</strong>
+          <div style="font-size:0.76rem; color:var(--md-sys-color-on-surface-variant);">Dagretour ${fmtEur(fuelComparison.car.roundTripCost)} · ~${fuelComparison.car.rangeKm} km</div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  renderHourlyStrip(originForecast, profile);
+  renderDailyForecast(originForecast, profile);
+}
+
+function renderHourlyStrip(forecast, profile) {
+  const container = document.getElementById('hourly-strip');
+  const h = forecast?.hourly;
+  if (!h?.time?.length) {
+    container.innerHTML = '<p class="card-subtitle">Geen uurdata beschikbaar.</p>';
+    return;
+  }
+
+  const now = new Date();
+  const nowHourMs = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours()).getTime();
+  const morningH = Number((profile.route.morningTime || '07:45').split(':')[0]);
+  const eveningH = Number((profile.route.eveningTime || '17:00').split(':')[0]);
+
+  const startIdx = Math.max(
+    0,
+    h.time.findIndex((t) => new Date(t).getTime() >= nowHourMs - 2 * 3600 * 1000)
+  );
+  const slice = [];
+  for (let i = startIdx; i < Math.min(h.time.length, startIdx + 27); i++) {
+    const dt = new Date(h.time[i]);
+    const isNow = Math.abs(dt.getTime() - nowHourMs) < 30 * 60 * 1000;
+    const hr = dt.getHours();
+    const isCommute = hr === morningH || hr === eveningH;
+    const wmo = getWmoInfo(h.weather_code?.[i] ?? 1);
+    const rain = Number(h.precipitation?.[i] ?? 0);
+    const gusts = Number(h.wind_gusts_10m?.[i] ?? 0);
+
+    slice.push(`
+      <div class="hour-pill ${isNow ? 'now' : ''} ${isCommute ? 'commute-mark' : ''}">
+        <span class="mono" style="font-weight:700;">${isNow ? 'Nu' : dt.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}</span>
+        <span style="font-size:1.25rem;">${wmo.emoji}</span>
+        <strong class="mono">${Math.round(h.temperature_2m?.[i] ?? 0)}°</strong>
+        <span style="font-size:0.72rem; color:var(--md-sys-color-on-surface-variant);">${rain >= 0.05 ? `${fmtNum(rain, 1)} mm` : '—'}</span>
+        <span style="font-size:0.72rem;">💨 ${Math.round(gusts)}</span>
+        ${isCommute ? `<span style="font-size:0.66rem; font-weight:700;">${hr === morningH ? 'HEEN' : 'TERUG'}</span>` : ''}
+      </div>
+    `);
+  }
+  container.innerHTML = slice.join('');
+}
+
+function renderDailyForecast(forecast, profile) {
+  const container = document.getElementById('daily-forecast-list');
+  const d = forecast?.daily;
+  if (!d?.time?.length) {
+    container.innerHTML = '<p class="card-subtitle">Geen 7-daagse data beschikbaar.</p>';
+    return;
+  }
+
+  container.innerHTML = d.time
+    .map((dateStr, i) => {
+      const dt = new Date(dateStr + 'T12:00:00');
+      const dayName = i === 0 ? 'Vandaag' : new Intl.DateTimeFormat('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' }).format(dt);
+      const wmo = getWmoInfo(d.weather_code?.[i] ?? 1);
+      const tMin = Number(d.temperature_2m_min?.[i] ?? 5);
+      const tMax = Number(d.temperature_2m_max?.[i] ?? 12);
+      const rain = Number(d.precipitation_sum?.[i] ?? 0);
+      const gusts = Number(d.wind_gusts_10m_max?.[i] ?? 25);
+
+      const estEval = scoreSlot(
+        {
+          temp: (tMin + tMax) / 2,
+          apparentTemp: tMin,
+          rainMm: rain / 6,
+          rainProb: Number(d.precipitation_probability_max?.[i] ?? 20),
+          gustsKmh: gusts,
+          windSpeedKmh: gusts * 0.65,
+          wmoCode: d.weather_code?.[i] ?? 1,
+          dateObj: dt,
+        },
+        profile
+      );
+
+      return `
+        <div class="daily-row">
+          <strong>${escapeHtml(dayName)}</strong>
+          <span style="font-size:1.3rem; text-align:center;" title="${escapeHtml(wmo.label)}">${wmo.emoji}</span>
+          <span style="font-size:0.84rem; color:var(--md-sys-color-on-surface-variant);">${escapeHtml(wmo.label)} · ${Math.round(gusts)} km/u stoot</span>
+          <span class="daily-rain mono" style="font-size:0.82rem;">🌧 ${fmtNum(rain, 1)} mm</span>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span class="mono" style="font-weight:700;">${Math.round(tMin)}° / ${Math.round(tMax)}°</span>
+            <span class="status-badge ${badgeClass(estEval.verdict)} mono">${estEval.score}</span>
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+}
+
+export function renderRouteView(ctx) {
+  const { profile, dayScore, activeTripTab } = ctx;
+  const route = profile.route;
+
+  // Sync inputs (only if not focused so typing isn't interrupted)
+  const originInput = document.getElementById('input-origin');
+  const destInput = document.getElementById('input-destination');
+  if (document.activeElement !== originInput) originInput.value = route.origin.name;
+  if (document.activeElement !== destInput) destInput.value = route.destination.name;
+  document.getElementById('input-morning-time').value = route.morningTime;
+  document.getElementById('input-evening-time').value = route.eveningTime;
+
+  // Corridor preset select populate once
+  const presetSel = document.getElementById('route-preset-select');
+  if (presetSel.options.length <= 1) {
+    for (const p of COMMUTE_PRESETS) {
+      const opt = document.createElement('option');
+      opt.value = p.id;
+      opt.textContent = p.label;
+      presetSel.appendChild(opt);
+    }
+  }
+
+  // Workdays chips
+  const dayNames = [
+    { d: 1, label: 'Ma' },
+    { d: 2, label: 'Di' },
+    { d: 3, label: 'Wo' },
+    { d: 4, label: 'Do' },
+    { d: 5, label: 'Vr' },
+    { d: 6, label: 'Za' },
+    { d: 0, label: 'Zo' },
+  ];
+  document.getElementById('workdays-chips').innerHTML = dayNames
+    .map(
+      (item) => `
+      <button class="m3-chip ${route.workdays.includes(item.d) ? 'selected' : ''}" type="button" data-workday="${item.d}">
+        ${item.label}
+      </button>`
+    )
+    .join('');
+
+  // Direction Segmented
+  document.querySelectorAll('#trip-direction-seg .m3-seg-btn').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.tripTab === activeTripTab);
+  });
+
+  const trip = activeTripTab === 'evening' ? dayScore.eveningTrip : dayScore.morningTrip;
+  document.getElementById('route-meta-badge').textContent =
+    `${fmtNum(trip.distanceKm, 1)} km · ~${trip.durationMin} min · ${trip.checkpoints.length} punten`;
+  document.getElementById('route-checkpoints-subtitle').textContent =
+    `${trip.origin.name} → ${trip.destination.name} · ${trip.departureClock} → ${trip.arrivalClock}`;
+
+  // Alternatives row
+  document.getElementById('route-alternatives-row').innerHTML = (trip.alternatives || [])
+    .map(
+      (alt) => `
+      <button class="alt-chip ${alt.shiftMin === 0 ? 'current' : ''} ${alt.bestAlternative ? 'recommended' : ''}"
+              type="button" data-alt-shift="${alt.shiftMin}" title="Klik om vertrektijd aan te passen naar ${alt.clockTime} (${fmtNum(alt.maxRainMm, 1)} mm)">
+        <span style="font-weight:700;">${alt.label} · ${alt.clockTime}</span>
+        <span class="mono" style="font-weight:800;">${alt.score} pt</span>
+        ${alt.bestAlternative ? '<span style="font-size:0.68rem; font-weight:800;">★ Beste optie</span>' : ''}
+      </button>`
+    )
+    .join('');
+
+  // 15-Minute Checkpoint Cards
+  const weakestIdx = trip.weakestCheckpoint?.index ?? -1;
+  document.getElementById('route-checkpoints-list').innerHTML = trip.checkpoints
+    .map((cp) => {
+      const ev = cp.evaluation;
+      const w = cp.weather;
+      const wmo = getWmoInfo(w.wmoCode);
+      const isWeakest = cp.index === weakestIdx;
+      const tag = cp.isStart ? 'Start' : cp.isEnd ? 'Aankomst' : `+${cp.offsetMin} min`;
+
+      return `
+        <article class="checkpoint-card ${isWeakest ? 'weakest' : ''}">
+          <div class="checkpoint-time-col">
+            <span class="checkpoint-clock mono">${cp.clockTime}</span>
+            <span class="checkpoint-offset">${tag} · ${fmtNum(cp.kmAtPoint, 1)} km</span>
+            ${isWeakest ? '<span class="status-badge status-neutral" style="margin-top:4px; font-size:0.68rem;">Zwakste punt</span>' : ''}
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+              <strong style="font-size:0.95rem;">${escapeHtml(cp.areaLabel)}</strong>
+              <span style="font-size:0.82rem; color:var(--md-sys-color-on-surface-variant);">
+                ${wmo.emoji} ${escapeHtml(wmo.label)}
+              </span>
+            </div>
+
+            <div class="checkpoint-metrics">
+              <span class="cp-stat mono">🌡️ ${fmtNum(w.temp, 1)}°</span>
+              <span class="cp-stat mono">🌧️ ${fmtNum(w.rainMm, 1)} mm</span>
+              <span class="cp-stat">
+                <span class="wind-arrow" style="transform: rotate(${w.windDirDeg}deg);" title="Windrichting ${Math.round(w.windDirDeg)}°">↓</span>
+                <span class="mono">${Math.round(w.gustsKmh)} km/u</span>
+                <span style="color:var(--md-sys-color-on-surface-variant);">(zij ${cp.crosswindKmh})</span>
+              </span>
+              <span class="cp-stat mono">🛣️ Grip ${ev.grip.percent}%</span>
+              ${cp.solarGlare?.hasGlare ? '<span class="status-badge status-yellow">☀️ Laagstaande zon</span>' : ''}
+            </div>
+
+            ${
+              ev.deductions.length
+                ? `<div style="font-size:0.78rem; color:var(--md-sys-color-on-surface-variant);">
+                     ${ev.deductions.map((d) => `• ${escapeHtml(d.title)} (${d.points} pt)`).join(' &nbsp; ')}
+                   </div>`
+                : ''
+            }
+          </div>
+
+          <div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px;">
+            <span class="status-badge ${badgeClass(ev.verdict)} mono" style="font-size:0.92rem; padding:6px 14px;">
+              ${ev.score} / 100
+            </span>
+            <span style="font-size:0.74rem; color:var(--md-sys-color-on-surface-variant);">${verdictLabel(ev.verdict)}</span>
+          </div>
+        </article>
+      `;
+    })
+    .join('');
+}
+
+export function renderGarageView(ctx) {
+  const { profile, fuelData, effectivePrices, fuelComparison, fuelSettings } = ctx;
+
+  document.getElementById('fuel-source-subtitle').textContent =
+    `${effectivePrices.modeLabel}`;
+
+  document.querySelectorAll('#pump-mode-seg .m3-seg-btn').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.pumpMode === fuelSettings.pumpMode);
+  });
+
+  // Pump mode extra controls
+  const controlsWrap = document.getElementById('pump-mode-controls');
+  if (fuelSettings.pumpMode === 'unmanned') {
+    controlsWrap.innerHTML = `
+      <div class="m3-slider-row">
+        <div class="m3-slider-header">
+          <span>Gemiddelde korting onbemande pomp t.o.v. CBS-adviesprijs</span>
+          <span class="mono">-${Math.round(fuelSettings.unmannedDiscount * 100)} cent / liter</span>
+        </div>
+        <input class="m3-range" id="slider-unmanned-discount" type="range" min="0.02" max="0.22" step="0.01" value="${fuelSettings.unmannedDiscount}" />
+      </div>
+    `;
+  } else if (fuelSettings.pumpMode === 'manual') {
+    controlsWrap.innerHTML = `
+      <div class="grid-3">
+        <div class="m3-field">
+          <label for="input-manual-e95">Euro 95 (E10) €/L</label>
+          <input class="m3-input mono" id="input-manual-e95" type="number" step="0.001" min="0.8" max="4" value="${fuelSettings.manualPrices.euro95}" />
+        </div>
+        <div class="m3-field">
+          <label for="input-manual-e98">Super Plus 98 (E5) €/L</label>
+          <input class="m3-input mono" id="input-manual-e98" type="number" step="0.001" min="0.8" max="4" value="${fuelSettings.manualPrices.super98}" />
+        </div>
+        <div class="m3-field">
+          <label for="input-manual-diesel">Diesel €/L</label>
+          <input class="m3-input mono" id="input-manual-diesel" type="number" step="0.001" min="0.8" max="4" value="${fuelSettings.manualPrices.diesel}" />
+        </div>
+      </div>
+    `;
+  } else {
+    controlsWrap.innerHTML = '';
+  }
+
+  // Liter prices KPI cards
+  document.getElementById('fuel-liter-prices-grid').innerHTML = `
+    <div class="metric-tile">
+      <div class="metric-tile-top"><span>Euro 95 (E10)</span><span class="status-badge status-neutral">${escapeHtml(fuelSettings.pumpMode === 'unmanned' ? 'Onbemand' : 'Koers')}</span></div>
+      <div class="metric-value mono">${fmtEur(effectivePrices.euro95, 3)}</div>
+      <div class="metric-detail">CBS landelijk: ${fmtEur(fuelData.latest.euro95, 3)} / liter</div>
+    </div>
+    <div class="metric-tile">
+      <div class="metric-tile-top"><span>Super Plus 98 (E5)</span><span class="status-badge status-neutral">Pure benzine</span></div>
+      <div class="metric-value mono">${fmtEur(effectivePrices.super98, 3)}</div>
+      <div class="metric-detail">CBS landelijk: ${fmtEur(fuelData.latest.super98, 3)} / liter</div>
+    </div>
+    <div class="metric-tile">
+      <div class="metric-tile-top"><span>Diesel (B7)</span><span class="status-badge status-neutral">Koers</span></div>
+      <div class="metric-value mono">${fmtEur(effectivePrices.diesel, 3)}</div>
+      <div class="metric-detail">CBS landelijk: ${fmtEur(fuelData.latest.diesel, 3)} / liter</div>
+    </div>
+  `;
+
+  // Garage Motorcycle & Car cards
+  renderVehicleEditorCard('garage-moto-card', 'motorcycle', '🏍️ Mijn Motor', VEHICLE_PRESETS.motorcycles, profile.garage.motorcycle);
+  renderVehicleEditorCard('garage-car-card', 'car', '🚗 Vergelijkings-auto', VEHICLE_PRESETS.cars, profile.garage.car);
+
+  // Sliders
+  document.getElementById('slider-workdays-week').value = String(fuelSettings.workdaysPerWeek);
+  document.getElementById('label-workdays-week').textContent = `${fuelSettings.workdaysPerWeek} dagen/wk`;
+  document.getElementById('slider-moto-share').value = String(fuelSettings.motoSharePercent);
+  document.getElementById('label-moto-share').textContent = `${fuelSettings.motoSharePercent}%`;
+
+  document.getElementById('fuel-comparison-subtitle').textContent =
+    `Enkele rit ${fmtNum(fuelComparison.distanceOneWayKm, 1)} km · Dagretour ${fmtNum(fuelComparison.distanceRoundTripKm, 1)} km`;
+
+  const { moto, car, dailyDiff, monthlyDiff, annualDiff, annualMotoDays } = fuelComparison;
+  const motoCheaper = dailyDiff >= 0;
+
+  document.getElementById('fuel-comparison-cards').innerHTML = `
+    <div class="metric-tile">
+      <div class="metric-tile-top"><span>Volle tank ${escapeHtml(moto.name)}</span><span class="status-badge status-neutral">${moto.tankLiters} L</span></div>
+      <div class="metric-value mono">${fmtEur(moto.fullTankCost)}</div>
+      <div class="metric-detail">Reserve (80%): ${fmtEur(moto.reserveFillCost)} · Actieradius ~${moto.rangeKm} km (${moto.tripsPerFullTank} retours)</div>
+    </div>
+
+    <div class="metric-tile">
+      <div class="metric-tile-top"><span>Volle tank ${escapeHtml(car.name)}</span><span class="status-badge status-neutral">${car.tankLiters} L</span></div>
+      <div class="metric-value mono">${fmtEur(car.fullTankCost)}</div>
+      <div class="metric-detail">Reserve (80%): ${fmtEur(car.reserveFillCost)} · Actieradius ~${car.rangeKm} km (${car.tripsPerFullTank} retours)</div>
+    </div>
+
+    <div class="metric-tile">
+      <div class="metric-tile-top"><span>Woon-werk Dagretour</span><span class="status-badge ${motoCheaper ? 'status-green' : 'status-yellow'}">${motoCheaper ? 'Motor goedkoper' : 'Auto goedkoper'}</span></div>
+      <div class="metric-value mono">${fmtEur(moto.roundTripCost)} <span style="font-size:0.85rem; font-weight:600; opacity:0.7;">vs ${fmtEur(car.roundTripCost)}</span></div>
+      <div class="metric-detail">Enkele rit: Motor ${fmtEur(moto.singleTripCost)} · Auto ${fmtEur(car.singleTripCost)}</div>
+    </div>
+
+    <div class="metric-tile">
+      <div class="metric-tile-top"><span>Verschil op jaarbasis (${annualMotoDays} motordagen)</span><span class="status-badge ${motoCheaper ? 'status-green' : 'status-yellow'}">${motoCheaper ? 'Besparing' : 'Meerkosten'}</span></div>
+      <div class="metric-value mono">${motoCheaper ? '+' : '-'}${fmtEur(Math.abs(annualDiff))}</div>
+      <div class="metric-detail">Per maand: ${motoCheaper ? '+' : '-'}${fmtEur(Math.abs(monthlyDiff))} (${fmtNum(moto.consumption, 1)} vs ${fmtNum(car.consumption, 1)} L/100km)</div>
+    </div>
+  `;
+
+  // Trend chart
+  document.querySelectorAll('#fuel-range-seg .m3-seg-btn').forEach((btn) => {
+    btn.classList.toggle('active', Number(btn.dataset.fuelRange) === Number(fuelSettings.chartRange));
+  });
+  renderFuelSvgChart(fuelData.series, fuelSettings.chartRange);
+}
+
+function renderVehicleEditorCard(containerId, kind, title, presets, vehicle) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = `
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">${title}</h3>
+        <p class="card-subtitle">Kies een preset of stel je exacte verbruik &amp; tankinhoud in</p>
+      </div>
+    </div>
+
+    <div class="m3-field">
+      <label for="preset-${kind}">Snelle preset</label>
+      <select class="m3-select" id="preset-${kind}" data-vehicle-preset="${kind}">
+        <option value="custom">Aangepast voertuig</option>
+        ${presets
+          .map(
+            (p) => `<option value="${p.id}" ${vehicle.presetId === p.id ? 'selected' : ''}>${escapeHtml(p.name)} (${fmtNum(p.consumption, 1)} L/100km)</option>`
+          )
+          .join('')}
+      </select>
+    </div>
+
+    <div class="m3-field">
+      <label for="name-${kind}">Voertuignaam</label>
+      <input class="m3-input" id="name-${kind}" data-vehicle-field="${kind}:name" type="text" value="${escapeHtml(vehicle.name)}" />
+    </div>
+
+    <div class="grid-3">
+      <div class="m3-field">
+        <label for="cons-${kind}">Verbruik (L/100km)</label>
+        <input class="m3-input mono" id="cons-${kind}" data-vehicle-field="${kind}:consumption" type="number" step="0.1" min="1.5" max="25" value="${vehicle.consumption}" />
+      </div>
+      <div class="m3-field">
+        <label for="tank-${kind}">Tankinhoud (L)</label>
+        <input class="m3-input mono" id="tank-${kind}" data-vehicle-field="${kind}:tankLiters" type="number" step="0.5" min="4" max="110" value="${vehicle.tankLiters}" />
+      </div>
+      <div class="m3-field">
+        <label for="fuel-${kind}">Brandstof</label>
+        <select class="m3-select" id="fuel-${kind}" data-vehicle-field="${kind}:fuelType">
+          <option value="euro95" ${vehicle.fuelType === 'euro95' ? 'selected' : ''}>Euro 95 (E10)</option>
+          <option value="super98" ${vehicle.fuelType === 'super98' ? 'selected' : ''}>Super Plus 98 (E5)</option>
+          <option value="diesel" ${vehicle.fuelType === 'diesel' ? 'selected' : ''}>Diesel</option>
+        </select>
+      </div>
+    </div>
+  `;
+}
+
+function renderFuelSvgChart(series, daysCount) {
+  const wrap = document.getElementById('fuel-trend-chart');
+  const slice = series.slice(-daysCount);
+  if (slice.length < 2) {
+    wrap.innerHTML = '<p class="card-subtitle">Onvoldoende datapunten.</p>';
+    return;
+  }
+
+  const W = 720;
+  const H = 210;
+  const padL = 48;
+  const padR = 16;
+  const padT = 16;
+  const padB = 28;
+
+  const allVals = slice.flatMap((p) => [p.euro95, p.super98, p.diesel]);
+  const minVal = Math.floor((Math.min(...allVals) - 0.03) * 20) / 20;
+  const maxVal = Math.ceil((Math.max(...allVals) + 0.03) * 20) / 20;
+  const span = Math.max(0.1, maxVal - minVal);
+
+  const xAt = (idx) => padL + (idx / (slice.length - 1)) * (W - padL - padR);
+  const yAt = (val) => padT + ((maxVal - val) / span) * (H - padT - padB);
+
+  const buildPath = (key) =>
+    slice.map((pt, i) => `${i === 0 ? 'M' : 'L'}${xAt(i).toFixed(1)},${yAt(pt[key]).toFixed(1)}`).join(' ');
+
+  const gridLines = [0, 0.5, 1].map((f) => {
+    const val = minVal + span * (1 - f);
+    const y = padT + f * (H - padT - padB);
+    return `
+      <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--md-sys-color-outline-variant)" stroke-dasharray="3 3" />
+      <text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--md-sys-color-on-surface-variant)">€${val.toFixed(2)}</text>
+    `;
+  });
+
+  wrap.innerHTML = `
+    <svg class="fuel-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Brandstofprijstrend">
+      ${gridLines.join('')}
+      <path d="${buildPath('super98')}" fill="none" stroke="#8a5300" stroke-width="2.2" />
+      <path d="${buildPath('euro95')}" fill="none" stroke="var(--m3-status-green-main)" stroke-width="2.8" />
+      <path d="${buildPath('diesel')}" fill="none" stroke="#3b6471" stroke-width="2.2" />
+      <text x="${padL}" y="${H - 6}" font-size="11" fill="var(--md-sys-color-on-surface-variant)">${escapeHtml(slice[0].date)}</text>
+      <text x="${W - padR}" y="${H - 6}" text-anchor="end" font-size="11" fill="var(--md-sys-color-on-surface-variant)">${escapeHtml(slice[slice.length - 1].date)}</text>
+    </svg>
+    <div style="display:flex; gap:16px; flex-wrap:wrap; font-size:0.8rem; margin-top:6px;">
+      <span><strong style="color:var(--m3-status-green-main);">●</strong> Euro 95 (E10)</span>
+      <span><strong style="color:#8a5300;">●</strong> Super Plus 98 (E5)</span>
+      <span><strong style="color:#3b6471;">●</strong> Diesel</span>
+    </div>
+  `;
+}
+
+export function renderProfilesView(ctx) {
+  const { state, profile } = ctx;
+
+  // Profile cards
+  document.getElementById('profiles-list').innerHTML = state.profiles
+    .map((p) => {
+      const isActive = p.id === profile.id;
+      return `
+        <div class="profile-card ${isActive ? 'active' : ''}" data-select-profile="${escapeHtml(p.id)}">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+            <div>
+              <strong>${escapeHtml(p.name)}</strong>
+              <div style="font-size:0.78rem; color:var(--md-sys-color-on-surface-variant);">${escapeHtml(p.riderTag)}</div>
+            </div>
+            ${isActive ? '<span class="status-badge status-green">Actief</span>' : ''}
+          </div>
+          <div style="font-size:0.8rem; color:var(--md-sys-color-on-surface-variant);">
+            <div>🛣️ ${escapeHtml(p.route.origin.name)} → ${escapeHtml(p.route.destination.name)} (${p.route.morningTime} / ${p.route.eveningTime})</div>
+            <div>🏍️ ${escapeHtml(p.garage.motorcycle.name)} (${fmtNum(p.garage.motorcycle.consumption, 1)} L/100km)</div>
+          </div>
+          ${
+            state.profiles.length > 1
+              ? `<div style="display:flex; justify-content:flex-end;">
+                   <button class="m3-btn m3-btn-text" style="height:30px; font-size:0.78rem; color:var(--m3-status-red-main);" type="button" data-delete-profile="${escapeHtml(p.id)}">Verwijder</button>
+                 </div>`
+              : ''
+          }
+        </div>
+      `;
+    })
+    .join('');
+
+  const nameIn = document.getElementById('input-profile-name');
+  const tagIn = document.getElementById('input-profile-tag');
+  if (document.activeElement !== nameIn) nameIn.value = profile.name;
+  if (document.activeElement !== tagIn) tagIn.value = profile.riderTag;
+
+  // Gear toggles
+  document.getElementById('gear-toggles-wrap').innerHTML = GEAR_CATALOG.map((g) => {
+    const owned = Boolean(profile.gear[g.id]);
+    return `
+      <button class="m3-chip ${owned ? 'selected' : ''}" type="button" data-gear-toggle="${g.id}">
+        <span>${g.emoji}</span>
+        <span>${escapeHtml(g.label)}</span>
+        ${owned ? '<strong>✓</strong>' : ''}
+      </button>
+    `;
+  }).join('');
+
+  // Rider tolerance cards
+  document.getElementById('rider-tolerance-cards').innerHTML = Object.values(RIDER_PROFILES)
+    .map((rp) => {
+      const selected = profile.preferences.rainTolerance === rp.id;
+      return `
+        <button class="profile-card ${selected ? 'active' : ''}" type="button" data-rain-tolerance="${rp.id}" style="text-align:left;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong>${escapeHtml(rp.label)}</strong>
+            ${selected ? '<span class="status-badge status-green">Gekozen</span>' : ''}
+          </div>
+          <span style="font-size:0.82rem; color:var(--md-sys-color-on-surface-variant);">${escapeHtml(rp.desc)}</span>
+        </button>
+      `;
+    })
+    .join('');
+
+  document.getElementById('slider-min-temp').value = String(profile.preferences.minTemp);
+  document.getElementById('label-min-temp').textContent = `${profile.preferences.minTemp} °C`;
+  document.getElementById('slider-max-gusts').value = String(profile.preferences.maxGusts);
+  document.getElementById('label-max-gusts').textContent = `${profile.preferences.maxGusts} km/u`;
+}
+
+export function renderSimpleMode(ctx) {
+  const { dayScore, profile, fuelComparison, dayMode } = ctx;
+  document.getElementById('simple-route-label').textContent =
+    `${profile.route.origin.name} → ${profile.route.destination.name} · ${dayMode === 'next_workday' ? 'Volgende werkdag' : 'Vandaag'}`;
+
+  const wp = dayScore.weakestTrip?.weakestCheckpoint;
+  document.getElementById('simple-hero-content').innerHTML = `
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:24px; flex-wrap:wrap;">
+      <div>
+        <div style="font-size:0.9rem; font-weight:800; letter-spacing:0.08em; text-transform:uppercase; opacity:0.8;">RIDE OR DIE SCORE</div>
+        <div class="mono" style="font-size:clamp(4rem, 11vw, 7rem); font-weight:800; line-height:0.95;">${dayScore.score}<span style="font-size:0.32em; opacity:0.7;">/100</span></div>
+      </div>
+      <div style="flex:1; min-width:240px;">
+        <h2 style="font-size:clamp(1.8rem, 4vw, 3rem); font-weight:800; line-height:1.1;">${escapeHtml(dayScore.verdictMeta.headline)}</h2>
+        <p style="font-size:1.05rem; margin-top:8px;">${escapeHtml(dayScore.verdictMeta.subline)}</p>
+      </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px;">
+      <div class="m3-card elevated">
+        <strong>Heenrit (${dayScore.morningTrip.departureClock})</strong>
+        <div class="mono" style="font-size:1.4rem; font-weight:800;">${dayScore.morningTrip.score} pt · ${fmtNum(dayScore.morningTrip.summary.maxRainMm, 1)} mm</div>
+        <span class="card-subtitle">Min ${fmtNum(dayScore.morningTrip.summary.minTemp, 1)} °C · Stoot ${Math.round(dayScore.morningTrip.summary.maxGustsKmh)} km/u</span>
+      </div>
+      <div class="m3-card elevated">
+        <strong>Terugrit (${dayScore.eveningTrip.departureClock})</strong>
+        <div class="mono" style="font-size:1.4rem; font-weight:800;">${dayScore.eveningTrip.score} pt · ${fmtNum(dayScore.eveningTrip.summary.maxRainMm, 1)} mm</div>
+        <span class="card-subtitle">Min ${fmtNum(dayScore.eveningTrip.summary.minTemp, 1)} °C · Stoot ${Math.round(dayScore.eveningTrip.summary.maxGustsKmh)} km/u</span>
+      </div>
+      <div class="m3-card elevated">
+        <strong>Zwakste 15m punt</strong>
+        <div style="font-size:1.05rem; font-weight:800;">${wp ? `${wp.clockTime} (${wp.areaLabel})` : '--'}</div>
+        <span class="card-subtitle">Grip ${dayScore.weakestTrip.summary.minGripPercent}% · Ritkosten ${fmtEur(fuelComparison.moto.roundTripCost)}/dag</span>
+      </div>
+    </div>
+
+    <div style="display:flex; flex-wrap:wrap; gap:8px;">
+      ${dayScore.gearAdvice
+        .map((g) => `<span class="trip-pill">${g.emoji} ${escapeHtml(g.title)}</span>`)
+        .join('')}
+    </div>
+  `;
+}
+
+export function renderScoreBreakdownDialog(ctx) {
+  const { dayScore, profile, originForecast, fuelData } = ctx;
+  const { morningTrip, eveningTrip } = dayScore;
+
+  const renderTripSection = (trip) => {
+    const deductions = trip.deductions || [];
+    return `
+      <div class="m3-card" style="padding:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong>${escapeHtml(trip.label)} (${trip.departureClock} → ${trip.arrivalClock})</strong>
+          <span class="status-badge ${badgeClass(trip.verdict)} mono">${trip.score} / 100</span>
+        </div>
+        ${
+          deductions.length
+            ? deductions
+                .map(
+                  (d) => `
+                <div class="deduction-row">
+                  <div>
+                    <div style="font-weight:700; font-size:0.86rem;">${d.isInstantNoGo ? '🛑 ' : ''}${escapeHtml(d.title)}</div>
+                    <div style="font-size:0.78rem; color:var(--md-sys-color-on-surface-variant);">${escapeHtml(d.desc)}</div>
+                    ${d.contextLabel ? `<div style="font-size:0.74rem; opacity:0.75;">Checkpoint: ${escapeHtml(d.contextLabel)}</div>` : ''}
+                  </div>
+                  <strong class="mono" style="color:var(--m3-status-red-main);">${d.points} pt</strong>
+                </div>`
+                )
+                .join('')
+            : '<div class="deduction-row"><span>✓ Geen aftrekposten op het zwakste 15-minuten punt.</span><strong class="mono">0 pt</strong></div>'
+        }
+      </div>
+    `;
+  };
+
+  const modelUsed = originForecast?._modelUsed || 'KNMI Harmonie-AROME 2km (knmi_seamless)';
+  const firstSlotGranularity = morningTrip?.checkpoints?.[0]?.weather?.sourceGranularity || '15-min KNMI';
+  const fuelDate = fuelData?.latest?.date || '--';
+
+  document.getElementById('dialog-score-body').innerHTML = `
+    ${renderTripSection(morningTrip)}
+    ${renderTripSection(eveningTrip)}
+
+    <div class="m3-card filled" style="padding:14px; font-size:0.84rem;">
+      <strong>Hoe werkt GRIP ScoreEngine 2.0?</strong>
+      <p>1. Elk 15-minuten route-checkpoint start op <strong>100 punten</strong>.</p>
+      <p>2. <strong>Zwakste-schakel principe:</strong> Het zwaarste 15-minuten checkpoint bepaalt de ritscore, en de laagste van heen- &amp; terugrit bepaalt je dagverdict.</p>
+      <p>3. <strong>Instant No-Go's (max cap 30 pt):</strong> Vorst/ijzel (≤ 1,5 °C of wintercode incl. aanvriezende mist 48), onweer/hagel (WMO 95–99), stormstoten (&gt; 75 km/u) of wolkbreuk (&gt; 3,5 mm).</p>
+    </div>
+
+    <div class="m3-card filled" style="padding:14px; font-size:0.84rem;">
+      <strong>Databronnen &amp; Technische Status</strong>
+      <div class="tech-meta-grid">
+        <div class="tech-meta-item">
+          <span class="tech-meta-label">Weermodel</span>
+          <span>${escapeHtml(modelUsed)}</span>
+          <span style="opacity:0.75;">Resolutie: ${escapeHtml(firstSlotGranularity)}</span>
+        </div>
+        <div class="tech-meta-item">
+          <span class="tech-meta-label">Routeberekening</span>
+          <span>${escapeHtml(morningTrip.routeSource)}</span>
+          <span style="opacity:0.75;">${fmtNum(morningTrip.distanceKm, 1)} km · ${morningTrip.checkpoints.length} checkpoints</span>
+        </div>
+        <div class="tech-meta-item">
+          <span class="tech-meta-label">Brandstofdata</span>
+          <span>${escapeHtml(fuelData?.source || 'CBS StatLine (80416NED)')}</span>
+          <span style="opacity:0.75;">Laatste peildatum: ${escapeHtml(fuelDate)}</span>
+        </div>
+        <div class="tech-meta-item">
+          <span class="tech-meta-label">Actief profiel</span>
+          <span>${escapeHtml(profile.name)}</span>
+          <span style="opacity:0.75;">Min. ${profile.preferences.minTemp} °C · Max. ${profile.preferences.maxGusts} km/u · ${profile.gear.gloves_heated ? 'Verwarmde handschoenen aan' : 'Geen verwarmde handschoenen'}</span>
+        </div>
+      </div>
+    </div>
+  `;
+}
