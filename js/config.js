@@ -22,6 +22,10 @@
   reverseGeocodeBaseUrl: 'https://nominatim.openstreetmap.org/reverse',
   osrmBaseUrl: 'https://router.project-osrm.org/route/v1/driving',
   cbsBaseUrl: 'https://opendata.cbs.nl/ODataApi/odata/80416NED/TypedDataSet',
+  minForceIntervalMs: 15 * 1000,
+  slotMatchMaxDiffMs: 45 * 60 * 1000,
+  geocodeCount: 6,
+  citySuggestionLimit: 8,
   timeouts: {
     weather: 7000,
     geocode: 4000,
@@ -35,6 +39,73 @@
     fuelTtlMs: 12 * 60 * 60 * 1000,
   },
 };
+
+  const DEFAULT_SETTINGS = Object.freeze({
+  theme: 'light', // 'light' | 'auto' | 'dark'
+  dayMode: 'today', // 'today' | 'next_workday'
+  activeView: 'cockpit', // 'cockpit' | 'route' | 'garage' | 'profiles' | 'settings'
+  hideIntermediateScores: true,
+  simpleMode: false,
+  fullscreenMode: false,
+});
+
+  const VALIDATION_BOUNDS = Object.freeze({
+  maxStringLength: 60,
+  maxProfiles: 25,
+  maxBackupBytes: 512 * 1024,
+  latitude: { min: -90, max: 90 },
+  longitude: { min: -180, max: 180 },
+  minTemp: { min: 0, max: 18 },
+  maxGusts: { min: 35, max: 80 },
+  motoConsumption: { min: 1.5, max: 20 },
+  motoTankLiters: { min: 4, max: 45 },
+  carConsumption: { min: 2, max: 25 },
+  carTankLiters: { min: 15, max: 110 },
+  unmannedDiscount: { min: 0, max: 0.35 },
+  highwayMarkup: { min: 0, max: 0.35 },
+  workdaysPerWeek: { min: 1, max: 7 },
+  motoSharePercent: { min: 0, max: 100 },
+  manualFuelPrice: { min: 0.5, max: 5.0 },
+  validThemes: ['light', 'auto', 'dark'],
+  validDayModes: ['today', 'next_workday'],
+  validViews: ['cockpit', 'route', 'garage', 'profiles', 'settings'],
+  validPumpModes: ['unmanned', 'cbs', 'highway', 'manual'],
+  validChartRanges: [30, 90],
+  validFuelTypes: ['euro95', 'super98', 'diesel'],
+  validRainTolerances: ['strict_dry', 'short_shower', 'moderate_rain', 'all_weather'],
+  validWaterproofLevels: ['none', 'shower_ok', 'waterproof'],
+  validJacketWarmth: ['mesh', 'allround', 'winter'],
+  validPantsWarmth: ['jeans', 'allround', 'winter'],
+  validGlovesWarmth: ['summer', 'mid', 'winter', 'heated'],
+});
+
+  const WEATHER_DEFAULTS = Object.freeze({
+  temp: 11,
+  apparentTemp: 9,
+  windSpeedKmh: 15,
+  gustsKmh: 26,
+  windDirDeg: 230,
+  rainMm: 0,
+  rainProb: 10,
+  wmoCode: 2,
+  visibilityM: 10000,
+  fallbackCurrentWindKmh: 12,
+  fallbackCurrentGustsKmh: 22,
+  fallbackPressureHpa: 1015,
+});
+
+  const UI_CONFIG = Object.freeze({
+  scoreRingCircumference: 301.59,
+  scoreAnimDurationMs: 700,
+  windGaugeMaxKmh: 80,
+  tempGaugeMinC: -5,
+  tempGaugeSpanC: 35,
+  fuelChartWidth: 720,
+  fuelChartHeight: 210,
+  hourlyStripHours: 27,
+  hourlyLookbackHours: 2,
+  snackbarDurationMs: 3200,
+});
 
   const ROUTE_CONFIG = {
   intervalMinutes: 15,
@@ -57,6 +128,12 @@
   workweeksPerYear: 48,
   defaultOneWayKm: 35,
   fallbackDaysCount: 90,
+  defaultPumpMode: 'unmanned',
+  defaultUnmannedDiscount: 0.10,
+  defaultHighwayMarkup: 0.15,
+  defaultChartRange: 30,
+  defaultWorkdaysPerWeek: 4,
+  defaultMotoSharePercent: 75,
   fallbackBasePrices: {
     euro95: 2.196,
     super98: 2.391,
@@ -348,6 +425,14 @@
   const VEHICLE_PRESETS = {
   motorcycles: [
     {
+      id: 'generic_moto',
+      name: 'Standaard Motor (Allround)',
+      consumption: 5.0,
+      tankLiters: 15.0,
+      fuelType: 'euro95',
+      note: 'Anonieme standaardwaarde • 5,0 L/100km (1 op 20)',
+    },
+    {
       id: 'hornet_2002',
       name: 'Honda CB600F Hornet (2002)',
       consumption: 5.8,
@@ -413,6 +498,14 @@
     },
   ],
   cars: [
+    {
+      id: 'generic_car',
+      name: 'Standaard Auto (Hatchback)',
+      consumption: 6.0,
+      tankLiters: 45.0,
+      fuelType: 'euro95',
+      note: 'Anonieme standaardwaarde • 6,0 L/100km (1 op 16,7)',
+    },
     {
       id: 'swift_sport',
       name: 'Suzuki Swift Sport',
@@ -482,29 +575,33 @@
 
   function createDefaultProfile(overrides = {}) {
   const id = overrides.id || 'profile_default';
+  const defaultOrigin = NL_CITIES[3]; // Utrecht (centraal NL)
+  const defaultDest = NL_CITIES[14]; // Amersfoort
+  const defaultMoto = VEHICLE_PRESETS.motorcycles[0];
+  const defaultCar = VEHICLE_PRESETS.cars[0];
   return {
     id,
-    name: overrides.name || 'Woon-Werk (Hornet 2002)',
-    riderTag: overrides.riderTag || 'Dagelijkse forens',
+    name: overrides.name || 'Standaard Profiel',
+    riderTag: overrides.riderTag || 'Woon-werk & recreatief',
     route: {
-      origin: { name: 'Utrecht', lat: 52.0907, lon: 5.1214 },
-      destination: { name: 'Amsterdam', lat: 52.3676, lon: 4.9041 },
-      morningTime: '07:45',
+      origin: { name: defaultOrigin.name, lat: defaultOrigin.lat, lon: defaultOrigin.lon },
+      destination: { name: defaultDest.name, lat: defaultDest.lat, lon: defaultDest.lon },
+      morningTime: '08:00',
       eveningTime: '17:00',
       workdays: [1, 2, 3, 4, 5],
       ...(overrides.route || {}),
     },
     preferences: {
       morningRainTolerance: 'short_shower',
-      eveningRainTolerance: 'moderate_rain',
-      minTemp: 8,
-      maxGusts: 55,
+      eveningRainTolerance: 'short_shower',
+      minTemp: THRESHOLDS.TEMP.DEFAULT_MIN - 1,
+      maxGusts: THRESHOLDS.WIND.DEFAULT_MAX_GUSTS,
       ...(overrides.preferences || {}),
     },
     gearZones: {
-      jacket: { warmth: 'winter', waterproof: 'shower_ok' },
-      pants: { warmth: 'winter', waterproof: 'none' },
-      gloves: { warmth: 'heated', waterproof: 'waterproof' },
+      jacket: { warmth: 'allround', waterproof: 'shower_ok' },
+      pants: { warmth: 'allround', waterproof: 'shower_ok' },
+      gloves: { warmth: 'mid', waterproof: 'shower_ok' },
       boots: { waterproof: 'shower_ok' },
       ...(overrides.gearZones || {}),
     },
@@ -513,24 +610,24 @@
       rain_pants: false,
       rain_overshoes: false,
       extra_pinlock: true,
-      extra_sunvisor: true,
-      extra_collar: true,
+      extra_sunvisor: false,
+      extra_collar: false,
       ...(overrides.gear || {}),
     },
     garage: {
       motorcycle: {
-        presetId: 'hornet_2002',
-        name: 'Honda CB600F Hornet (2002)',
-        consumption: 5.8,
-        tankLiters: 16.0,
-        fuelType: 'euro95',
+        presetId: defaultMoto.id,
+        name: defaultMoto.name,
+        consumption: defaultMoto.consumption,
+        tankLiters: defaultMoto.tankLiters,
+        fuelType: defaultMoto.fuelType,
       },
       car: {
-        presetId: 'swift_sport',
-        name: 'Suzuki Swift Sport',
-        consumption: 6.6,
-        tankLiters: 42.0,
-        fuelType: 'euro95',
+        presetId: defaultCar.id,
+        name: defaultCar.name,
+        consumption: defaultCar.consumption,
+        tankLiters: defaultCar.tankLiters,
+        fuelType: defaultCar.fuelType,
       },
       ...(overrides.garage || {}),
     },
@@ -541,6 +638,10 @@
   global.GRIP.Config = {
     APP_META,
     API_CONFIG,
+    DEFAULT_SETTINGS,
+    VALIDATION_BOUNDS,
+    WEATHER_DEFAULTS,
+    UI_CONFIG,
     ROUTE_CONFIG,
     FUEL_CONFIG,
     BEAUFORT_LIMITS,

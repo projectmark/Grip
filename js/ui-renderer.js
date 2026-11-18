@@ -7,12 +7,17 @@
 
   const {
     COMMUTE_PRESETS,
+    DEDUCTION_RULES,
     GEAR_EXTRAS_CATALOG,
     GEAR_ZONES_CONFIG,
+    GRIP_LEVELS,
     THRESHOLDS,
     TRIP_RAIN_TOLERANCES,
+    UI_CONFIG,
+    VALIDATION_BOUNDS,
     VEHICLE_PRESETS,
     WATERPROOF_LEVELS,
+    WEATHER_DEFAULTS,
   } = global.GRIP.Config;
   const { CORRIDOR_SCENARIO_LABELS, getWmoInfo, kmhToBeaufort, scoreSlot } = global.GRIP.ScoreEngine;
 
@@ -94,7 +99,7 @@ function animateHeroScore(targetScore, animate = true) {
   const valEl = document.getElementById('hero-score-value');
   if (!ring || !valEl) return;
 
-  const circumference = 301.59;
+  const circumference = UI_CONFIG.scoreRingCircumference;
   const targetOffset = circumference * (1 - targetScore / 100);
 
   if (heroScoreRaf) {
@@ -115,7 +120,7 @@ function animateHeroScore(targetScore, animate = true) {
   ring.style.transition = '';
 
   const startTime = performance.now();
-  const duration = 700;
+  const duration = UI_CONFIG.scoreAnimDurationMs;
 
   requestAnimationFrame(() => {
     ring.style.strokeDashoffset = String(targetOffset);
@@ -222,7 +227,7 @@ function verdictLabel(verdict) {
   document.getElementById('badge-wind').textContent = `Bft ${bft}`;
   const barWind = document.getElementById('bar-wind');
   if (barWind) {
-    barWind.style.width = `${Math.min(100, Math.max(8, Math.round((maxGusts / 80) * 100)))}%`;
+    barWind.style.width = `${Math.min(100, Math.max(8, Math.round((maxGusts / UI_CONFIG.windGaugeMaxKmh) * 100)))}%`;
     barWind.style.background =
       windLevel === 'red'
         ? 'linear-gradient(90deg, #ef4444, #dc2626)'
@@ -234,7 +239,7 @@ function verdictLabel(verdict) {
   document.getElementById('detail-wind').textContent = `Max. zijwind ~${Math.round(maxCross)} km/u`;
 
   const minGrip = Math.min(morningTrip.summary.minGripPercent, eveningTrip.summary.minGripPercent);
-  const gripLevel = minGrip <= 25 ? 'red' : minGrip < 80 ? 'yellow' : 'green';
+  const gripLevel = minGrip <= GRIP_LEVELS.freezing.percent ? 'red' : minGrip < 80 ? 'yellow' : 'green';
   const gripLabel = morningTrip.summary.minGripPercent <= eveningTrip.summary.minGripPercent
     ? morningTrip.summary.gripLabel
     : eveningTrip.summary.gripLabel;
@@ -254,7 +259,7 @@ function verdictLabel(verdict) {
 
   const maxRain = Math.max(morningTrip.summary.maxRainMm, eveningTrip.summary.maxRainMm);
   const maxRainProb = Math.max(morningTrip.summary.maxRainProb, eveningTrip.summary.maxRainProb);
-  const rainLevel = maxRain > 3.5 ? 'red' : maxRain >= 0.15 ? 'yellow' : 'green';
+  const rainLevel = maxRain > THRESHOLDS.RAIN.CLOUDBURST_MM ? 'red' : maxRain >= THRESHOLDS.RAIN.LIGHT_MM ? 'yellow' : 'green';
   document.getElementById('val-rain').textContent = `${fmtNum(maxRain, 1)} mm`;
   document.getElementById('badge-rain').className = `status-badge ${rainLevel === 'green' ? 'status-blue' : badgeClass(rainLevel)}`;
   document.getElementById('badge-rain').textContent = `${Math.round(maxRainProb)}% kans`;
@@ -280,7 +285,7 @@ function verdictLabel(verdict) {
   document.getElementById('badge-temp').textContent = hasGlare ? '☀️ Laagstaande zon' : `Gevoel ${fmtNum(minApp, 0)}°`;
   const barTemp = document.getElementById('bar-temp');
   if (barTemp) {
-    barTemp.style.width = `${Math.min(100, Math.max(12, Math.round(((minT + 5) / 35) * 100)))}%`;
+    barTemp.style.width = `${Math.min(100, Math.max(12, Math.round(((minT - UI_CONFIG.tempGaugeMinC) / UI_CONFIG.tempGaugeSpanC) * 100)))}%`;
     barTemp.style.background =
       tempLevel === 'red'
         ? 'linear-gradient(90deg, #ef4444, #dc2626)'
@@ -325,11 +330,11 @@ function verdictLabel(verdict) {
       </div>
       <div class="cp-stat" style="flex-direction:column; align-items:flex-start;">
         <span class="card-subtitle">Wind / Stoot</span>
-        <strong class="mono">${Math.round(cur.wind_speed_10m ?? 12)} / ${Math.round(cur.wind_gusts_10m ?? 22)} km/u</strong>
+        <strong class="mono">${Math.round(cur.wind_speed_10m ?? WEATHER_DEFAULTS.fallbackCurrentWindKmh)} / ${Math.round(cur.wind_gusts_10m ?? WEATHER_DEFAULTS.fallbackCurrentGustsKmh)} km/u</strong>
       </div>
       <div class="cp-stat" style="flex-direction:column; align-items:flex-start;">
         <span class="card-subtitle">Zicht / Druk</span>
-        <strong class="mono">${curHourVis ? Math.round(curHourVis / 1000) : '>10'} km · ${Math.round(cur.surface_pressure ?? 1015)} hPa</strong>
+        <strong class="mono">${curHourVis ? Math.round(curHourVis / 1000) : '>10'} km · ${Math.round(cur.surface_pressure ?? WEATHER_DEFAULTS.fallbackPressureHpa)} hPa</strong>
       </div>
     </div>
     <div style="padding:14px; border-radius:12px; background:var(--md-sys-color-surface-container-low); display:flex; flex-direction:column; gap:10px;">
@@ -371,10 +376,10 @@ function renderHourlyStrip(forecast, profile, animate = true) {
 
   const startIdx = Math.max(
     0,
-    h.time.findIndex((t) => new Date(t).getTime() >= nowHourMs - 2 * 3600 * 1000)
+    h.time.findIndex((t) => new Date(t).getTime() >= nowHourMs - UI_CONFIG.hourlyLookbackHours * 3600 * 1000)
   );
   const slice = [];
-  for (let i = startIdx; i < Math.min(h.time.length, startIdx + 27); i++) {
+  for (let i = startIdx; i < Math.min(h.time.length, startIdx + UI_CONFIG.hourlyStripHours); i++) {
     const dt = new Date(h.time[i]);
     const isNow = Math.abs(dt.getTime() - nowHourMs) < 30 * 60 * 1000;
     const hr = dt.getHours();
@@ -536,8 +541,8 @@ function renderDailyForecast(forecast, profile, animate = true, hidePoints = tru
     .map(
       (alt) => `
       <button class="alt-chip ${alt.shiftMin === 0 ? 'current' : ''} ${alt.bestAlternative ? 'recommended' : ''}"
-              type="button" data-alt-shift="${alt.shiftMin}" title="Klik om vertrektijd aan te passen naar ${alt.clockTime} (${fmtNum(alt.maxRainMm, 1)} mm)">
-        <span style="font-weight:700;">${alt.label} · ${alt.clockTime}</span>
+              type="button" data-alt-shift="${Number(alt.shiftMin)}" title="Klik om vertrektijd aan te passen naar ${escapeHtml(alt.clockTime)} (${fmtNum(alt.maxRainMm, 1)} mm)">
+        <span style="font-weight:700;">${escapeHtml(alt.label)} · ${escapeHtml(alt.clockTime)}</span>
         <span class="mono" style="font-weight:800;">${hidePoints ? verdictLabel(alt.verdict) : `${alt.score} pt`}</span>
         ${alt.bestAlternative ? '<span style="font-size:0.68rem; font-weight:800;">★ Beste optie</span>' : ''}
       </button>`
@@ -558,8 +563,8 @@ function renderDailyForecast(forecast, profile, animate = true, hidePoints = tru
       return `
         <article class="checkpoint-card ${isWeakest ? 'weakest' : ''} ${animateRoute ? 'anim-stagger' : ''}" style="--stagger-idx:${idx};">
           <div class="checkpoint-time-col">
-            <span class="checkpoint-clock mono">${cp.clockTime}</span>
-            <span class="checkpoint-offset">${tag} · ${fmtNum(cp.kmAtPoint, 1)} km</span>
+            <span class="checkpoint-clock mono">${escapeHtml(cp.clockTime)}</span>
+            <span class="checkpoint-offset">${escapeHtml(tag)} · ${fmtNum(cp.kmAtPoint, 1)} km</span>
             ${isWeakest ? '<span class="status-badge status-neutral" style="margin-top:4px; font-size:0.68rem;">Zwakste punt</span>' : ''}
           </div>
 
@@ -775,8 +780,8 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
     return;
   }
 
-  const W = 720;
-  const H = 210;
+  const W = UI_CONFIG.fuelChartWidth;
+  const H = UI_CONFIG.fuelChartHeight;
   const padL = 48;
   const padR = 16;
   const padT = 16;
@@ -954,18 +959,18 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
 
     <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px;">
       <div class="m3-card elevated">
-        <strong>Heenrit (${dayScore.morningTrip.departureClock})</strong>
+        <strong>Heenrit (${escapeHtml(dayScore.morningTrip.departureClock)})</strong>
         <div class="mono" style="font-size:1.4rem; font-weight:800;">${hidePoints ? verdictLabel(dayScore.morningTrip.verdict) : `${dayScore.morningTrip.score} pt`} · ${fmtNum(dayScore.morningTrip.summary.maxRainMm, 1)} mm</div>
         <span class="card-subtitle">Min ${fmtNum(dayScore.morningTrip.summary.minTemp, 1)} °C · Stoot ${Math.round(dayScore.morningTrip.summary.maxGustsKmh)} km/u</span>
       </div>
       <div class="m3-card elevated">
-        <strong>Terugrit (${dayScore.eveningTrip.departureClock})</strong>
+        <strong>Terugrit (${escapeHtml(dayScore.eveningTrip.departureClock)})</strong>
         <div class="mono" style="font-size:1.4rem; font-weight:800;">${hidePoints ? verdictLabel(dayScore.eveningTrip.verdict) : `${dayScore.eveningTrip.score} pt`} · ${fmtNum(dayScore.eveningTrip.summary.maxRainMm, 1)} mm</div>
         <span class="card-subtitle">Min ${fmtNum(dayScore.eveningTrip.summary.minTemp, 1)} °C · Stoot ${Math.round(dayScore.eveningTrip.summary.maxGustsKmh)} km/u</span>
       </div>
       <div class="m3-card elevated">
         <strong>Zwakste 15m punt</strong>
-        <div style="font-size:1.05rem; font-weight:800;">${wp ? `${wp.clockTime} (${wp.areaLabel})` : '--'}</div>
+        <div style="font-size:1.05rem; font-weight:800;">${wp ? `${escapeHtml(wp.clockTime)} (${escapeHtml(wp.areaLabel)})` : '--'}</div>
         <span class="card-subtitle">Grip ${dayScore.weakestTrip.summary.minGripPercent}% · Ritkosten ${fmtEur(fuelComparison.moto.roundTripCost)}/dag</span>
       </div>
     </div>
@@ -978,19 +983,29 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
   `;
 }
 
-  function renderScoreBreakdownDialog(ctx) {
-  const { dayScore, profile, originForecast, fuelData } = ctx;
+  function renderScoreBreakdownDialog(ctx, activeTab = 'breakdown') {
+  const { dayScore, profile, originForecast, fuelData, state } = ctx;
   const { morningTrip, eveningTrip } = dayScore;
+
+  document.querySelectorAll('#dialog-info-tabs [data-info-tab]').forEach((btn) => {
+    const isActive = btn.dataset.infoTab === activeTab;
+    btn.classList.toggle('active', isActive);
+    btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+  });
+
+  const bodyEl = document.getElementById('dialog-score-body');
+  if (!bodyEl) return;
 
   const renderTripSection = (trip) => {
     const deductions = trip.deductions || [];
     const tolLabel = trip.toleranceInfo?.label || '';
     const expLabel = trip.rainExposure?.label || '';
+    const bestAlt = (trip.alternatives || []).find((a) => a.bestAlternative && a.shiftMin !== 0);
     return `
       <div class="m3-card" style="padding:14px;">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
           <div>
-            <strong>${escapeHtml(trip.label)} (${trip.departureClock} → ${trip.arrivalClock})</strong>
+            <strong>${escapeHtml(trip.label)} (${escapeHtml(trip.departureClock)} → ${escapeHtml(trip.arrivalClock)})</strong>
             <div style="font-size:0.76rem; color:var(--md-sys-color-on-surface-variant);">${escapeHtml(tolLabel)} · ${escapeHtml(expLabel)}</div>
           </div>
           <span class="status-badge ${badgeClass(trip.verdict)} mono">${trip.score} / 100</span>
@@ -1006,56 +1021,150 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
                     <div style="font-size:0.78rem; color:var(--md-sys-color-on-surface-variant);">${escapeHtml(d.desc)}</div>
                     ${d.contextLabel ? `<div style="font-size:0.74rem; opacity:0.75;">Checkpoint: ${escapeHtml(d.contextLabel)}</div>` : ''}
                   </div>
-                  <strong class="mono" style="color:var(--m3-status-red-main);">${d.points} pt</strong>
+                  <strong class="mono" style="color:var(--m3-status-red-main);">${Number(d.points)} pt</strong>
                 </div>`
                 )
                 .join('')
             : '<div class="deduction-row"><span>✓ Geen aftrekposten op het zwakste 15-minuten punt.</span><strong class="mono">0 pt</strong></div>'
         }
+        ${
+          bestAlt
+            ? `<div style="font-size:0.78rem; padding-top:4px; color:var(--md-sys-color-primary); font-weight:600;">💡 Tip: vertrek om ${escapeHtml(bestAlt.clockTime)} (${escapeHtml(bestAlt.label)}) voor ${bestAlt.score} / 100.</div>`
+            : ''
+        }
       </div>
     `;
   };
 
-  const modelUsed = originForecast?._modelUsed || 'KNMI Harmonie-AROME 2km (knmi_seamless)';
-  const firstSlotGranularity = morningTrip?.checkpoints?.[0]?.weather?.sourceGranularity || '15-min KNMI';
-  const fuelDate = fuelData?.latest?.date || '--';
-
-  document.getElementById('dialog-score-body').innerHTML = `
-    ${renderTripSection(morningTrip)}
-    ${renderTripSection(eveningTrip)}
-
-    <div class="m3-card filled" style="padding:14px; font-size:0.84rem;">
-      <strong>Hoe werkt GRIP ScoreEngine 2.0?</strong>
-      <p>1. Elk 15-minuten route-checkpoint start op <strong>100 punten</strong>.</p>
-      <p>2. <strong>Zwakste-schakel principe:</strong> Het zwaarste 15-minuten checkpoint bepaalt de ritscore, en de laagste van heen- &amp; terugrit bepaalt je dagverdict.</p>
-      <p>3. <strong>Instant No-Go's (max cap 30 pt):</strong> Vorst/ijzel (≤ 1,5 °C of wintercode incl. aanvriezende mist 48), onweer/hagel (WMO 95–99), stormstoten (&gt; 75 km/u) of wolkbreuk (&gt; 3,5 mm).</p>
-    </div>
-
-    <div class="m3-card filled" style="padding:14px; font-size:0.84rem;">
-      <strong>Databronnen &amp; Technische Status</strong>
-      <div class="tech-meta-grid">
-        <div class="tech-meta-item">
-          <span class="tech-meta-label">Weermodel</span>
-          <span>${escapeHtml(modelUsed)}</span>
-          <span style="opacity:0.75;">Resolutie: ${escapeHtml(firstSlotGranularity)}</span>
+  if (activeTab === 'how_it_works') {
+    bodyEl.innerHTML = `
+      <div class="info-guide-grid">
+        <div class="info-step-card">
+          <strong>🚦 1. Cockpit &amp; Verkeerslicht</strong>
+          <p>Je dagverdict combineert temperatuur, wind, neerslag en weggrip tot één eindscore (0–100). Standaard toont de Cockpit alleen het schone eindresultaat; via Instellingen kun je ook tussenscores aanzetten.</p>
         </div>
-        <div class="tech-meta-item">
-          <span class="tech-meta-label">Routeberekening</span>
-          <span>${escapeHtml(morningTrip.routeSource)}</span>
-          <span style="opacity:0.75;">${fmtNum(morningTrip.distanceKm, 1)} km · ${morningTrip.checkpoints.length} checkpoints</span>
+        <div class="info-step-card">
+          <strong>🗺️ 2. 15-Minuten Route Checkpoints</strong>
+          <p>Via OSRM wordt de echte route tussen thuis en werk opgeknipt in blokken van 15 minuten. Voor elk doorkomstpunt en exact tijdstip haalt GRIP lokaal de KNMI Harmonie-AROME 2km verwachting op.</p>
         </div>
-        <div class="tech-meta-item">
-          <span class="tech-meta-label">Brandstofdata</span>
-          <span>${escapeHtml(fuelData?.source || 'CBS StatLine (80416NED)')}</span>
-          <span style="opacity:0.75;">Laatste peildatum: ${escapeHtml(fuelDate)}</span>
+        <div class="info-step-card">
+          <strong>⛓️ 3. Zwakste Schakel &amp; Uitwijk</strong>
+          <p>Eén glad of koud kwartier kan je rit bepalen: het zwakste checkpoint bepaalt de ritscore, en de laagste rit van heen en terug bepaalt je dagadvies. Bij regen zoekt GRIP direct slimmere vertrektijden (-30 tot +90 min).</p>
         </div>
-        <div class="tech-meta-item">
-          <span class="tech-meta-label">Actief profiel</span>
-          <span>${escapeHtml(profile.name)}</span>
-          <span style="opacity:0.75;">Min. ${profile.preferences.minTemp} °C · Max. ${profile.preferences.maxGusts} km/u · ${profile.gearZones?.gloves?.warmth === 'heated' ? 'Verwarmde handschoenen aan' : 'Geen verwarmde handschoenen'}</span>
+        <div class="info-step-card">
+          <strong>🧥 4. Kledingkast &amp; Natte-Sokken Check</strong>
+          <p>Geef voor jas, broek, handschoenen en laarzen aan wat het aankan (<em>niet</em>, <em>kort buitje 5–10m</em> of <em>100% waterdicht</em>). Apart stel je in of regen in de ochtend anders weegt dan op de terugrit naar huis.</p>
+        </div>
+        <div class="info-step-card">
+          <strong>⛽ 5. Garage &amp; Pompkoers</strong>
+          <p>Vergelijk je motor en referentie-auto op echte rittijden. Actuele Nederlandse adviesprijzen (CBS StatLine 80416NED) worden direct omgerekend naar onbemande pompprijzen, tankbeurten en jaarbesparing.</p>
+        </div>
+        <div class="info-step-card">
+          <strong>🔒 6. Privacy &amp; Lokale Werking</strong>
+          <p>GRIP start volledig anoniem zonder persoonsgegevens en slaat profielen alleen lokaal in jouw eigen browser op. Export/import werkt via JSON-back-ups en de site draait zowel op GitHub Pages als direct vanaf schijf.</p>
         </div>
       </div>
-    </div>
+    `;
+    return;
+  }
+
+  if (activeTab === 'point_system') {
+    const r = DEDUCTION_RULES;
+    const t = THRESHOLDS;
+    bodyEl.innerHTML = `
+      <div class="m3-card filled" style="padding:14px; font-size:0.83rem; gap:8px;">
+        <strong>Verdict-indeling (start: 100 punten per checkpoint)</strong>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <span class="status-badge status-green">Ride On: 80–100 pt</span>
+          <span class="status-badge status-yellow">Opletten: 50–79 pt (of ≥ ${fmtNum(t.RAIN.LIGHT_MM, 2)} mm regen)</span>
+          <span class="status-badge status-red">No-Go: &lt; 50 pt (of Instant No-Go cap ≤ ${r.CAPS.instantNoGo} pt)</span>
+        </div>
+      </div>
+
+      <div class="m3-card" style="padding:14px; gap:8px;">
+        <strong>Instant No-Go Triggers (plafond max ${r.CAPS.instantNoGo} punten)</strong>
+        <table class="threshold-table">
+          <thead>
+            <tr><th>Voorwaarde</th><th>Drempelwaarde</th><th>Aftrek</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Vorst, ijzel of sneeuw (incl. aanvriezende mist WMO 48)</td><td class="mono">≤ ${fmtNum(t.TEMP.FREEZING, 1)} °C</td><td class="mono">${r.INSTANT_NOGO.freezing} pt</td></tr>
+            <tr><td>Onweer of hagel (WMO 95–99)</td><td class="mono">Code 95–99</td><td class="mono">${r.INSTANT_NOGO.thunder} pt</td></tr>
+            <tr><td>Stormstoten</td><td class="mono">&gt; ${t.WIND.DANGEROUS_GUSTS} km/u</td><td class="mono">${r.INSTANT_NOGO.stormGusts} pt</td></tr>
+            <tr><td>Wolkbreuk / stortregen</td><td class="mono">&gt; ${fmtNum(t.RAIN.CLOUDBURST_MM, 1)} mm</td><td class="mono">${r.INSTANT_NOGO.cloudburst.all_weather} tot ${r.INSTANT_NOGO.cloudburst.avoid} pt</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="m3-card" style="padding:14px; gap:8px;">
+        <strong>Belangrijkste Aftrekregels (afhankelijk van focus &amp; kledingkast)</strong>
+        <table class="threshold-table">
+          <thead>
+            <tr><th>Factor</th><th>Drempel</th><th>Aftrek</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Zware / matige / lichte bui (Kort buitje / Matig)</td><td class="mono">&gt; ${fmtNum(t.RAIN.SEVERE_MM, 1)} / ${fmtNum(t.RAIN.MODERATE_MM, 1)} / ${fmtNum(t.RAIN.LIGHT_MM, 2)} mm</td><td class="mono">${r.RAIN_TIERS.severe.flexible} / ${r.RAIN_TIERS.moderate.flexible} / ${r.RAIN_TIERS.light.flexible} pt</td></tr>
+            <tr><td>Boven persoonlijke windstotenlimiet (+10 km/u extra)</td><td class="mono">&gt; limiet (+10)</td><td class="mono">${r.WIND_TIERS.overUser} (${r.WIND_TIERS.overUserPlus10}) pt</td></tr>
+            <tr><td>Koud &amp; nat asfalt (verminderde bandengrip)</td><td class="mono">≤ ${fmtNum(t.TEMP.COMPOUND_COLD_WET, 1)} °C + nat</td><td class="mono">${r.COMPOUND.coldWet} pt</td></tr>
+            <tr><td>Onder min. temperatuur (met vs. zonder verwarmde handschoenen ≥ ${fmtNum(t.TEMP.HEATED_GLOVES_FLOOR, 0)} °C)</td><td class="mono">&lt; minTemp</td><td class="mono">${r.COMPOUND.coldHeatedGloves} vs ${r.COMPOUND.coldNoHeatedGloves} pt</td></tr>
+            <tr><td>Herfstbladerdek (sept–dec bij neerslag of wind &gt; ${t.WIND.MODERATE_GUSTS} km/u)</td><td class="mono">Seizoen</td><td class="mono">${r.COMPOUND.autumnLeaves} pt</td></tr>
+            <tr><td>Langdurige regen op niet-volledig waterdichte zones (jas/broek/laarzen/handsch.)</td><td class="mono">&gt; 15m bui</td><td class="mono">${r.TRIP_EXPOSURE.jacketSoak} / ${r.TRIP_EXPOSURE.pantsSoak} / ${r.TRIP_EXPOSURE.bootsSoak} / ${r.TRIP_EXPOSURE.glovesSoak} pt</td></tr>
+          </tbody>
+        </table>
+      </div>
+    `;
+    return;
+  }
+
+  if (activeTab === 'sources') {
+    const modelUsed = originForecast?._modelUsed || 'KNMI Harmonie-AROME 2km (knmi_seamless)';
+    const firstSlotGranularity = morningTrip?.checkpoints?.[0]?.weather?.sourceGranularity || '15-min KNMI';
+    const fuelDate = fuelData?.latest?.date || '--';
+    const hidePoints = Boolean(state?.settings?.hideIntermediateScores);
+    bodyEl.innerHTML = `
+      <div class="m3-card filled" style="padding:14px; font-size:0.84rem;">
+        <strong>Databronnen &amp; Technische Status</strong>
+        <div class="tech-meta-grid">
+          <div class="tech-meta-item">
+            <span class="tech-meta-label">Weermodel</span>
+            <span>${escapeHtml(modelUsed)}</span>
+            <span style="opacity:0.75;">Resolutie: ${escapeHtml(firstSlotGranularity)}</span>
+          </div>
+          <div class="tech-meta-item">
+            <span class="tech-meta-label">Routeberekening</span>
+            <span>${escapeHtml(morningTrip.routeSource)}</span>
+            <span style="opacity:0.75;">${fmtNum(morningTrip.distanceKm, 1)} km · ${morningTrip.checkpoints.length} checkpoints</span>
+          </div>
+          <div class="tech-meta-item">
+            <span class="tech-meta-label">Brandstofdata</span>
+            <span>${escapeHtml(fuelData?.source || 'CBS StatLine (80416NED)')}</span>
+            <span style="opacity:0.75;">Laatste peildatum: ${escapeHtml(fuelDate)}</span>
+          </div>
+          <div class="tech-meta-item">
+            <span class="tech-meta-label">Actief profiel</span>
+            <span>${escapeHtml(profile.name)}</span>
+            <span style="opacity:0.75;">Min. ${profile.preferences.minTemp} °C · Max. ${profile.preferences.maxGusts} km/u · ${profile.gearZones?.gloves?.warmth === 'heated' ? 'Verwarmde handschoenen aan' : 'Standaard handschoenen'}</span>
+          </div>
+          <div class="tech-meta-item">
+            <span class="tech-meta-label">Weergavemodus</span>
+            <span>${hidePoints ? 'Schone eindscore (tussenscores verborgen)' : 'Volledige puntendetails zichtbaar'}</span>
+            <span style="opacity:0.75;">Aan te passen via Instellingen</span>
+          </div>
+          <div class="tech-meta-item">
+            <span class="tech-meta-label">Beveiliging &amp; Limieten</span>
+            <span>Client-side opslag (max ${VALIDATION_BOUNDS.maxProfiles} profielen)</span>
+            <span style="opacity:0.75;">Alle teksten XSS-gefilterd · 100% lokaal</span>
+          </div>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  // Default tab: 'breakdown'
+  bodyEl.innerHTML = `
+    ${renderTripSection(morningTrip)}
+    ${renderTripSection(eveningTrip)}
   `;
 }
 

@@ -16,7 +16,10 @@
     WATERPROOF_LEVELS,
     WINTER_CODES,
     WMO_CODES,
+    createDefaultProfile,
   } = global.GRIP.Config;
+
+  const DEFAULT_PROFILE_REF = createDefaultProfile();
 
   function getWmoInfo(code) {
   return WMO_CODES[code] || { label: 'Wisselend weer', emoji: '🌤️' };
@@ -35,17 +38,22 @@
   if (tolId && TRIP_RAIN_TOLERANCES[tolId]) {
     return TRIP_RAIN_TOLERANCES[tolId];
   }
-  return direction === 'evening' ? TRIP_RAIN_TOLERANCES.moderate_rain : TRIP_RAIN_TOLERANCES.short_shower;
+  const defKey =
+    direction === 'evening'
+      ? DEFAULT_PROFILE_REF.preferences.eveningRainTolerance
+      : DEFAULT_PROFILE_REF.preferences.morningRainTolerance;
+  return TRIP_RAIN_TOLERANCES[defKey];
 }
 
   function getEffectiveGear(profile) {
   const zones = profile?.gearZones || {};
   const extras = profile?.gear || {};
+  const defZones = DEFAULT_PROFILE_REF.gearZones;
 
-  const jacket = zones.jacket || { warmth: 'winter', waterproof: 'shower_ok' };
-  const pants = zones.pants || { warmth: 'winter', waterproof: 'none' };
-  const gloves = zones.gloves || { warmth: 'heated', waterproof: 'waterproof' };
-  const boots = zones.boots || { waterproof: 'shower_ok' };
+  const jacket = zones.jacket || defZones.jacket;
+  const pants = zones.pants || defZones.pants;
+  const gloves = zones.gloves || defZones.gloves;
+  const boots = zones.boots || defZones.boots;
 
   return {
     jacketWarmth: jacket.warmth,
@@ -716,9 +724,9 @@
   };
   const verdictMeta = { ...sublineByVerdict[verdict] };
 
-  // Voeg directe duiding toe als ochtend en avond sterk verschillen
+  // Voeg directe duiding toe als ochtend en avond sterk verschillen (zonder tussentijdse punten te lekken)
   if (morningTrip.verdict !== eveningTrip.verdict) {
-    verdictMeta.subline = `Heen (${morningTrip.toleranceInfo.label}): ${morningTrip.score} pt · Terug (${eveningTrip.toleranceInfo.label}): ${eveningTrip.score} pt.`;
+    verdictMeta.subline = `Heen (${morningTrip.toleranceInfo.label}) en terug (${eveningTrip.toleranceInfo.label}) wijken onderling af — open Score & Info voor details.`;
   }
 
   const gearAdvice = computeGearAdvice(morningTrip, eveningTrip, profile);

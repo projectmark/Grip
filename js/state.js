@@ -5,7 +5,81 @@
 (function (global) {
   'use strict';
 
-  const { APP_META, createDefaultProfile, FUEL_CONFIG } = global.GRIP.Config;
+  const { APP_META, DEFAULT_SETTINGS, FUEL_CONFIG, VALIDATION_BOUNDS, createDefaultProfile } = global.GRIP.Config;
+
+  function sanitizeString(val, fallback, maxLen = VALIDATION_BOUNDS.maxStringLength) {
+  if (typeof val !== 'string') return fallback;
+  const cleaned = val.replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, maxLen);
+  return cleaned || fallback;
+}
+
+  function sanitizeSettings(raw, allowSimple = false) {
+  const base = { ...DEFAULT_SETTINGS };
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return base;
+  return {
+    theme: VALIDATION_BOUNDS.validThemes.includes(raw.theme) ? raw.theme : base.theme,
+    activeView: VALIDATION_BOUNDS.validViews.includes(raw.activeView) ? raw.activeView : base.activeView,
+    dayMode: VALIDATION_BOUNDS.validDayModes.includes(raw.dayMode) ? raw.dayMode : base.dayMode,
+    hideIntermediateScores:
+      typeof raw.hideIntermediateScores === 'boolean' ? raw.hideIntermediateScores : base.hideIntermediateScores,
+    simpleMode: allowSimple ? Boolean(raw.simpleMode) : false,
+    fullscreenMode: allowSimple ? Boolean(raw.fullscreenMode) : false,
+  };
+}
+
+  function sanitizeFuelSettings(raw) {
+  const base = {
+    pumpMode: FUEL_CONFIG.defaultPumpMode,
+    unmannedDiscount: FUEL_CONFIG.defaultUnmannedDiscount,
+    highwayMarkup: FUEL_CONFIG.defaultHighwayMarkup,
+    manualPrices: { ...FUEL_CONFIG.manualDefaults },
+    chartRange: FUEL_CONFIG.defaultChartRange,
+    workdaysPerWeek: FUEL_CONFIG.defaultWorkdaysPerWeek,
+    motoSharePercent: FUEL_CONFIG.defaultMotoSharePercent,
+  };
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return base;
+  const mp = raw.manualPrices && typeof raw.manualPrices === 'object' ? raw.manualPrices : {};
+  const mpBounds = VALIDATION_BOUNDS.manualFuelPrice;
+  return {
+    pumpMode: VALIDATION_BOUNDS.validPumpModes.includes(raw.pumpMode) ? raw.pumpMode : base.pumpMode,
+    unmannedDiscount: clampNumber(
+      raw.unmannedDiscount,
+      VALIDATION_BOUNDS.unmannedDiscount.min,
+      VALIDATION_BOUNDS.unmannedDiscount.max,
+      base.unmannedDiscount
+    ),
+    highwayMarkup: clampNumber(
+      raw.highwayMarkup,
+      VALIDATION_BOUNDS.highwayMarkup.min,
+      VALIDATION_BOUNDS.highwayMarkup.max,
+      base.highwayMarkup
+    ),
+    manualPrices: {
+      euro95: clampNumber(mp.euro95, mpBounds.min, mpBounds.max, base.manualPrices.euro95),
+      super98: clampNumber(mp.super98, mpBounds.min, mpBounds.max, base.manualPrices.super98),
+      diesel: clampNumber(mp.diesel, mpBounds.min, mpBounds.max, base.manualPrices.diesel),
+    },
+    chartRange: VALIDATION_BOUNDS.validChartRanges.includes(Number(raw.chartRange))
+      ? Number(raw.chartRange)
+      : base.chartRange,
+    workdaysPerWeek: Math.round(
+      clampNumber(
+        raw.workdaysPerWeek,
+        VALIDATION_BOUNDS.workdaysPerWeek.min,
+        VALIDATION_BOUNDS.workdaysPerWeek.max,
+        base.workdaysPerWeek
+      )
+    ),
+    motoSharePercent: Math.round(
+      clampNumber(
+        raw.motoSharePercent,
+        VALIDATION_BOUNDS.motoSharePercent.min,
+        VALIDATION_BOUNDS.motoSharePercent.max,
+        base.motoSharePercent
+      )
+    ),
+  };
+}
 
   function createInitialState() {
   const defaultProfile = createDefaultProfile();
@@ -13,32 +87,19 @@
     schemaVersion: 2,
     activeProfileId: defaultProfile.id,
     profiles: [defaultProfile],
-    settings: {
-      theme: 'light', // 'light' | 'auto' | 'dark'
-      activeView: 'cockpit', // 'cockpit' | 'route' | 'garage' | 'profiles' | 'settings'
-      dayMode: 'today', // 'today' | 'next_workday'
-      hideIntermediateScores: true,
-      simpleMode: false,
-      fullscreenMode: false,
-    },
-    fuelSettings: {
-      pumpMode: 'unmanned', // 'unmanned' | 'cbs' | 'highway' | 'manual'
-      unmannedDiscount: 0.10,
-      highwayMarkup: 0.15,
-      manualPrices: { ...FUEL_CONFIG.manualDefaults },
-      chartRange: 30, // 30 | 90
-      workdaysPerWeek: 4,
-      motoSharePercent: 75,
-    },
+    settings: sanitizeSettings(DEFAULT_SETTINGS, true),
+    fuelSettings: sanitizeFuelSettings(null),
   };
 }
 
 function sanitizeProfile(raw, fallbackId) {
-  const base = createDefaultProfile({ id: fallbackId || raw?.id || `prof_${Date.now()}` });
-  if (!raw || typeof raw !== 'object') return base;
+  const safeFallbackId = sanitizeString(fallbackId, `prof_${Date.now()}`);
+  const safeId = sanitizeString(raw?.id, safeFallbackId);
+  const base = createDefaultProfile({ id: safeId });
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return base;
 
-  const validTolerances = ['strict_dry', 'short_shower', 'moderate_rain', 'all_weather'];
-  const validWp = ['none', 'shower_ok', 'waterproof'];
+  const validTolerances = VALIDATION_BOUNDS.validRainTolerances;
+  const validWp = VALIDATION_BOUNDS.validWaterproofLevels;
 
   const legacyToNewTolerance = (legacyVal) => {
     if (legacyVal === 'avoid') return 'strict_dry';
@@ -59,7 +120,7 @@ function sanitizeProfile(raw, fallbackId) {
   const legacyGear = raw.gear || {};
 
   const migratedJacketWarmth = rawZones.jacket?.warmth
-    || (legacyGear.jacket_mesh ? 'mesh' : legacyGear.jacket_textile ? 'winter' : 'allround');
+    || (legacyGear.jacket_mesh ? 'mesh' : legacyGear.jacket_textile ? 'winter' : base.gearZones.jacket.warmth);
   const migratedJacketWp = rawZones.jacket?.waterproof
     || (legacyGear.jacket_goretex ? 'waterproof' : base.gearZones.jacket.waterproof);
 
@@ -79,48 +140,94 @@ function sanitizeProfile(raw, fallbackId) {
   const migratedBootsWp = rawZones.boots?.waterproof
     || (legacyGear.jacket_goretex ? 'waterproof' : base.gearZones.boots.waterproof);
 
+  const workdays = Array.isArray(raw.route?.workdays)
+    ? [...new Set(raw.route.workdays.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))]
+    : [];
+
   return {
-    id: String(raw.id || base.id),
-    name: String(raw.name || base.name).slice(0, 60),
-    riderTag: String(raw.riderTag || base.riderTag).slice(0, 60),
+    id: safeId,
+    name: sanitizeString(raw.name, base.name),
+    riderTag: sanitizeString(raw.riderTag, base.riderTag),
     route: {
       origin: {
-        name: String(raw.route?.origin?.name || base.route.origin.name),
-        lat: Number(raw.route?.origin?.lat ?? base.route.origin.lat),
-        lon: Number(raw.route?.origin?.lon ?? base.route.origin.lon),
+        name: sanitizeString(raw.route?.origin?.name, base.route.origin.name),
+        lat: clampNumber(
+          raw.route?.origin?.lat,
+          VALIDATION_BOUNDS.latitude.min,
+          VALIDATION_BOUNDS.latitude.max,
+          base.route.origin.lat
+        ),
+        lon: clampNumber(
+          raw.route?.origin?.lon,
+          VALIDATION_BOUNDS.longitude.min,
+          VALIDATION_BOUNDS.longitude.max,
+          base.route.origin.lon
+        ),
       },
       destination: {
-        name: String(raw.route?.destination?.name || base.route.destination.name),
-        lat: Number(raw.route?.destination?.lat ?? base.route.destination.lat),
-        lon: Number(raw.route?.destination?.lon ?? base.route.destination.lon),
+        name: sanitizeString(raw.route?.destination?.name, base.route.destination.name),
+        lat: clampNumber(
+          raw.route?.destination?.lat,
+          VALIDATION_BOUNDS.latitude.min,
+          VALIDATION_BOUNDS.latitude.max,
+          base.route.destination.lat
+        ),
+        lon: clampNumber(
+          raw.route?.destination?.lon,
+          VALIDATION_BOUNDS.longitude.min,
+          VALIDATION_BOUNDS.longitude.max,
+          base.route.destination.lon
+        ),
       },
       morningTime: /^\d{2}:\d{2}$/.test(raw.route?.morningTime) ? raw.route.morningTime : base.route.morningTime,
       eveningTime: /^\d{2}:\d{2}$/.test(raw.route?.eveningTime) ? raw.route.eveningTime : base.route.eveningTime,
-      workdays: Array.isArray(raw.route?.workdays) && raw.route.workdays.length
-        ? raw.route.workdays.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6)
-        : base.route.workdays,
+      workdays: workdays.length ? workdays : base.route.workdays,
     },
     preferences: {
       morningRainTolerance: morningTol,
       eveningRainTolerance: eveningTol,
-      minTemp: clampNumber(raw.preferences?.minTemp, 0, 18, base.preferences.minTemp),
-      maxGusts: clampNumber(raw.preferences?.maxGusts, 35, 80, base.preferences.maxGusts),
+      minTemp: clampNumber(
+        raw.preferences?.minTemp,
+        VALIDATION_BOUNDS.minTemp.min,
+        VALIDATION_BOUNDS.minTemp.max,
+        base.preferences.minTemp
+      ),
+      maxGusts: clampNumber(
+        raw.preferences?.maxGusts,
+        VALIDATION_BOUNDS.maxGusts.min,
+        VALIDATION_BOUNDS.maxGusts.max,
+        base.preferences.maxGusts
+      ),
     },
     gearZones: {
       jacket: {
-        warmth: ['mesh', 'allround', 'winter'].includes(migratedJacketWarmth) ? migratedJacketWarmth : 'winter',
-        waterproof: validWp.includes(migratedJacketWp) ? migratedJacketWp : 'shower_ok',
+        warmth: VALIDATION_BOUNDS.validJacketWarmth.includes(migratedJacketWarmth)
+          ? migratedJacketWarmth
+          : base.gearZones.jacket.warmth,
+        waterproof: validWp.includes(migratedJacketWp)
+          ? migratedJacketWp
+          : base.gearZones.jacket.waterproof,
       },
       pants: {
-        warmth: ['jeans', 'allround', 'winter'].includes(migratedPantsWarmth) ? migratedPantsWarmth : 'winter',
-        waterproof: validWp.includes(migratedPantsWp) ? migratedPantsWp : 'none',
+        warmth: VALIDATION_BOUNDS.validPantsWarmth.includes(migratedPantsWarmth)
+          ? migratedPantsWarmth
+          : base.gearZones.pants.warmth,
+        waterproof: validWp.includes(migratedPantsWp)
+          ? migratedPantsWp
+          : base.gearZones.pants.waterproof,
       },
       gloves: {
-        warmth: ['summer', 'mid', 'winter', 'heated'].includes(migratedGlovesWarmth) ? migratedGlovesWarmth : 'heated',
-        waterproof: validWp.includes(migratedGlovesWp) ? migratedGlovesWp : 'waterproof',
+        warmth: VALIDATION_BOUNDS.validGlovesWarmth.includes(migratedGlovesWarmth)
+          ? migratedGlovesWarmth
+          : base.gearZones.gloves.warmth,
+        waterproof: validWp.includes(migratedGlovesWp)
+          ? migratedGlovesWp
+          : base.gearZones.gloves.waterproof,
       },
       boots: {
-        waterproof: validWp.includes(migratedBootsWp) ? migratedBootsWp : 'shower_ok',
+        waterproof: validWp.includes(migratedBootsWp)
+          ? migratedBootsWp
+          : base.gearZones.boots.waterproof,
       },
     },
     gear: {
@@ -133,20 +240,40 @@ function sanitizeProfile(raw, fallbackId) {
     },
     garage: {
       motorcycle: {
-        presetId: String(raw.garage?.motorcycle?.presetId || base.garage.motorcycle.presetId),
-        name: String(raw.garage?.motorcycle?.name || base.garage.motorcycle.name),
-        consumption: clampNumber(raw.garage?.motorcycle?.consumption, 1.5, 20, base.garage.motorcycle.consumption),
-        tankLiters: clampNumber(raw.garage?.motorcycle?.tankLiters, 4, 45, base.garage.motorcycle.tankLiters),
-        fuelType: ['euro95', 'super98', 'diesel'].includes(raw.garage?.motorcycle?.fuelType)
+        presetId: sanitizeString(raw.garage?.motorcycle?.presetId, base.garage.motorcycle.presetId),
+        name: sanitizeString(raw.garage?.motorcycle?.name, base.garage.motorcycle.name),
+        consumption: clampNumber(
+          raw.garage?.motorcycle?.consumption,
+          VALIDATION_BOUNDS.motoConsumption.min,
+          VALIDATION_BOUNDS.motoConsumption.max,
+          base.garage.motorcycle.consumption
+        ),
+        tankLiters: clampNumber(
+          raw.garage?.motorcycle?.tankLiters,
+          VALIDATION_BOUNDS.motoTankLiters.min,
+          VALIDATION_BOUNDS.motoTankLiters.max,
+          base.garage.motorcycle.tankLiters
+        ),
+        fuelType: VALIDATION_BOUNDS.validFuelTypes.includes(raw.garage?.motorcycle?.fuelType)
           ? raw.garage.motorcycle.fuelType
           : base.garage.motorcycle.fuelType,
       },
       car: {
-        presetId: String(raw.garage?.car?.presetId || base.garage.car.presetId),
-        name: String(raw.garage?.car?.name || base.garage.car.name),
-        consumption: clampNumber(raw.garage?.car?.consumption, 2, 25, base.garage.car.consumption),
-        tankLiters: clampNumber(raw.garage?.car?.tankLiters, 15, 110, base.garage.car.tankLiters),
-        fuelType: ['euro95', 'super98', 'diesel'].includes(raw.garage?.car?.fuelType)
+        presetId: sanitizeString(raw.garage?.car?.presetId, base.garage.car.presetId),
+        name: sanitizeString(raw.garage?.car?.name, base.garage.car.name),
+        consumption: clampNumber(
+          raw.garage?.car?.consumption,
+          VALIDATION_BOUNDS.carConsumption.min,
+          VALIDATION_BOUNDS.carConsumption.max,
+          base.garage.car.consumption
+        ),
+        tankLiters: clampNumber(
+          raw.garage?.car?.tankLiters,
+          VALIDATION_BOUNDS.carTankLiters.min,
+          VALIDATION_BOUNDS.carTankLiters.max,
+          base.garage.car.tankLiters
+        ),
+        fuelType: VALIDATION_BOUNDS.validFuelTypes.includes(raw.garage?.car?.fuelType)
           ? raw.garage.car.fuelType
           : base.garage.car.fuelType,
       },
@@ -172,10 +299,12 @@ class StateStore {
       const raw = localStorage.getItem(APP_META.storageKey);
       if (!raw) return initial;
       const parsed = JSON.parse(raw);
-      if (!parsed || typeof parsed !== 'object') return initial;
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return initial;
 
       const profiles = Array.isArray(parsed.profiles) && parsed.profiles.length
-        ? parsed.profiles.map((p, idx) => sanitizeProfile(p, `profile_${idx + 1}`))
+        ? parsed.profiles
+            .slice(0, VALIDATION_BOUNDS.maxProfiles)
+            .map((p, idx) => sanitizeProfile(p, `profile_${idx + 1}`))
         : initial.profiles;
 
       const activeExists = profiles.some((p) => p.id === parsed.activeProfileId);
@@ -184,18 +313,8 @@ class StateStore {
         schemaVersion: 2,
         activeProfileId: activeExists ? parsed.activeProfileId : profiles[0].id,
         profiles,
-        settings: {
-          ...initial.settings,
-          ...(parsed.settings || {}),
-        },
-        fuelSettings: {
-          ...initial.fuelSettings,
-          ...(parsed.fuelSettings || {}),
-          manualPrices: {
-            ...initial.fuelSettings.manualPrices,
-            ...(parsed.fuelSettings?.manualPrices || {}),
-          },
-        },
+        settings: sanitizeSettings(parsed.settings, true),
+        fuelSettings: sanitizeFuelSettings(parsed.fuelSettings),
       };
     } catch (err) {
       console.warn('Kon lokale state niet laden, defaults gebruikt:', err);
@@ -244,6 +363,9 @@ class StateStore {
   }
 
   createProfile(name = 'Nieuw Profiel', baseFromActive = true) {
+    if (this.state.profiles.length >= VALIDATION_BOUNDS.maxProfiles) {
+      throw new Error(`Maximaal ${VALIDATION_BOUNDS.maxProfiles} profielen bereikt.`);
+    }
     const base = baseFromActive ? structuredClone(this.getActiveProfile()) : createDefaultProfile();
     const id = `profile_${Date.now()}`;
     const newProfile = sanitizeProfile({
@@ -271,20 +393,43 @@ class StateStore {
   }
 
   updateSettings(partial) {
-    this.state.settings = { ...this.state.settings, ...partial };
+    this.state.settings = sanitizeSettings({ ...this.state.settings, ...(partial || {}) }, true);
     this.save();
   }
 
   updateFuelSettings(partial) {
-    this.state.fuelSettings = {
+    this.state.fuelSettings = sanitizeFuelSettings({
       ...this.state.fuelSettings,
-      ...partial,
+      ...(partial || {}),
       manualPrices: {
         ...this.state.fuelSettings.manualPrices,
-        ...(partial.manualPrices || {}),
+        ...(partial?.manualPrices || {}),
       },
-    };
+    });
     this.save();
+  }
+
+  resetToDefaults() {
+    try {
+      const toRemove = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (
+          k &&
+          (k === APP_META.storageKey ||
+            k === APP_META.fuelCacheKey ||
+            k.startsWith(APP_META.weatherCachePrefix))
+        ) {
+          toRemove.push(k);
+        }
+      }
+      toRemove.forEach((k) => localStorage.removeItem(k));
+    } catch {
+      // Ignore storage errors
+    }
+    this.state = createInitialState();
+    this.save();
+    return this.state;
   }
 
   exportBackupPayload() {
@@ -297,33 +442,29 @@ class StateStore {
   }
 
   importBackupJson(jsonText) {
+    if (typeof jsonText !== 'string' || jsonText.length > VALIDATION_BOUNDS.maxBackupBytes) {
+      throw new Error('Back-upbestand is te groot of ongeldig.');
+    }
     const parsed = JSON.parse(jsonText);
-    const payload = parsed?.data && parsed?.app === 'GRIP-RideOrDie' ? parsed.data : parsed;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new Error('Ongeldig JSON-formaat in back-upbestand.');
+    }
+    const payload = parsed.data && parsed.app === 'GRIP-RideOrDie' ? parsed.data : parsed;
     if (!payload || !Array.isArray(payload.profiles) || payload.profiles.length === 0) {
       throw new Error('Ongeldig back-upbestand: geen geldige profielen gevonden.');
     }
 
-    const sanitizedProfiles = payload.profiles.map((p, idx) => sanitizeProfile(p, p.id || `imported_${idx + 1}`));
+    const sanitizedProfiles = payload.profiles
+      .slice(0, VALIDATION_BOUNDS.maxProfiles)
+      .map((p, idx) => sanitizeProfile(p, p?.id || `imported_${idx + 1}`));
     const activeExists = sanitizedProfiles.some((p) => p.id === payload.activeProfileId);
 
-    const initial = createInitialState();
     this.state = {
       schemaVersion: 2,
       activeProfileId: activeExists ? payload.activeProfileId : sanitizedProfiles[0].id,
       profiles: sanitizedProfiles,
-      settings: {
-        ...initial.settings,
-        ...(payload.settings || {}),
-        simpleMode: false,
-      },
-      fuelSettings: {
-        ...initial.fuelSettings,
-        ...(payload.fuelSettings || {}),
-        manualPrices: {
-          ...initial.fuelSettings.manualPrices,
-          ...(payload.fuelSettings?.manualPrices || {}),
-        },
-      },
+      settings: sanitizeSettings(payload.settings, false),
+      fuelSettings: sanitizeFuelSettings(payload.fuelSettings),
     };
 
     this.save();

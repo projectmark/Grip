@@ -133,10 +133,10 @@ function parseCbsPeriod(periodStr) {
   let offset = 0;
   let modeLabel = 'CBS Gemiddelde';
   if (mode === 'unmanned') {
-    offset = -Math.abs(Number(fuelSettings.unmannedDiscount ?? 0.10));
+    offset = -Math.abs(Number(fuelSettings.unmannedDiscount ?? FUEL_CONFIG.defaultUnmannedDiscount));
     modeLabel = `Onbemande pomp (${Math.round(offset * 100)} ct/L)`;
   } else if (mode === 'highway') {
-    offset = Math.abs(Number(fuelSettings.highwayMarkup ?? 0.15));
+    offset = Math.abs(Number(fuelSettings.highwayMarkup ?? FUEL_CONFIG.defaultHighwayMarkup));
     modeLabel = `Snelwegpomp (+${Math.round(offset * 100)} ct/L)`;
   }
 
@@ -153,25 +153,29 @@ function parseCbsPeriod(periodStr) {
   const moto = profile.garage.motorcycle;
   const car = profile.garage.car;
   const distOneWay = Math.max(1, Number(oneWayKm || FUEL_CONFIG.defaultOneWayKm));
-  const distRoundTrip = distOneWay * 2;
+  const distRoundTrip = Math.max(0.2, distOneWay * 2);
 
-  const workdaysPerWeek = Number(fuelSettings?.workdaysPerWeek ?? 4);
-  const motoShare = Number(fuelSettings?.motoSharePercent ?? 75) / 100;
+  const workdaysPerWeek = Number(fuelSettings?.workdaysPerWeek ?? FUEL_CONFIG.defaultWorkdaysPerWeek);
+  const motoShare = Number(fuelSettings?.motoSharePercent ?? FUEL_CONFIG.defaultMotoSharePercent) / 100;
   const annualWorkdays = workdaysPerWeek * FUEL_CONFIG.workweeksPerYear;
 
   const calcVehicle = (v) => {
-    const pricePerLiter = effectivePrices[v.fuelType] ?? effectivePrices.euro95;
-    const litersPerKm = v.consumption / 100;
+    const safeConsumption = Math.max(0.5, Number(v.consumption) || 5.0);
+    const safeTankLiters = Math.max(1, Number(v.tankLiters) || 15.0);
+    const pricePerLiter = Math.max(0.5, Number(effectivePrices[v.fuelType] ?? effectivePrices.euro95) || 2.0);
+    const litersPerKm = safeConsumption / 100;
     const costPerKm = litersPerKm * pricePerLiter;
-    const fullTankCost = v.tankLiters * pricePerLiter;
-    const reserveFillCost = v.tankLiters * FUEL_CONFIG.reserveFillFraction * pricePerLiter;
-    const rangeKm = Math.round((v.tankLiters / v.consumption) * 100);
+    const fullTankCost = safeTankLiters * pricePerLiter;
+    const reserveFillCost = safeTankLiters * FUEL_CONFIG.reserveFillFraction * pricePerLiter;
+    const rangeKm = Math.round((safeTankLiters / safeConsumption) * 100);
     const singleTripCost = distOneWay * costPerKm;
     const roundTripCost = distRoundTrip * costPerKm;
     const tripsPerFullTank = Math.floor(rangeKm / distRoundTrip);
 
     return {
       ...v,
+      consumption: safeConsumption,
+      tankLiters: safeTankLiters,
       pricePerLiter,
       costPerKm,
       fullTankCost,

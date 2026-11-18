@@ -5,7 +5,7 @@
 (function (global) {
   'use strict';
 
-  const { APP_META, COMMUTE_PRESETS, FUEL_CONFIG, VEHICLE_PRESETS } = global.GRIP.Config;
+  const { APP_META, COMMUTE_PRESETS, FUEL_CONFIG, UI_CONFIG, VEHICLE_PRESETS } = global.GRIP.Config;
   const { computeVehicleFuelComparison, fetchFuelPrices, getEffectiveLiterPrices } = global.GRIP.FuelService;
   const { combineDateAndTime, evaluateCommuteTrip, getTargetCommuteDate } = global.GRIP.RouteEngine;
   const { scoreDay } = global.GRIP.ScoreEngine;
@@ -25,6 +25,7 @@
   const { detectCurrentCity, fetchPointForecast, pruneStaleWeatherCache, searchDutchCities } = global.GRIP.WeatherService;
 
 let activeTripTab = 'morning';
+let activeInfoTab = 'breakdown';
 let latestContext = null;
 let refreshTimer = null;
 let snackbarTimer = null;
@@ -34,7 +35,7 @@ function showSnackbar(message) {
   el.textContent = message;
   el.classList.add('show');
   clearTimeout(snackbarTimer);
-  snackbarTimer = setTimeout(() => el.classList.remove('show'), 3200);
+  snackbarTimer = setTimeout(() => el.classList.remove('show'), UI_CONFIG.snackbarDurationMs);
 }
 
 function setActiveView(viewName) {
@@ -269,6 +270,14 @@ function setupEventListeners() {
     refreshAll(true, true);
   });
 
+  document.getElementById('btn-reset-defaults').addEventListener('click', () => {
+    const nextState = store.resetToDefaults();
+    applyTheme(nextState.settings.theme, true);
+    syncViewUI();
+    showSnackbar('Standaardwaarden hersteld (anoniem profiel)');
+    refreshAll(true, true);
+  });
+
   // Refresh button
   document.getElementById('btn-refresh-all').addEventListener('click', () => {
     showSnackbar('Live KNMI, route & CBS data verversen...');
@@ -297,16 +306,24 @@ function setupEventListeners() {
     scheduleRefresh(20);
   });
 
-  // Score breakdown modal
+  // Score breakdown & Info menu modal
   const dialog = document.getElementById('score-breakdown-dialog');
-  const openBreakdown = () => {
+  const openBreakdown = (tabName = 'breakdown') => {
     if (!latestContext) return;
-    renderScoreBreakdownDialog(latestContext);
+    activeInfoTab = tabName;
+    renderScoreBreakdownDialog(latestContext, activeInfoTab);
     dialog.showModal();
   };
-  document.getElementById('btn-open-breakdown').addEventListener('click', openBreakdown);
-  document.getElementById('btn-score-info-rail').addEventListener('click', openBreakdown);
-  document.getElementById('btn-settings-score-info').addEventListener('click', openBreakdown);
+  document.getElementById('btn-open-breakdown').addEventListener('click', () => openBreakdown('breakdown'));
+  document.getElementById('btn-score-info-rail').addEventListener('click', () => openBreakdown('how_it_works'));
+  document.getElementById('btn-score-info-top').addEventListener('click', () => openBreakdown('how_it_works'));
+  document.getElementById('btn-settings-score-info').addEventListener('click', () => openBreakdown('point_system'));
+  document.getElementById('dialog-info-tabs').addEventListener('click', (e) => {
+    const tabBtn = e.target.closest('[data-info-tab]');
+    if (!tabBtn || !latestContext) return;
+    activeInfoTab = tabBtn.dataset.infoTab;
+    renderScoreBreakdownDialog(latestContext, activeInfoTab);
+  });
   document.getElementById('btn-close-breakdown').addEventListener('click', () => dialog.close());
   document.getElementById('btn-ok-breakdown').addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', (e) => {

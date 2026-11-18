@@ -69,12 +69,13 @@
 
           <button class="m3-chip pill" id="top-profile-pill" type="button" title="Wissel of bewerk actief profiel">
             <span data-icon-sm="helmet"></span>
-            <span id="top-profile-name">Woon-Werk (Hornet 2002)</span>
+            <span id="top-profile-name">Standaard Profiel</span>
           </button>
 
           <button class="icon-btn tonal" id="btn-refresh-all" type="button" title="Ververs weer-, route- en brandstofdata" data-icon="refresh"></button>
           <button class="icon-btn tonal" id="btn-simple-top" type="button" title="Stuur / Kiosk Modus" data-icon="speed"></button>
           <button class="icon-btn tonal" id="btn-settings-top" type="button" data-nav="settings" title="Instellingen" data-icon="settings"></button>
+          <button class="icon-btn tonal" id="btn-score-info-top" type="button" title="Uitleg, werking &amp; score-opbouw" data-icon="info"></button>
         </div>
       </header>
 
@@ -246,7 +247,7 @@
 
               <div class="m3-field">
                 <label for="input-destination">Bestemming (Werk)</label>
-                <input class="m3-input" id="input-destination" type="text" placeholder="Bijv. Amsterdam" autocomplete="off" />
+                <input class="m3-input" id="input-destination" type="text" placeholder="Bijv. Amersfoort" autocomplete="off" />
                 <div class="city-dropdown" id="dropdown-destination"></div>
               </div>
 
@@ -402,11 +403,11 @@
             <div class="grid-2" style="padding-top:8px; border-top:1px solid var(--md-sys-color-outline-variant);">
               <div class="m3-field">
                 <label for="input-profile-name">Naam actief profiel</label>
-                <input class="m3-input" id="input-profile-name" type="text" maxlength="60" />
+                <input class="m3-input" id="input-profile-name" type="text" maxlength="60" placeholder="Bijv. Woon-Werk of Weekend Tour" />
               </div>
               <div class="m3-field">
                 <label for="input-profile-tag">Rijder label / notitie</label>
-                <input class="m3-input" id="input-profile-tag" type="text" maxlength="60" />
+                <input class="m3-input" id="input-profile-tag" type="text" maxlength="60" placeholder="Bijv. Dagelijkse forens" />
               </div>
             </div>
           </article>
@@ -518,6 +519,7 @@
             </div>
             <div style="display:flex; gap:10px; flex-wrap:wrap;">
               <button class="m3-btn m3-btn-outlined" id="btn-clear-cache" type="button">Cache wissen &amp; opnieuw laden</button>
+              <button class="m3-btn m3-btn-outlined" id="btn-reset-defaults" type="button">Reset naar anonieme standaardwaarden</button>
               <button class="m3-btn m3-btn-tonal" id="btn-settings-profiles" type="button">Naar Profielen &amp; Back-up</button>
             </div>
           </article>
@@ -562,15 +564,21 @@
     <div class="simple-hero" id="simple-hero-content"></div>
   </section>
 
-  <!-- Native M3 Dialog: Score Breakdown & Kennisbank -->
+  <!-- Native M3 Dialog: Info, Uitleg & Score-opbouw -->
   <dialog class="m3-dialog" id="score-breakdown-dialog" aria-labelledby="dialog-score-title">
     <div class="dialog-inner">
       <div class="dialog-header">
         <div>
-          <h3 id="dialog-score-title" style="font-size:1.15rem; font-weight:800;">Score-opbouw &amp; Kennisbank</h3>
-          <p class="card-subtitle">Transparant 100-punts aftreksysteem met zwakste-schakel analyse</p>
+          <h3 id="dialog-score-title" style="font-size:1.15rem; font-weight:800;">Info, Uitleg &amp; Score-opbouw</h3>
+          <p class="card-subtitle">Ontdek hoe GRIP 2.0 werkt, bekijk de huidige ritberekening en alle drempelwaarden</p>
         </div>
         <button class="icon-btn" id="btn-close-breakdown" type="button" aria-label="Sluiten" data-icon="close"></button>
+      </div>
+      <div class="dialog-tabs-bar" id="dialog-info-tabs" role="tablist" aria-label="Informatie-onderdelen">
+        <button class="m3-seg-btn active" type="button" role="tab" aria-selected="true" data-info-tab="breakdown">📊 Score-opbouw</button>
+        <button class="m3-seg-btn" type="button" role="tab" aria-selected="false" data-info-tab="how_it_works">🧭 Werking van de Site</button>
+        <button class="m3-seg-btn" type="button" role="tab" aria-selected="false" data-info-tab="point_system">⚖️ Puntensysteem</button>
+        <button class="m3-seg-btn" type="button" role="tab" aria-selected="false" data-info-tab="sources">🛰️ Databronnen &amp; Status</button>
       </div>
       <div class="dialog-body" id="dialog-score-body"></div>
       <div class="dialog-footer">

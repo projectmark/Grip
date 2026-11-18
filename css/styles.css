@@ -1285,9 +1285,9 @@ dialog.m3-dialog {
   background: var(--md-sys-color-surface-container-high);
   color: var(--md-sys-color-on-surface);
   padding: 0;
-  max-width: min(680px, calc(100vw - 32px));
+  max-width: min(760px, calc(100vw - 24px));
   width: 100%;
-  max-height: min(86dvh, 840px);
+  max-height: min(88dvh, 860px);
   box-shadow: var(--md-sys-elevation-3);
   opacity: 0;
   transform: translateY(12px) scale(0.98);
@@ -1317,7 +1317,7 @@ dialog.m3-dialog::backdrop {
 .dialog-inner {
   display: flex;
   flex-direction: column;
-  max-height: min(86dvh, 840px);
+  max-height: min(88dvh, 860px);
 }
 
 .dialog-header {
@@ -1325,15 +1325,92 @@ dialog.m3-dialog::backdrop {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: var(--md-space-3);
+}
+
+.dialog-tabs-bar {
+  display: flex;
+  gap: 6px;
+  padding: 0 var(--md-space-6) var(--md-space-3);
   border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  overflow-x: auto;
+  flex-shrink: 0;
+  scrollbar-width: thin;
+}
+
+.dialog-tabs-bar .m3-seg-btn {
+  border-radius: var(--md-sys-shape-corner-full);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-lowest);
+  color: var(--md-sys-color-on-surface);
+  padding: 7px 14px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.dialog-tabs-bar .m3-seg-btn:last-child {
+  border-right: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.dialog-tabs-bar .m3-seg-btn.active,
+.dialog-tabs-bar .m3-seg-btn.active:last-child {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  border-color: transparent;
+}
+
+.info-guide-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--md-space-3);
+}
+
+.info-step-card {
+  padding: 14px;
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface-container-lowest);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.82rem;
+  line-height: 1.48;
+}
+
+.info-step-card strong {
+  font-size: 0.9rem;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.threshold-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+
+.threshold-table th,
+.threshold-table td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent);
+}
+
+.threshold-table th {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--md-sys-color-on-surface-variant);
 }
 
 .dialog-body {
-  padding: var(--md-space-5) var(--md-space-6);
+  padding: var(--md-space-4) var(--md-space-6);
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: var(--md-space-4);
+  gap: var(--md-space-3);
 }
 
 .dialog-footer {

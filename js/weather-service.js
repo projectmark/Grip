@@ -5,7 +5,7 @@
 (function (global) {
   'use strict';
 
-  const { API_CONFIG, APP_META, NL_CITIES } = global.GRIP.Config;
+  const { API_CONFIG, APP_META, NL_CITIES, WEATHER_DEFAULTS } = global.GRIP.Config;
 
 const L1_CACHE = new Map();
 const INFLIGHT = new Map();
@@ -81,7 +81,7 @@ function writeL2Cache(key, data) {
   const { slim = false, forceRefresh = false } = options;
   const key = `${coordKey(lat, lon, slim)}_${slim ? 'slim' : 'full'}`;
   const fullKey = `${coordKey(lat, lon, false)}_full`;
-  const minForceIntervalMs = 15 * 1000;
+  const minForceIntervalMs = API_CONFIG.minForceIntervalMs;
 
   const existingL1 = L1_CACHE.get(key) || (slim ? L1_CACHE.get(fullKey) : null);
   if (existingL1 && existingL1.date === getTodayDateString()) {
@@ -205,7 +205,7 @@ function writeL2Cache(key, data) {
       }
     }
 
-    if (bestIdx !== -1 && bestDiff <= 45 * 60 * 1000) {
+    if (bestIdx !== -1 && bestDiff <= API_CONFIG.slotMatchMaxDiffMs) {
       const m = forecast.minutely_15;
       const temp = m.temperature_2m?.[bestIdx];
       const rain = m.precipitation?.[bestIdx];
@@ -241,32 +241,24 @@ function writeL2Cache(key, data) {
       }
     }
     const h = forecast.hourly;
-    const temp = h.temperature_2m?.[bestIdx] ?? 10;
+    const temp = h.temperature_2m?.[bestIdx] ?? WEATHER_DEFAULTS.temp;
     return {
       temp: Number(temp),
       apparentTemp: Number(h.apparent_temperature?.[bestIdx] ?? temp),
-      rainMm: Number(h.precipitation?.[bestIdx] ?? 0),
-      rainProb: Number(h.precipitation_probability?.[bestIdx] ?? 15),
-      wmoCode: Number(h.weather_code?.[bestIdx] ?? 1),
-      windSpeedKmh: Number(h.wind_speed_10m?.[bestIdx] ?? 12),
-      gustsKmh: Number(h.wind_gusts_10m?.[bestIdx] ?? 22),
-      windDirDeg: Number(h.wind_direction_10m?.[bestIdx] ?? 225),
-      visibilityM: Number(h.visibility?.[bestIdx] ?? 10000),
+      rainMm: Number(h.precipitation?.[bestIdx] ?? WEATHER_DEFAULTS.rainMm),
+      rainProb: Number(h.precipitation_probability?.[bestIdx] ?? WEATHER_DEFAULTS.rainProb),
+      wmoCode: Number(h.weather_code?.[bestIdx] ?? WEATHER_DEFAULTS.wmoCode),
+      windSpeedKmh: Number(h.wind_speed_10m?.[bestIdx] ?? WEATHER_DEFAULTS.windSpeedKmh),
+      gustsKmh: Number(h.wind_gusts_10m?.[bestIdx] ?? WEATHER_DEFAULTS.gustsKmh),
+      windDirDeg: Number(h.wind_direction_10m?.[bestIdx] ?? WEATHER_DEFAULTS.windDirDeg),
+      visibilityM: Number(h.visibility?.[bestIdx] ?? WEATHER_DEFAULTS.visibilityM),
       sourceGranularity: 'Uurdata',
       matchedTime: times[bestIdx],
     };
   }
 
   return {
-    temp: 11,
-    apparentTemp: 9,
-    rainMm: 0,
-    rainProb: 10,
-    wmoCode: 2,
-    windSpeedKmh: 15,
-    gustsKmh: 26,
-    windDirDeg: 230,
-    visibilityM: 10000,
+    ...WEATHER_DEFAULTS,
     sourceGranularity: 'Standaard',
     matchedTime: targetDate.toISOString(),
   };
@@ -278,14 +270,14 @@ function writeL2Cache(key, data) {
 
   const localMatches = NL_CITIES.filter(
     (c) => !qLower || c.name.toLowerCase().includes(qLower) || c.province.toLowerCase().includes(qLower)
-  ).slice(0, 8);
+  ).slice(0, API_CONFIG.citySuggestionLimit);
 
   if (clean.length < 2) {
     return localMatches;
   }
 
   try {
-    const url = `${API_CONFIG.geocodingBaseUrl}?name=${encodeURIComponent(clean)}&count=6&language=nl&format=json&countryCode=NL`;
+    const url = `${API_CONFIG.geocodingBaseUrl}?name=${encodeURIComponent(clean)}&count=${API_CONFIG.geocodeCount}&language=nl&format=json&countryCode=NL`;
     const res = await fetch(url, { signal: AbortSignal.timeout(API_CONFIG.timeouts.geocode) });
     if (!res.ok) return localMatches;
     const data = await res.json();
@@ -302,7 +294,7 @@ function writeL2Cache(key, data) {
         merged.push(item);
       }
     }
-    return merged.slice(0, 8);
+    return merged.slice(0, API_CONFIG.citySuggestionLimit);
   } catch {
     return localMatches;
   }
