@@ -364,6 +364,8 @@ button, input, select {
   color: var(--md-sys-color-on-surface);
   font-size: 0.82rem;
   font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
   transition: all var(--md-sys-motion-duration-short);
 }
@@ -460,8 +462,9 @@ button, input, select {
 .hero-verdict-card {
   border-radius: var(--md-sys-shape-corner-extra-large);
   padding: var(--md-space-6);
-  background: var(--md-sys-color-primary-container);
-  color: var(--md-sys-color-on-primary-container);
+  background: var(--verdict-bg);
+  color: var(--verdict-fg);
+  border: 1px solid var(--verdict-border);
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: var(--md-space-6);
@@ -502,7 +505,7 @@ button, input, select {
 
 .score-ring-fg {
   fill: none;
-  stroke: var(--md-sys-color-primary);
+  stroke: var(--verdict-accent);
   stroke-width: 7;
   stroke-linecap: round;
   transition: stroke-dashoffset 450ms var(--md-sys-motion-easing-emphasized);
@@ -567,10 +570,11 @@ button, input, select {
   gap: 8px;
   padding: 6px 12px;
   border-radius: var(--md-sys-shape-corner-full);
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 78%, transparent);
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 82%, transparent);
   color: var(--md-sys-color-on-surface);
   font-size: 0.82rem;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .hero-actions {
@@ -609,6 +613,7 @@ button, input, select {
   padding: var(--md-space-4);
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   gap: var(--md-space-2);
 }
 
@@ -620,17 +625,25 @@ button, input, select {
   font-size: 0.82rem;
   font-weight: 600;
   color: var(--md-sys-color-on-surface-variant);
+  min-height: 26px;
+}
+
+.metric-tile-top > span:first-child {
+  min-width: 0;
+  line-height: 1.25;
 }
 
 .metric-value {
   font-size: 1.45rem;
   font-weight: 800;
   letter-spacing: -0.02em;
+  line-height: 1.2;
 }
 
 .metric-detail {
   font-size: 0.8rem;
   color: var(--md-sys-color-on-surface-variant);
+  line-height: 1.35;
 }
 
 .progress-track {
@@ -639,6 +652,10 @@ button, input, select {
   border-radius: var(--md-sys-shape-corner-full);
   background: var(--md-sys-color-surface-container-highest);
   overflow: hidden;
+}
+
+.progress-track.slim {
+  height: 6px;
 }
 
 .progress-fill {
@@ -654,9 +671,17 @@ button, input, select {
   gap: 5px;
   padding: 3px 10px;
   border-radius: var(--md-sys-shape-corner-full);
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   font-weight: 700;
   letter-spacing: 0.02em;
+  white-space: nowrap;
+  flex-shrink: 0;
+  line-height: 1.3;
+}
+
+.status-blue {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
 }
 
 .status-green {
@@ -725,14 +750,20 @@ button, input, select {
 .m3-field {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  justify-content: flex-end;
+  gap: 6px;
   position: relative;
+  min-width: 0;
 }
 
 .m3-field label {
   font-size: 0.78rem;
   font-weight: 600;
+  line-height: 1.25;
   color: var(--md-sys-color-on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .m3-input, .m3-select {
@@ -740,11 +771,32 @@ button, input, select {
   padding: 0 14px;
   border-radius: var(--md-sys-shape-corner-medium);
   border: 1px solid var(--md-sys-color-outline);
-  background: var(--md-sys-color-surface-container-lowest);
+  background-color: var(--md-sys-color-surface-container-lowest);
   color: var(--md-sys-color-on-surface);
   font-size: 0.92rem;
+  line-height: 42px;
   width: 100%;
+  min-width: 0;
+  display: block;
   transition: border-color var(--md-sys-motion-duration-short), box-shadow var(--md-sys-motion-duration-short);
+}
+
+.m3-select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 0 38px 0 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px 16px;
+}
+
+[data-theme="dark"] .m3-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
 }
 
 .m3-input:focus, .m3-select:focus {
@@ -945,13 +997,41 @@ button, input, select {
 
 .daily-row {
   display: grid;
-  grid-template-columns: 120px 44px 1fr auto auto;
+  grid-template-columns: 112px 38px minmax(0, 1fr) auto auto;
   gap: var(--md-space-3);
   align-items: center;
-  padding: 10px 12px;
+  padding: 10px 14px;
   border-radius: var(--md-sys-shape-corner-medium);
   background: var(--md-sys-color-surface-container-lowest);
-  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent);
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 70%, transparent);
+}
+
+.daily-row.today {
+  background: color-mix(in srgb, var(--md-sys-color-primary-container) 52%, var(--md-sys-color-surface-container-lowest));
+  border-color: color-mix(in srgb, var(--md-sys-color-primary) 42%, transparent);
+}
+
+.temp-range-cell {
+  display: grid;
+  grid-template-columns: 34px minmax(60px, 1fr) 34px;
+  align-items: center;
+  gap: 8px;
+}
+
+.temp-range-track {
+  position: relative;
+  height: 6px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-highest);
+  overflow: hidden;
+}
+
+.temp-range-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: linear-gradient(90deg, #3b82f6, #06b6d4);
 }
 
 /* ==========================================================================
@@ -1159,8 +1239,9 @@ body.mode-simple .app-shell {
 .simple-hero {
   flex: 1;
   border-radius: var(--md-sys-shape-corner-extra-large);
-  background: var(--md-sys-color-primary-container);
-  color: var(--md-sys-color-on-primary-container);
+  background: var(--verdict-bg);
+  color: var(--verdict-fg);
+  border: 1px solid var(--verdict-border);
   padding: clamp(24px, 4vw, 48px);
   display: flex;
   flex-direction: column;
@@ -1261,7 +1342,13 @@ body.mode-simple .app-shell {
     justify-content: space-between;
   }
   .daily-row {
-    grid-template-columns: 95px 36px 1fr auto;
+    grid-template-columns: 86px 32px minmax(0, 1fr) auto;
+    gap: var(--md-space-2);
+  }
+  .temp-range-cell {
+    grid-template-columns: 28px minmax(40px, 1fr) 28px;
+    gap: 4px;
+    font-size: 0.8rem;
   }
   .daily-row .daily-rain {
     display: none;

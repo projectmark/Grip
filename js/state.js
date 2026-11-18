@@ -11,7 +11,7 @@ function createInitialState() {
     activeProfileId: defaultProfile.id,
     profiles: [defaultProfile],
     settings: {
-      theme: 'auto', // 'auto' | 'light' | 'dark'
+      theme: 'light', // 'light' | 'auto' | 'dark'
       activeView: 'cockpit', // 'cockpit' | 'route' | 'garage' | 'profiles'
       dayMode: 'today', // 'today' | 'next_workday'
       simpleMode: false,

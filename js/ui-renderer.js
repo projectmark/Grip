@@ -151,6 +151,16 @@ export function renderCockpit(ctx) {
   document.getElementById('val-wind').textContent = `${Math.round(maxGusts)} km/u`;
   document.getElementById('badge-wind').className = `status-badge ${badgeClass(windLevel)}`;
   document.getElementById('badge-wind').textContent = `Bft ${bft}`;
+  const barWind = document.getElementById('bar-wind');
+  if (barWind) {
+    barWind.style.width = `${Math.min(100, Math.max(8, Math.round((maxGusts / 80) * 100)))}%`;
+    barWind.style.background =
+      windLevel === 'red'
+        ? 'linear-gradient(90deg, #ef4444, #dc2626)'
+        : windLevel === 'yellow'
+          ? 'linear-gradient(90deg, #f59e0b, #d97706)'
+          : 'linear-gradient(90deg, #10b981, #06b6d4)';
+  }
   document.getElementById('detail-wind').textContent = `Max. zijwind ~${Math.round(maxCross)} km/u`;
 
   const minGrip = Math.min(morningTrip.summary.minGripPercent, eveningTrip.summary.minGripPercent);
@@ -165,18 +175,26 @@ export function renderCockpit(ctx) {
   barGrip.style.width = `${minGrip}%`;
   barGrip.style.background =
     gripLevel === 'red'
-      ? 'var(--m3-status-red-main)'
+      ? 'linear-gradient(90deg, #ef4444, #dc2626)'
       : gripLevel === 'yellow'
-        ? 'var(--m3-status-yellow-main)'
-        : 'var(--m3-status-green-main)';
+        ? 'linear-gradient(90deg, #f59e0b, #ef4444)'
+        : 'linear-gradient(90deg, #059669, #10b981)';
   document.getElementById('detail-grip').textContent = gripLabel;
 
   const maxRain = Math.max(morningTrip.summary.maxRainMm, eveningTrip.summary.maxRainMm);
   const maxRainProb = Math.max(morningTrip.summary.maxRainProb, eveningTrip.summary.maxRainProb);
   const rainLevel = maxRain > 3.5 ? 'red' : maxRain >= 0.15 ? 'yellow' : 'green';
   document.getElementById('val-rain').textContent = `${fmtNum(maxRain, 1)} mm`;
-  document.getElementById('badge-rain').className = `status-badge ${badgeClass(rainLevel)}`;
+  document.getElementById('badge-rain').className = `status-badge ${rainLevel === 'green' ? 'status-blue' : badgeClass(rainLevel)}`;
   document.getElementById('badge-rain').textContent = `${Math.round(maxRainProb)}% kans`;
+  const barRain = document.getElementById('bar-rain');
+  if (barRain) {
+    barRain.style.width = `${Math.min(100, Math.max(8, Math.round(maxRainProb)))}%`;
+    barRain.style.background =
+      rainLevel === 'red'
+        ? 'linear-gradient(90deg, #f59e0b, #dc2626)'
+        : 'linear-gradient(90deg, #3b82f6, #06b6d4)';
+  }
   const scenInfo = CORRIDOR_SCENARIO_LABELS[weakestTrip.corridorScenario] || CORRIDOR_SCENARIO_LABELS.FULLY_DRY;
   document.getElementById('detail-rain').textContent = scenInfo.label;
 
@@ -188,6 +206,16 @@ export function renderCockpit(ctx) {
   document.getElementById('val-temp').textContent = `${fmtNum(minT, 1)} – ${fmtNum(maxT, 1)} °C`;
   document.getElementById('badge-temp').className = `status-badge ${badgeClass(tempLevel)}`;
   document.getElementById('badge-temp').textContent = hasGlare ? '☀️ Laagstaande zon' : `Gevoel ${fmtNum(minApp, 0)}°`;
+  const barTemp = document.getElementById('bar-temp');
+  if (barTemp) {
+    barTemp.style.width = `${Math.min(100, Math.max(12, Math.round(((minT + 5) / 35) * 100)))}%`;
+    barTemp.style.background =
+      tempLevel === 'red'
+        ? 'linear-gradient(90deg, #ef4444, #dc2626)'
+        : tempLevel === 'yellow'
+          ? 'linear-gradient(90deg, #06b6d4, #f59e0b)'
+          : 'linear-gradient(90deg, #06b6d4, #10b981)';
+  }
   document.getElementById('detail-temp').textContent = hasGlare
     ? '☀️ Laagstaande zon op route'
     : `Gevoelstemp tot ${fmtNum(minApp, 1)} °C`;
@@ -304,15 +332,24 @@ function renderDailyForecast(forecast, profile) {
     return;
   }
 
+  const mins = d.temperature_2m_min.map((v) => Number(v ?? 4));
+  const maxs = d.temperature_2m_max.map((v) => Number(v ?? 12));
+  const weekMin = Math.min(...mins);
+  const weekMax = Math.max(...maxs);
+  const weekSpan = Math.max(4, weekMax - weekMin);
+
   container.innerHTML = d.time
     .map((dateStr, i) => {
       const dt = new Date(dateStr + 'T12:00:00');
-      const dayName = i === 0 ? 'Vandaag' : new Intl.DateTimeFormat('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' }).format(dt);
+      const dayName = i === 0 ? 'Vandaag' : i === 1 ? 'Morgen' : new Intl.DateTimeFormat('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' }).format(dt);
       const wmo = getWmoInfo(d.weather_code?.[i] ?? 1);
-      const tMin = Number(d.temperature_2m_min?.[i] ?? 5);
-      const tMax = Number(d.temperature_2m_max?.[i] ?? 12);
+      const tMin = mins[i];
+      const tMax = maxs[i];
       const rain = Number(d.precipitation_sum?.[i] ?? 0);
       const gusts = Number(d.wind_gusts_10m_max?.[i] ?? 25);
+
+      const leftPct = ((tMin - weekMin) / weekSpan) * 100;
+      const widthPct = Math.max(12, ((tMax - tMin) / weekSpan) * 100);
 
       const estEval = scoreSlot(
         {
@@ -329,15 +366,20 @@ function renderDailyForecast(forecast, profile) {
       );
 
       return `
-        <div class="daily-row">
+        <div class="daily-row ${i === 0 ? 'today' : ''}">
           <strong>${escapeHtml(dayName)}</strong>
-          <span style="font-size:1.3rem; text-align:center;" title="${escapeHtml(wmo.label)}">${wmo.emoji}</span>
-          <span style="font-size:0.84rem; color:var(--md-sys-color-on-surface-variant);">${escapeHtml(wmo.label)} · ${Math.round(gusts)} km/u stoot</span>
-          <span class="daily-rain mono" style="font-size:0.82rem;">🌧 ${fmtNum(rain, 1)} mm</span>
-          <div style="display:flex; align-items:center; gap:10px;">
-            <span class="mono" style="font-weight:700;">${Math.round(tMin)}° / ${Math.round(tMax)}°</span>
-            <span class="status-badge ${badgeClass(estEval.verdict)} mono">${estEval.score}</span>
+          <span style="font-size:1.25rem; text-align:center;" title="${escapeHtml(wmo.label)}">${wmo.emoji}</span>
+          <div class="temp-range-cell">
+            <span class="mono" style="text-align:right; color:var(--md-sys-color-on-surface-variant);">${Math.round(tMin)}°</span>
+            <div class="temp-range-track">
+              <div class="temp-range-fill" style="left:${leftPct.toFixed(1)}%; width:${Math.min(100 - leftPct, widthPct).toFixed(1)}%;"></div>
+            </div>
+            <span class="mono" style="font-weight:700;">${Math.round(tMax)}°</span>
           </div>
+          <span class="daily-rain status-badge ${rain >= 0.1 ? 'status-blue' : 'status-neutral'} mono">
+            ${rain >= 0.1 ? `💧 ${fmtNum(rain, 1)} mm` : '☀️ 0%'}
+          </span>
+          <span class="status-badge ${badgeClass(estEval.verdict)} mono">${estEval.score} pt</span>
         </div>
       `;
     })
@@ -666,16 +708,16 @@ function renderFuelSvgChart(series, daysCount) {
   wrap.innerHTML = `
     <svg class="fuel-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Brandstofprijstrend">
       ${gridLines.join('')}
-      <path d="${buildPath('super98')}" fill="none" stroke="#8a5300" stroke-width="2.2" />
-      <path d="${buildPath('euro95')}" fill="none" stroke="var(--m3-status-green-main)" stroke-width="2.8" />
-      <path d="${buildPath('diesel')}" fill="none" stroke="#3b6471" stroke-width="2.2" />
+      <path d="${buildPath('super98')}" fill="none" stroke="#0891b2" stroke-width="2.2" />
+      <path d="${buildPath('euro95')}" fill="none" stroke="var(--md-sys-color-primary)" stroke-width="2.8" />
+      <path d="${buildPath('diesel')}" fill="none" stroke="#64748b" stroke-width="2.2" />
       <text x="${padL}" y="${H - 6}" font-size="11" fill="var(--md-sys-color-on-surface-variant)">${escapeHtml(slice[0].date)}</text>
       <text x="${W - padR}" y="${H - 6}" text-anchor="end" font-size="11" fill="var(--md-sys-color-on-surface-variant)">${escapeHtml(slice[slice.length - 1].date)}</text>
     </svg>
     <div style="display:flex; gap:16px; flex-wrap:wrap; font-size:0.8rem; margin-top:6px;">
-      <span><strong style="color:var(--m3-status-green-main);">●</strong> Euro 95 (E10)</span>
-      <span><strong style="color:#8a5300;">●</strong> Super Plus 98 (E5)</span>
-      <span><strong style="color:#3b6471;">●</strong> Diesel</span>
+      <span><strong style="color:var(--md-sys-color-primary);">●</strong> Euro 95 (E10)</span>
+      <span><strong style="color:#0891b2;">●</strong> Super Plus 98 (E5)</span>
+      <span><strong style="color:#64748b;">●</strong> Diesel</span>
     </div>
   `;
 }
