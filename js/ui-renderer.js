@@ -306,18 +306,35 @@ function renderHourlyStrip(forecast, profile) {
     const isNow = Math.abs(dt.getTime() - nowHourMs) < 30 * 60 * 1000;
     const hr = dt.getHours();
     const isCommute = hr === morningH || hr === eveningH;
-    const wmo = getWmoInfo(h.weather_code?.[i] ?? 1);
+    const wmoCode = Number(h.weather_code?.[i] ?? 1);
+    const wmo = getWmoInfo(wmoCode);
     const rain = Number(h.precipitation?.[i] ?? 0);
-    const gusts = Number(h.wind_gusts_10m?.[i] ?? 0);
+    const rainProb = Number(h.precipitation_probability?.[i] ?? 0);
+    const timeStr = `${String(hr).padStart(2, '0')}.00`;
+
+    let topBadge = '';
+    if (isNow) {
+      topBadge = '<span class="hour-badge-top nu">NU</span>';
+    } else if (isCommute) {
+      topBadge = `<span class="hour-badge-top commute">${hr === morningH ? 'HEEN' : 'TERUG'}</span>`;
+    }
+
+    let precipHtml = '';
+    if (rain >= 0.05) {
+      precipHtml = `<span class="hour-precip mono">💧 ${fmtNum(rain, 1)}m</span>`;
+    } else if (rainProb > 0 || wmoCode >= 2) {
+      precipHtml = '<span class="hour-precip muted mono">⛅ 0m</span>';
+    } else {
+      precipHtml = '<span class="hour-precip muted mono">☀️ 0%</span>';
+    }
 
     slice.push(`
       <div class="hour-pill ${isNow ? 'now' : ''} ${isCommute ? 'commute-mark' : ''}">
-        <span class="mono" style="font-weight:700;">${isNow ? 'Nu' : dt.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}</span>
-        <span style="font-size:1.25rem;">${wmo.emoji}</span>
-        <strong class="mono">${Math.round(h.temperature_2m?.[i] ?? 0)}°</strong>
-        <span style="font-size:0.72rem; color:var(--md-sys-color-on-surface-variant);">${rain >= 0.05 ? `${fmtNum(rain, 1)} mm` : '—'}</span>
-        <span style="font-size:0.72rem;">💨 ${Math.round(gusts)}</span>
-        ${isCommute ? `<span style="font-size:0.66rem; font-weight:700;">${hr === morningH ? 'HEEN' : 'TERUG'}</span>` : ''}
+        ${topBadge}
+        <span class="hour-time mono">${timeStr}</span>
+        <span class="hour-icon" title="${escapeHtml(wmo.label)}">${wmo.emoji}</span>
+        <strong class="hour-temp mono">${Math.round(h.temperature_2m?.[i] ?? 0)}°</strong>
+        ${precipHtml}
       </div>
     `);
   }

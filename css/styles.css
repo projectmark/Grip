@@ -965,34 +965,98 @@ button, input, select {
    ========================================================================== */
 .hourly-scroll {
   display: flex;
-  gap: var(--md-space-2);
+  gap: 10px;
   overflow-x: auto;
-  padding-bottom: var(--md-space-2);
-  scrollbar-color: var(--md-sys-color-outline-variant) transparent;
+  padding: 4px 2px 12px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--md-sys-color-outline) transparent;
 }
 
 .hour-pill {
-  min-width: 78px;
-  padding: var(--md-space-3) var(--md-space-2);
-  border-radius: var(--md-sys-shape-corner-medium);
-  background: var(--md-sys-color-surface-container-lowest);
+  min-width: 86px;
+  padding: 26px 10px 14px;
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-low);
   border: 1px solid var(--md-sys-color-outline-variant);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
-  font-size: 0.8rem;
+  justify-content: center;
+  gap: 8px;
+  font-size: 0.84rem;
   flex-shrink: 0;
+  position: relative;
 }
 
 .hour-pill.now {
-  border: 2px solid var(--md-sys-color-primary);
+  min-width: 92px;
+  background: var(--md-sys-color-surface-container-lowest);
+  border: 1.5px solid #5b6b7c;
+  box-shadow: var(--md-sys-elevation-1);
 }
 
-.hour-pill.commute-mark {
-  background: var(--md-sys-color-secondary-container);
-  color: var(--md-sys-color-on-secondary-container);
-  border-color: transparent;
+[data-theme="dark"] .hour-pill.now {
+  border-color: var(--md-sys-color-primary);
+}
+
+.hour-pill.commute-mark:not(.now) {
+  background: color-mix(in srgb, var(--md-sys-color-primary-container) 48%, var(--md-sys-color-surface-container-low));
+  border-color: color-mix(in srgb, var(--md-sys-color-primary) 42%, transparent);
+}
+
+.hour-badge-top {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  padding: 2px 9px;
+  border-radius: var(--md-sys-shape-corner-full);
+  white-space: nowrap;
+  line-height: 1.25;
+}
+
+.hour-badge-top.nu {
+  background: #5b6b7c;
+  color: #ffffff;
+}
+
+.hour-badge-top.commute {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+.hour-time {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.hour-icon {
+  font-size: 1.45rem;
+  line-height: 1;
+}
+
+.hour-temp {
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: var(--md-sys-color-on-surface);
+}
+
+.hour-precip {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--md-sys-color-primary);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+.hour-precip.muted {
+  color: var(--md-sys-color-secondary);
 }
 
 .daily-row {
