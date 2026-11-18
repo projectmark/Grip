@@ -2,7 +2,10 @@
    GRIP (Ride Or Die 2.0) — CBS StatLine 80416NED & Brandstofcalculator
    ========================================================================== */
 
-import { API_CONFIG, APP_META, FUEL_CONFIG } from './config.js';
+(function (global) {
+  'use strict';
+
+  const { API_CONFIG, APP_META, FUEL_CONFIG } = global.GRIP.Config;
 
 const FUEL_CACHE_TTL_MS = API_CONFIG.cache.fuelTtlMs;
 
@@ -38,7 +41,7 @@ function parseCbsPeriod(periodStr) {
   return clean;
 }
 
-export async function fetchFuelPrices(forceRefresh = false) {
+  async function fetchFuelPrices(forceRefresh = false) {
   if (!forceRefresh) {
     try {
       const raw = localStorage.getItem(APP_META.fuelCacheKey);
@@ -113,7 +116,7 @@ export async function fetchFuelPrices(forceRefresh = false) {
   }
 }
 
-export function getEffectiveLiterPrices(fuelData, fuelSettings) {
+  function getEffectiveLiterPrices(fuelData, fuelSettings) {
   const latest = fuelData?.latest || FUEL_CONFIG.fallbackBasePrices;
   const mode = fuelSettings?.pumpMode || 'unmanned';
 
@@ -146,7 +149,7 @@ export function getEffectiveLiterPrices(fuelData, fuelSettings) {
   };
 }
 
-export function computeVehicleFuelComparison(profile, effectivePrices, oneWayKm, fuelSettings) {
+  function computeVehicleFuelComparison(profile, effectivePrices, oneWayKm, fuelSettings) {
   const moto = profile.garage.motorcycle;
   const car = profile.garage.car;
   const distOneWay = Math.max(1, Number(oneWayKm || FUEL_CONFIG.defaultOneWayKm));
@@ -205,3 +208,11 @@ export function computeVehicleFuelComparison(profile, effectivePrices, oneWayKm,
     annualMotoDays: Math.round(annualMotoDays),
   };
 }
+
+  global.GRIP = global.GRIP || {};
+  global.GRIP.FuelService = {
+    fetchFuelPrices,
+    getEffectiveLiterPrices,
+    computeVehicleFuelComparison,
+  };
+})(window);

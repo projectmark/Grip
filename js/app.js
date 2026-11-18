@@ -2,23 +2,26 @@
    GRIP (Ride Or Die 2.0) — Main Application Controller
    ========================================================================== */
 
-import { COMMUTE_PRESETS, FUEL_CONFIG, VEHICLE_PRESETS } from './config.js';
-import { computeVehicleFuelComparison, fetchFuelPrices, getEffectiveLiterPrices } from './fuel-service.js';
-import { combineDateAndTime, evaluateCommuteTrip, getTargetCommuteDate } from './route-engine.js';
-import { scoreDay } from './score-engine.js';
-import { store } from './state.js';
-import {
-  applyTheme,
-  escapeHtml,
-  injectStaticIcons,
-  renderCockpit,
-  renderGarageView,
-  renderProfilesView,
-  renderRouteView,
-  renderScoreBreakdownDialog,
-  renderSimpleMode,
-} from './ui-renderer.js';
-import { detectCurrentCity, fetchPointForecast, pruneStaleWeatherCache, searchDutchCities } from './weather-service.js';
+(function (global) {
+  'use strict';
+
+  const { COMMUTE_PRESETS, FUEL_CONFIG, VEHICLE_PRESETS } = global.GRIP.Config;
+  const { computeVehicleFuelComparison, fetchFuelPrices, getEffectiveLiterPrices } = global.GRIP.FuelService;
+  const { combineDateAndTime, evaluateCommuteTrip, getTargetCommuteDate } = global.GRIP.RouteEngine;
+  const { scoreDay } = global.GRIP.ScoreEngine;
+  const { store } = global.GRIP.State;
+  const {
+    applyTheme,
+    escapeHtml,
+    injectStaticIcons,
+    renderCockpit,
+    renderGarageView,
+    renderProfilesView,
+    renderRouteView,
+    renderScoreBreakdownDialog,
+    renderSimpleMode,
+  } = global.GRIP.UIRenderer;
+  const { detectCurrentCity, fetchPointForecast, pruneStaleWeatherCache, searchDutchCities } = global.GRIP.WeatherService;
 
 let activeTripTab = 'morning';
 let latestContext = null;
@@ -612,6 +615,12 @@ function recalculateScoresWithoutRefetch(animate = true) {
 }
 
 function init() {
+  if (window.location.protocol.startsWith('http')) {
+    const manifestLink = document.createElement('link');
+    manifestLink.rel = 'manifest';
+    manifestLink.href = './manifest.json';
+    document.head.appendChild(manifestLink);
+  }
   pruneStaleWeatherCache();
   injectStaticIcons();
   applyTheme(store.state.settings.theme, true);
@@ -622,3 +631,4 @@ function init() {
 }
 
 init();
+})(window);

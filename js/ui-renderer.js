@@ -2,16 +2,19 @@
    GRIP (Ride Or Die 2.0) — Material Design 3 UI Renderer
    ========================================================================== */
 
-import {
-  COMMUTE_PRESETS,
-  GEAR_EXTRAS_CATALOG,
-  GEAR_ZONES_CONFIG,
-  THRESHOLDS,
-  TRIP_RAIN_TOLERANCES,
-  VEHICLE_PRESETS,
-  WATERPROOF_LEVELS,
-} from './config.js';
-import { CORRIDOR_SCENARIO_LABELS, getWmoInfo, kmhToBeaufort, scoreSlot } from './score-engine.js';
+(function (global) {
+  'use strict';
+
+  const {
+    COMMUTE_PRESETS,
+    GEAR_EXTRAS_CATALOG,
+    GEAR_ZONES_CONFIG,
+    THRESHOLDS,
+    TRIP_RAIN_TOLERANCES,
+    VEHICLE_PRESETS,
+    WATERPROOF_LEVELS,
+  } = global.GRIP.Config;
+  const { CORRIDOR_SCENARIO_LABELS, getWmoInfo, kmhToBeaufort, scoreSlot } = global.GRIP.ScoreEngine;
 
 const ICONS = {
   dashboard:
@@ -44,7 +47,7 @@ const DAY_LONG_FMT = new Intl.DateTimeFormat('nl-NL', { weekday: 'long', day: 'n
 const DAY_SHORT_FMT = new Intl.DateTimeFormat('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' });
 let heroScoreRaf = null;
 
-export function escapeHtml(str) {
+  function escapeHtml(str) {
   return String(str ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -53,7 +56,7 @@ export function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
-export function fmtNum(num, decimals = 1) {
+  function fmtNum(num, decimals = 1) {
   let fmt = NUM_FORMATTERS.get(decimals);
   if (!fmt) {
     fmt = new Intl.NumberFormat('nl-NL', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
@@ -62,7 +65,7 @@ export function fmtNum(num, decimals = 1) {
   return fmt.format(Number(num || 0));
 }
 
-export function fmtEur(num, decimals = 2) {
+  function fmtEur(num, decimals = 2) {
   let fmt = EUR_FORMATTERS.get(decimals);
   if (!fmt) {
     fmt = new Intl.NumberFormat('nl-NL', {
@@ -130,7 +133,7 @@ function animateHeroScore(targetScore, animate = true) {
   heroScoreRaf = requestAnimationFrame(step);
 }
 
-export function injectStaticIcons() {
+  function injectStaticIcons() {
   document.querySelectorAll('[data-icon]').forEach((el) => {
     const key = el.getAttribute('data-icon');
     if (ICONS[key]) el.innerHTML = ICONS[key];
@@ -141,7 +144,7 @@ export function injectStaticIcons() {
   });
 }
 
-export function applyTheme(themeSetting, isDayFromWeather = true) {
+  function applyTheme(themeSetting, isDayFromWeather = true) {
   let effective = themeSetting;
   if (effective === 'auto') {
     effective = isDayFromWeather ? 'light' : 'dark';
@@ -163,7 +166,7 @@ function verdictLabel(verdict) {
   return '--';
 }
 
-export function renderCockpit(ctx) {
+  function renderCockpit(ctx) {
   const { dayScore, originForecast, fuelComparison, effectivePrices, profile, targetDate, dayMode, animate = true } = ctx;
   const { score, verdict, verdictMeta, morningTrip, eveningTrip, weakestTrip, gearAdvice } = dayScore;
 
@@ -469,7 +472,7 @@ function renderDailyForecast(forecast, profile, animate = true) {
     .join('');
 }
 
-export function renderRouteView(ctx) {
+  function renderRouteView(ctx) {
   const { profile, dayScore, activeTripTab } = ctx;
   const route = profile.route;
 
@@ -595,7 +598,7 @@ export function renderRouteView(ctx) {
     .join('');
 }
 
-export function renderGarageView(ctx) {
+  function renderGarageView(ctx) {
   const { profile, fuelData, effectivePrices, fuelComparison, fuelSettings, animate = true } = ctx;
 
   document.getElementById('fuel-source-subtitle').textContent =
@@ -807,7 +810,7 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
   `;
 }
 
-export function renderProfilesView(ctx) {
+  function renderProfilesView(ctx) {
   const { state, profile } = ctx;
 
   // Profile cards
@@ -920,7 +923,7 @@ export function renderProfilesView(ctx) {
   document.getElementById('label-max-gusts').textContent = `${profile.preferences.maxGusts} km/u`;
 }
 
-export function renderSimpleMode(ctx) {
+  function renderSimpleMode(ctx) {
   const { dayScore, profile, fuelComparison, dayMode } = ctx;
   document.getElementById('simple-route-label').textContent =
     `${profile.route.origin.name} → ${profile.route.destination.name} · ${dayMode === 'next_workday' ? 'Volgende werkdag' : 'Vandaag'}`;
@@ -964,7 +967,7 @@ export function renderSimpleMode(ctx) {
   `;
 }
 
-export function renderScoreBreakdownDialog(ctx) {
+  function renderScoreBreakdownDialog(ctx) {
   const { dayScore, profile, originForecast, fuelData } = ctx;
   const { morningTrip, eveningTrip } = dayScore;
 
@@ -1044,3 +1047,19 @@ export function renderScoreBreakdownDialog(ctx) {
     </div>
   `;
 }
+
+  global.GRIP = global.GRIP || {};
+  global.GRIP.UIRenderer = {
+    escapeHtml,
+    fmtNum,
+    fmtEur,
+    injectStaticIcons,
+    applyTheme,
+    renderCockpit,
+    renderRouteView,
+    renderGarageView,
+    renderProfilesView,
+    renderSimpleMode,
+    renderScoreBreakdownDialog,
+  };
+})(window);

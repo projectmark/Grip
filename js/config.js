@@ -2,7 +2,10 @@
    GRIP (Ride Or Die 2.0) — Single Source of Truth Configuratie
    ========================================================================== */
 
-export const APP_META = {
+(function (global) {
+  'use strict';
+
+  const APP_META = {
   name: 'GRIP',
   subtitle: 'Ride Or Die 2.0',
   version: '2.0.0',
@@ -11,7 +14,7 @@ export const APP_META = {
   fuelCacheKey: 'grip_cbs_fuel_v2',
 };
 
-export const API_CONFIG = {
+  const API_CONFIG = {
   timezone: 'Europe/Amsterdam',
   weatherBaseUrl: 'https://api.open-meteo.com/v1/forecast',
   weatherModel: 'knmi_seamless',
@@ -33,7 +36,7 @@ export const API_CONFIG = {
   },
 };
 
-export const ROUTE_CONFIG = {
+  const ROUTE_CONFIG = {
   intervalMinutes: 15,
   minTailMinutes: 3,
   fallbackRoadFactor: 1.28,
@@ -47,7 +50,7 @@ export const ROUTE_CONFIG = {
   secondAltMinGain: 8,
 };
 
-export const FUEL_CONFIG = {
+  const FUEL_CONFIG = {
   cbsLookbackDays: 120,
   super98Spread: 0.195,
   reserveFillFraction: 0.8,
@@ -66,9 +69,9 @@ export const FUEL_CONFIG = {
   },
 };
 
-export const BEAUFORT_LIMITS = [1, 5, 11, 19, 28, 38, 49, 61, 74, 88, 102, 117];
+  const BEAUFORT_LIMITS = [1, 5, 11, 19, 28, 38, 49, 61, 74, 88, 102, 117];
 
-export const GRIP_LEVELS = {
+  const GRIP_LEVELS = {
   freezing: { percent: 25, label: 'Glad & vorstrisico', level: 'red' },
   coldWet: { percent: 50, label: 'Koud & spekglad (< 7 °C)', level: 'yellow' },
   heavyRain: { percent: 55, label: 'Glad & nat (zware regen)', level: 'yellow' },
@@ -78,7 +81,7 @@ export const GRIP_LEVELS = {
   dry: { percent: 100, label: 'Optimaal droog', level: 'green' },
 };
 
-export const THRESHOLDS = {
+  const THRESHOLDS = {
   RAIN: {
     TRACE_MM: 0.05,
     LIGHT_MM: 0.15,
@@ -113,10 +116,10 @@ export const THRESHOLDS = {
   },
 };
 
-export const WINTER_CODES = new Set([48, 56, 57, 66, 67, 71, 73, 75, 77, 85, 86]);
-export const THUNDER_CODES = new Set([95, 96, 97, 99]);
+  const WINTER_CODES = new Set([48, 56, 57, 66, 67, 71, 73, 75, 77, 85, 86]);
+  const THUNDER_CODES = new Set([95, 96, 97, 99]);
 
-export const WMO_CODES = {
+  const WMO_CODES = {
   0: { label: 'Onbewolkt', emoji: '☀️' },
   1: { label: 'Licht bewolkt', emoji: '🌤️' },
   2: { label: 'Half bewolkt', emoji: '⛅' },
@@ -148,7 +151,7 @@ export const WMO_CODES = {
   99: { label: 'Onweer met zware hagel', emoji: '⛈️🧊' },
 };
 
-export const DEDUCTION_RULES = {
+  const DEDUCTION_RULES = {
   INSTANT_NOGO: {
     freezing: -65,
     thunder: -60,
@@ -203,7 +206,7 @@ export const DEDUCTION_RULES = {
   },
 };
 
-export const WATERPROOF_LEVELS = {
+  const WATERPROOF_LEVELS = {
   none: {
     id: 'none',
     label: 'Niet waterdicht',
@@ -224,7 +227,7 @@ export const WATERPROOF_LEVELS = {
   },
 };
 
-export const TRIP_RAIN_TOLERANCES = {
+  const TRIP_RAIN_TOLERANCES = {
   strict_dry: {
     id: 'strict_dry',
     baseProfile: 'avoid',
@@ -251,7 +254,7 @@ export const TRIP_RAIN_TOLERANCES = {
   },
 };
 
-export const GEAR_ZONES_CONFIG = [
+  const GEAR_ZONES_CONFIG = [
   {
     id: 'jacket',
     emoji: '🧥',
@@ -291,7 +294,7 @@ export const GEAR_ZONES_CONFIG = [
   },
 ];
 
-export const GEAR_EXTRAS_CATALOG = [
+  const GEAR_EXTRAS_CATALOG = [
   { id: 'rain_jacket', label: 'Losse regenjas', emoji: '☔' },
   { id: 'rain_pants', label: 'Losse regenbroek', emoji: '🛡️' },
   { id: 'rain_overshoes', label: 'Regenoverschoenen (tegen natte sokken)', emoji: '🥾' },
@@ -300,7 +303,7 @@ export const GEAR_EXTRAS_CATALOG = [
   { id: 'extra_collar', label: 'Windkol / nekwarmer', emoji: '🧣' },
 ];
 
-export const NL_CITIES = [
+  const NL_CITIES = [
   { name: 'Amsterdam', province: 'Noord-Holland', lat: 52.3676, lon: 4.9041 },
   { name: 'Rotterdam', province: 'Zuid-Holland', lat: 51.9244, lon: 4.4777 },
   { name: 'Den Haag', province: 'Zuid-Holland', lat: 52.0705, lon: 4.3007 },
@@ -333,7 +336,7 @@ export const NL_CITIES = [
   { name: 'Hilversum', province: 'Noord-Holland', lat: 52.2292, lon: 5.1669 },
 ];
 
-export const COMMUTE_PRESETS = [
+  const COMMUTE_PRESETS = [
   { id: 'utr_ams', label: 'Utrecht ↔ Amsterdam (A2)', from: NL_CITIES[3], to: NL_CITIES[0] },
   { id: 'haa_ams', label: 'Haarlem ↔ Amsterdam (A9)', from: NL_CITIES[11], to: NL_CITIES[0] },
   { id: 'dhg_rtm', label: 'Den Haag ↔ Rotterdam (A13)', from: NL_CITIES[2], to: NL_CITIES[1] },
@@ -342,7 +345,7 @@ export const COMMUTE_PRESETS = [
   { id: 'amf_utr', label: 'Amersfoort ↔ Utrecht (A28)', from: NL_CITIES[14], to: NL_CITIES[3] },
 ];
 
-export const VEHICLE_PRESETS = {
+  const VEHICLE_PRESETS = {
   motorcycles: [
     {
       id: 'hornet_2002',
@@ -477,7 +480,7 @@ export const VEHICLE_PRESETS = {
   ],
 };
 
-export function createDefaultProfile(overrides = {}) {
+  function createDefaultProfile(overrides = {}) {
   const id = overrides.id || 'profile_default';
   return {
     id,
@@ -533,3 +536,27 @@ export function createDefaultProfile(overrides = {}) {
     },
   };
 }
+
+  global.GRIP = global.GRIP || {};
+  global.GRIP.Config = {
+    APP_META,
+    API_CONFIG,
+    ROUTE_CONFIG,
+    FUEL_CONFIG,
+    BEAUFORT_LIMITS,
+    GRIP_LEVELS,
+    THRESHOLDS,
+    WINTER_CODES,
+    THUNDER_CODES,
+    WMO_CODES,
+    DEDUCTION_RULES,
+    WATERPROOF_LEVELS,
+    TRIP_RAIN_TOLERANCES,
+    GEAR_ZONES_CONFIG,
+    GEAR_EXTRAS_CATALOG,
+    NL_CITIES,
+    COMMUTE_PRESETS,
+    VEHICLE_PRESETS,
+    createDefaultProfile,
+  };
+})(window);

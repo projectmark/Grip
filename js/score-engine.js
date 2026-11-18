@@ -3,30 +3,33 @@
    Conform reference_point_system.md incl. Section 6 + Kledingkast & Duur-analyse
    ========================================================================== */
 
-import {
-  BEAUFORT_LIMITS,
-  DEDUCTION_RULES,
-  GRIP_LEVELS,
-  THRESHOLDS,
-  THUNDER_CODES,
-  TRIP_RAIN_TOLERANCES,
-  WATERPROOF_LEVELS,
-  WINTER_CODES,
-  WMO_CODES,
-} from './config.js';
+(function (global) {
+  'use strict';
 
-export function getWmoInfo(code) {
+  const {
+    BEAUFORT_LIMITS,
+    DEDUCTION_RULES,
+    GRIP_LEVELS,
+    THRESHOLDS,
+    THUNDER_CODES,
+    TRIP_RAIN_TOLERANCES,
+    WATERPROOF_LEVELS,
+    WINTER_CODES,
+    WMO_CODES,
+  } = global.GRIP.Config;
+
+  function getWmoInfo(code) {
   return WMO_CODES[code] || { label: 'Wisselend weer', emoji: '🌤️' };
 }
 
-export function kmhToBeaufort(kmh) {
+  function kmhToBeaufort(kmh) {
   for (let b = 0; b < BEAUFORT_LIMITS.length; b++) {
     if (kmh <= BEAUFORT_LIMITS[b]) return b;
   }
   return 12;
 }
 
-export function getTripToleranceInfo(profile, direction = 'morning') {
+  function getTripToleranceInfo(profile, direction = 'morning') {
   const prefs = profile?.preferences || {};
   const tolId = direction === 'evening' ? prefs.eveningRainTolerance : prefs.morningRainTolerance;
   if (tolId && TRIP_RAIN_TOLERANCES[tolId]) {
@@ -35,7 +38,7 @@ export function getTripToleranceInfo(profile, direction = 'morning') {
   return direction === 'evening' ? TRIP_RAIN_TOLERANCES.moderate_rain : TRIP_RAIN_TOLERANCES.short_shower;
 }
 
-export function getEffectiveGear(profile) {
+  function getEffectiveGear(profile) {
   const zones = profile?.gearZones || {};
   const extras = profile?.gear || {};
 
@@ -61,7 +64,7 @@ export function getEffectiveGear(profile) {
   };
 }
 
-export function computeGrip(slot) {
+  function computeGrip(slot) {
   const temp = Number(slot.temp ?? 10);
   const rainMm = Math.max(0, Number(slot.rainMm ?? 0));
   const gusts = Number(slot.gustsKmh ?? 0);
@@ -90,7 +93,7 @@ export function computeGrip(slot) {
   return GRIP_LEVELS.dry;
 }
 
-export function scoreSlot(slot, profile, contextLabel = '', options = {}) {
+  function scoreSlot(slot, profile, contextLabel = '', options = {}) {
   const temp = Number(slot.temp ?? 12);
   const apparentTemp = Number(slot.apparentTemp ?? temp);
   const rainMm = Math.max(0, Number(slot.rainMm ?? 0));
@@ -363,7 +366,7 @@ export function scoreSlot(slot, profile, contextLabel = '', options = {}) {
   };
 }
 
-export function classifyRainExposure(checkpoints) {
+  function classifyRainExposure(checkpoints) {
   if (!checkpoints || checkpoints.length === 0) {
     return { key: 'DRY', label: 'Volledig droog', wetCount: 0, maxRainMm: 0, totalRainMm: 0, estMinutes: 0 };
   }
@@ -408,7 +411,7 @@ export function classifyRainExposure(checkpoints) {
   };
 }
 
-export function evaluateZoneWaterproofStatus(zoneId, effectiveWp, exposureKey) {
+  function evaluateZoneWaterproofStatus(zoneId, effectiveWp, exposureKey) {
   if (exposureKey === 'DRY') {
     return { zoneId, effectiveWp, status: 'dry', label: 'Blijft droog' };
   }
@@ -451,7 +454,7 @@ export function evaluateZoneWaterproofStatus(zoneId, effectiveWp, exposureKey) {
   };
 }
 
-export function evaluateAllZonesForExposure(profile, exposureKey) {
+  function evaluateAllZonesForExposure(profile, exposureKey) {
   const gear = getEffectiveGear(profile);
   const wp = gear.effectiveWaterproof;
   return {
@@ -462,7 +465,7 @@ export function evaluateAllZonesForExposure(profile, exposureKey) {
   };
 }
 
-export function classifyCorridorScenario(checkpoints) {
+  function classifyCorridorScenario(checkpoints) {
   if (!checkpoints || checkpoints.length === 0) return 'FULLY_DRY';
   const rainThreshold = THRESHOLDS.RAIN.LIGHT_MM;
   const startWet = checkpoints[0].weather.rainMm >= rainThreshold;
@@ -474,14 +477,14 @@ export function classifyCorridorScenario(checkpoints) {
   return 'RAIN_THROUGHOUT';
 }
 
-export const CORRIDOR_SCENARIO_LABELS = {
+  const CORRIDOR_SCENARIO_LABELS = {
   FULLY_DRY: { label: 'Volledig droog traject', badge: 'status-green' },
   RIDING_INTO_RAIN: { label: 'Je rijdt een bui in', badge: 'status-yellow' },
   CLEARING_UP: { label: 'Nat vertrek, klaart op', badge: 'status-yellow' },
   RAIN_THROUGHOUT: { label: 'Regen over het hele traject', badge: 'status-red' },
 };
 
-export function scoreCommuteTrip(tripData, profile) {
+  function scoreCommuteTrip(tripData, profile) {
   const { checkpoints = [] } = tripData;
   const direction = tripData.direction || 'morning';
   const tolInfo = getTripToleranceInfo(profile, direction);
@@ -676,7 +679,7 @@ export function scoreCommuteTrip(tripData, profile) {
   };
 }
 
-export function scoreDay(morningTrip, eveningTrip, profile) {
+  function scoreDay(morningTrip, eveningTrip, profile) {
   const minScore = Math.min(morningTrip.score, eveningTrip.score);
   const hasInstantNoGo = morningTrip.hasInstantNoGo || eveningTrip.hasInstantNoGo;
   const isColdWet = morningTrip.isColdWet || eveningTrip.isColdWet;
@@ -733,7 +736,7 @@ export function scoreDay(morningTrip, eveningTrip, profile) {
   };
 }
 
-export function computeGearAdvice(morningTrip, eveningTrip, profile) {
+  function computeGearAdvice(morningTrip, eveningTrip, profile) {
   const minTemp = Math.min(morningTrip.summary.minTemp, eveningTrip.summary.minTemp);
   const maxTemp = Math.max(morningTrip.summary.maxTemp, eveningTrip.summary.maxTemp);
   const maxRain = Math.max(morningTrip.summary.maxRainMm, eveningTrip.summary.maxRainMm);
@@ -844,3 +847,22 @@ export function computeGearAdvice(morningTrip, eveningTrip, profile) {
 
   return items;
 }
+
+  global.GRIP = global.GRIP || {};
+  global.GRIP.ScoreEngine = {
+    getWmoInfo,
+    kmhToBeaufort,
+    getTripToleranceInfo,
+    getEffectiveGear,
+    computeGrip,
+    scoreSlot,
+    classifyRainExposure,
+    evaluateZoneWaterproofStatus,
+    evaluateAllZonesForExposure,
+    classifyCorridorScenario,
+    CORRIDOR_SCENARIO_LABELS,
+    scoreCommuteTrip,
+    scoreDay,
+    computeGearAdvice,
+  };
+})(window);

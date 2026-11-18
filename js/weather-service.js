@@ -2,13 +2,16 @@
    GRIP (Ride Or Die 2.0) — KNMI Harmonie-AROME 2km Weerdienst (Open-Meteo)
    ========================================================================== */
 
-import { API_CONFIG, APP_META, NL_CITIES } from './config.js';
+(function (global) {
+  'use strict';
+
+  const { API_CONFIG, APP_META, NL_CITIES } = global.GRIP.Config;
 
 const L1_CACHE = new Map();
 const INFLIGHT = new Map();
 const CACHE_TTL_MS = API_CONFIG.cache.weatherTtlMs;
 
-export function pruneStaleWeatherCache() {
+  function pruneStaleWeatherCache() {
   const today = getTodayDateString();
   try {
     const keysToRemove = [];
@@ -74,7 +77,7 @@ function writeL2Cache(key, data) {
   }
 }
 
-export async function fetchPointForecast(lat, lon, options = {}) {
+  async function fetchPointForecast(lat, lon, options = {}) {
   const { slim = false, forceRefresh = false } = options;
   const key = `${coordKey(lat, lon, slim)}_${slim ? 'slim' : 'full'}`;
   const fullKey = `${coordKey(lat, lon, false)}_full`;
@@ -184,7 +187,7 @@ export async function fetchPointForecast(lat, lon, options = {}) {
   }
 }
 
-export function extractSlotFromForecast(forecast, targetDate) {
+  function extractSlotFromForecast(forecast, targetDate) {
   const targetMs = targetDate.getTime();
 
   // 1. Probeer eerst minutely_15 (kwartierdata)
@@ -269,7 +272,7 @@ export function extractSlotFromForecast(forecast, targetDate) {
   };
 }
 
-export async function searchDutchCities(query) {
+  async function searchDutchCities(query) {
   const clean = (query || '').trim();
   const qLower = clean.toLowerCase();
 
@@ -305,7 +308,7 @@ export async function searchDutchCities(query) {
   }
 }
 
-export async function detectCurrentCity() {
+  async function detectCurrentCity() {
   if (!navigator.geolocation) {
     throw new Error('Geolocatie wordt niet ondersteund door deze browser.');
   }
@@ -349,3 +352,13 @@ export async function detectCurrentCity() {
 
   return { name: cityName, lat, lon };
 }
+
+  global.GRIP = global.GRIP || {};
+  global.GRIP.WeatherService = {
+    pruneStaleWeatherCache,
+    fetchPointForecast,
+    extractSlotFromForecast,
+    searchDutchCities,
+    detectCurrentCity,
+  };
+})(window);

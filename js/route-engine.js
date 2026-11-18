@@ -2,16 +2,19 @@
    GRIP (Ride Or Die 2.0) — 15-Minuten Route Checkpoint & Woon-Werk Engine
    ========================================================================== */
 
-import { API_CONFIG, NL_CITIES, ROUTE_CONFIG, THRESHOLDS } from './config.js';
-import { scoreCommuteTrip } from './score-engine.js';
-import { extractSlotFromForecast, fetchPointForecast } from './weather-service.js';
+(function (global) {
+  'use strict';
+
+  const { API_CONFIG, NL_CITIES, ROUTE_CONFIG, THRESHOLDS } = global.GRIP.Config;
+  const { scoreCommuteTrip } = global.GRIP.ScoreEngine;
+  const { extractSlotFromForecast, fetchPointForecast } = global.GRIP.WeatherService;
 
 const ROUTE_CACHE = new Map();
 const DEG_TO_RAD = Math.PI / 180;
 const RAD_TO_DEG = 180 / Math.PI;
 const CLOCK_FMT = new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2-digit' });
 
-export function haversineKm(lat1, lon1, lat2, lon2) {
+  function haversineKm(lat1, lon1, lat2, lon2) {
   const R = 6371;
   const dLat = (lat2 - lat1) * DEG_TO_RAD;
   const dLon = (lon2 - lon1) * DEG_TO_RAD;
@@ -21,7 +24,7 @@ export function haversineKm(lat1, lon1, lat2, lon2) {
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-export function computeBearingDeg(lat1, lon1, lat2, lon2) {
+  function computeBearingDeg(lat1, lon1, lat2, lon2) {
   if (Math.abs(lat1 - lat2) < 1e-6 && Math.abs(lon1 - lon2) < 1e-6) return 0;
   const y = Math.sin((lon2 - lon1) * DEG_TO_RAD) * Math.cos(lat2 * DEG_TO_RAD);
   const x =
@@ -30,7 +33,7 @@ export function computeBearingDeg(lat1, lon1, lat2, lon2) {
   return (Math.atan2(y, x) * RAD_TO_DEG + 360) % 360;
 }
 
-export function getTargetCommuteDate(dayMode, workdays = [1, 2, 3, 4, 5]) {
+  function getTargetCommuteDate(dayMode, workdays = [1, 2, 3, 4, 5]) {
   const base = new Date();
   base.setHours(0, 0, 0, 0);
   if (dayMode !== 'next_workday') {
@@ -50,18 +53,18 @@ export function getTargetCommuteDate(dayMode, workdays = [1, 2, 3, 4, 5]) {
   return tomorrow;
 }
 
-export function combineDateAndTime(baseDate, timeStr) {
+  function combineDateAndTime(baseDate, timeStr) {
   const [hh, mm] = String(timeStr || '08:00').split(':').map(Number);
   const d = new Date(baseDate);
   d.setHours(Number.isFinite(hh) ? hh : 8, Number.isFinite(mm) ? mm : 0, 0, 0);
   return d;
 }
 
-export function formatClock(dateObj) {
+  function formatClock(dateObj) {
   return CLOCK_FMT.format(dateObj);
 }
 
-export async function fetchRouteGeometry(origin, destination) {
+  async function fetchRouteGeometry(origin, destination) {
   const cacheKey = `${origin.lat.toFixed(4)},${origin.lon.toFixed(4)}->${destination.lat.toFixed(4)},${destination.lon.toFixed(4)}`;
   if (ROUTE_CACHE.has(cacheKey)) {
     return ROUTE_CACHE.get(cacheKey);
@@ -190,7 +193,7 @@ function findNearestPlaceLabel(lat, lon, index, total, originName, destName) {
   return `Trajectpunt ${index}`;
 }
 
-export function build15MinCheckpoints(routeGeo, origin, destination, departureDate) {
+  function build15MinCheckpoints(routeGeo, origin, destination, departureDate) {
   const durationMin = Math.max(0, routeGeo.durationMin);
   const distanceKm = Math.max(0, routeGeo.distanceKm);
 
@@ -224,7 +227,7 @@ export function build15MinCheckpoints(routeGeo, origin, destination, departureDa
   });
 }
 
-export function computeCrosswind(gustsKmh, windDirDeg, roadBearingDeg) {
+  function computeCrosswind(gustsKmh, windDirDeg, roadBearingDeg) {
   const diff = ((windDirDeg - roadBearingDeg + 540) % 360) - 180;
   const absDiff = Math.abs(diff);
   const crosswindKmh = Math.abs(gustsKmh * Math.sin(diff * DEG_TO_RAD));
@@ -245,7 +248,7 @@ export function computeCrosswind(gustsKmh, windDirDeg, roadBearingDeg) {
   };
 }
 
-export function computeSolarGlare(dateObj, lat, lon, roadBearingDeg) {
+  function computeSolarGlare(dateObj, lat, lon, roadBearingDeg) {
   // Compacte astronomische zonnestand (voldoende nauwkeurig voor laagstaande-zon waarschuwing)
   const startOfYear = new Date(dateObj.getFullYear(), 0, 0);
   const dayOfYear = Math.floor((dateObj - startOfYear) / 86400000);
@@ -335,7 +338,7 @@ function hydrateCheckpointsWithForecasts(rawCheckpoints, forecastMap) {
   });
 }
 
-export async function evaluateCommuteTrip({
+  async function evaluateCommuteTrip({
   direction, // 'morning' | 'evening'
   origin,
   destination,
@@ -377,7 +380,7 @@ export async function evaluateCommuteTrip({
   };
 }
 
-export function computeDepartureAlternatives({ direction = 'morning', routeGeo, origin, destination, departureDate, forecastMap }, profile) {
+  function computeDepartureAlternatives({ direction = 'morning', routeGeo, origin, destination, departureDate, forecastMap }, profile) {
   const offsets = ROUTE_CONFIG.departureAlternativeOffsets;
   let bestFound = false;
 
@@ -427,3 +430,19 @@ export function computeDepartureAlternatives({ direction = 'morning', routeGeo, 
 
   return list;
 }
+
+  global.GRIP = global.GRIP || {};
+  global.GRIP.RouteEngine = {
+    haversineKm,
+    computeBearingDeg,
+    getTargetCommuteDate,
+    combineDateAndTime,
+    formatClock,
+    fetchRouteGeometry,
+    build15MinCheckpoints,
+    computeCrosswind,
+    computeSolarGlare,
+    evaluateCommuteTrip,
+    computeDepartureAlternatives,
+  };
+})(window);

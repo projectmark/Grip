@@ -2,9 +2,12 @@
    GRIP (Ride Or Die 2.0) — Profiel-, Backup- & State Manager (localStorage)
    ========================================================================== */
 
-import { APP_META, createDefaultProfile, FUEL_CONFIG } from './config.js';
+(function (global) {
+  'use strict';
 
-function createInitialState() {
+  const { APP_META, createDefaultProfile, FUEL_CONFIG } = global.GRIP.Config;
+
+  function createInitialState() {
   const defaultProfile = createDefaultProfile();
   return {
     schemaVersion: 2,
@@ -327,4 +330,8 @@ class StateStore {
   }
 }
 
-export const store = new StateStore();
+  const store = new StateStore();
+
+  global.GRIP = global.GRIP || {};
+  global.GRIP.State = { store };
+})(window);
