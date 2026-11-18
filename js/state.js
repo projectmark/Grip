@@ -2,7 +2,7 @@
    GRIP (Ride Or Die 2.0) — Profiel-, Backup- & State Manager (localStorage)
    ========================================================================== */
 
-import { APP_META, createDefaultProfile } from './config.js';
+import { APP_META, createDefaultProfile, FUEL_CONFIG } from './config.js';
 
 function createInitialState() {
   const defaultProfile = createDefaultProfile();
@@ -21,11 +21,7 @@ function createInitialState() {
       pumpMode: 'unmanned', // 'unmanned' | 'cbs' | 'highway' | 'manual'
       unmannedDiscount: 0.10,
       highwayMarkup: 0.15,
-      manualPrices: {
-        euro95: 2.19,
-        super98: 2.39,
-        diesel: 2.36,
-      },
+      manualPrices: { ...FUEL_CONFIG.manualDefaults },
       chartRange: 30, // 30 | 90
       workdaysPerWeek: 4,
       motoSharePercent: 75,

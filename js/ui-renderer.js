@@ -38,6 +38,12 @@ const ICONS = {
     '<svg class="icon-svg-sm" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a9 9 0 0 0-9 9v3c0 2.21 1.79 4 4 4h11a3 3 0 0 0 3-3v-4a9 9 0 0 0-9-9zm6 10h-7v-3h7.74c.17.64.26 1.31.26 2v1z"/></svg>',
 };
 
+const NUM_FORMATTERS = new Map();
+const EUR_FORMATTERS = new Map();
+const DAY_LONG_FMT = new Intl.DateTimeFormat('nl-NL', { weekday: 'long', day: 'numeric', month: 'short' });
+const DAY_SHORT_FMT = new Intl.DateTimeFormat('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' });
+let heroScoreRaf = null;
+
 export function escapeHtml(str) {
   return String(str ?? '')
     .replace(/&/g, '&amp;')
@@ -48,19 +54,80 @@ export function escapeHtml(str) {
 }
 
 export function fmtNum(num, decimals = 1) {
-  return new Intl.NumberFormat('nl-NL', {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  }).format(Number(num || 0));
+  let fmt = NUM_FORMATTERS.get(decimals);
+  if (!fmt) {
+    fmt = new Intl.NumberFormat('nl-NL', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    NUM_FORMATTERS.set(decimals, fmt);
+  }
+  return fmt.format(Number(num || 0));
 }
 
 export function fmtEur(num, decimals = 2) {
-  return new Intl.NumberFormat('nl-NL', {
-    style: 'currency',
-    currency: 'EUR',
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  }).format(Number(num || 0));
+  let fmt = EUR_FORMATTERS.get(decimals);
+  if (!fmt) {
+    fmt = new Intl.NumberFormat('nl-NL', {
+      style: 'currency',
+      currency: 'EUR',
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
+    });
+    EUR_FORMATTERS.set(decimals, fmt);
+  }
+  return fmt.format(Number(num || 0));
+}
+
+function triggerBarFill(el, animate = true) {
+  if (!el) return;
+  el.classList.remove('bar-animate');
+  if (!animate) return;
+  void el.offsetWidth;
+  el.classList.add('bar-animate');
+}
+
+function animateHeroScore(targetScore, animate = true) {
+  const ring = document.getElementById('hero-score-ring');
+  const valEl = document.getElementById('hero-score-value');
+  if (!ring || !valEl) return;
+
+  const circumference = 301.59;
+  const targetOffset = circumference * (1 - targetScore / 100);
+
+  if (heroScoreRaf) {
+    cancelAnimationFrame(heroScoreRaf);
+    heroScoreRaf = null;
+  }
+
+  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (!animate || reducedMotion) {
+    ring.style.strokeDashoffset = String(targetOffset);
+    valEl.textContent = String(targetScore);
+    return;
+  }
+
+  ring.style.transition = 'none';
+  ring.style.strokeDashoffset = String(circumference);
+  void ring.getBoundingClientRect();
+  ring.style.transition = '';
+
+  const startTime = performance.now();
+  const duration = 700;
+
+  requestAnimationFrame(() => {
+    ring.style.strokeDashoffset = String(targetOffset);
+  });
+
+  const step = (now) => {
+    const progress = Math.min(1, (now - startTime) / duration);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    valEl.textContent = String(Math.round(targetScore * eased));
+    if (progress < 1) {
+      heroScoreRaf = requestAnimationFrame(step);
+    } else {
+      valEl.textContent = String(targetScore);
+      heroScoreRaf = null;
+    }
+  };
+  heroScoreRaf = requestAnimationFrame(step);
 }
 
 export function injectStaticIcons() {
@@ -97,27 +164,20 @@ function verdictLabel(verdict) {
 }
 
 export function renderCockpit(ctx) {
-  const { dayScore, originForecast, fuelComparison, effectivePrices, profile, targetDate, dayMode } = ctx;
+  const { dayScore, originForecast, fuelComparison, effectivePrices, profile, targetDate, dayMode, animate = true } = ctx;
   const { score, verdict, verdictMeta, morningTrip, eveningTrip, weakestTrip, gearAdvice } = dayScore;
 
   document.documentElement.setAttribute('data-verdict', verdict);
 
   // Top subtitle & profile pill
-  const dateLabel = new Intl.DateTimeFormat('nl-NL', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'short',
-  }).format(targetDate);
+  const dateLabel = DAY_LONG_FMT.format(targetDate);
 
   document.getElementById('top-route-subtitle').textContent =
     `${profile.route.origin.name} → ${profile.route.destination.name} · ${morningTrip.distanceKm} km (${morningTrip.durationMin} min) · ${dateLabel}`;
   document.getElementById('top-profile-name').textContent = profile.name;
 
-  // Hero Ring
-  const circumference = 301.59;
-  const offset = circumference * (1 - score / 100);
-  document.getElementById('hero-score-ring').style.strokeDashoffset = String(offset);
-  document.getElementById('hero-score-value').textContent = String(score);
+  // Hero Ring & Animated Counter
+  animateHeroScore(score, animate);
   document.getElementById('hero-day-label').textContent =
     `${dayMode === 'next_workday' ? 'VOLGENDE WERKDAG' : 'VANDAAG'} · ${dateLabel.toUpperCase()}`;
   document.getElementById('hero-verdict-headline').textContent = verdictMeta.headline;
@@ -162,6 +222,7 @@ export function renderCockpit(ctx) {
         : windLevel === 'yellow'
           ? 'linear-gradient(90deg, #f59e0b, #d97706)'
           : 'linear-gradient(90deg, #10b981, #06b6d4)';
+    triggerBarFill(barWind, animate);
   }
   document.getElementById('detail-wind').textContent = `Max. zijwind ~${Math.round(maxCross)} km/u`;
 
@@ -181,6 +242,7 @@ export function renderCockpit(ctx) {
       : gripLevel === 'yellow'
         ? 'linear-gradient(90deg, #f59e0b, #ef4444)'
         : 'linear-gradient(90deg, #059669, #10b981)';
+  triggerBarFill(barGrip, animate);
   document.getElementById('detail-grip').textContent = gripLabel;
 
   const maxRain = Math.max(morningTrip.summary.maxRainMm, eveningTrip.summary.maxRainMm);
@@ -196,6 +258,7 @@ export function renderCockpit(ctx) {
       rainLevel === 'red'
         ? 'linear-gradient(90deg, #f59e0b, #dc2626)'
         : 'linear-gradient(90deg, #3b82f6, #06b6d4)';
+    triggerBarFill(barRain, animate);
   }
   const scenInfo = CORRIDOR_SCENARIO_LABELS[weakestTrip.corridorScenario] || CORRIDOR_SCENARIO_LABELS.FULLY_DRY;
   document.getElementById('detail-rain').textContent = scenInfo.label;
@@ -217,6 +280,7 @@ export function renderCockpit(ctx) {
         : tempLevel === 'yellow'
           ? 'linear-gradient(90deg, #06b6d4, #f59e0b)'
           : 'linear-gradient(90deg, #06b6d4, #10b981)';
+    triggerBarFill(barTemp, animate);
   }
   document.getElementById('detail-temp').textContent = hasGlare
     ? '☀️ Laagstaande zon op route'
@@ -281,11 +345,11 @@ export function renderCockpit(ctx) {
     </div>
   `;
 
-  renderHourlyStrip(originForecast, profile);
-  renderDailyForecast(originForecast, profile);
+  renderHourlyStrip(originForecast, profile, animate);
+  renderDailyForecast(originForecast, profile, animate);
 }
 
-function renderHourlyStrip(forecast, profile) {
+function renderHourlyStrip(forecast, profile, animate = true) {
   const container = document.getElementById('hourly-strip');
   const h = forecast?.hourly;
   if (!h?.time?.length) {
@@ -331,7 +395,7 @@ function renderHourlyStrip(forecast, profile) {
     }
 
     slice.push(`
-      <div class="hour-pill ${isNow ? 'now' : ''} ${isCommute ? 'commute-mark' : ''}">
+      <div class="hour-pill ${isNow ? 'now' : ''} ${isCommute ? 'commute-mark' : ''} ${animate ? 'anim-stagger' : ''}" style="--stagger-idx:${slice.length};">
         ${topBadge}
         <span class="hour-time mono">${timeStr}</span>
         <span class="hour-icon" title="${escapeHtml(wmo.label)}">${wmo.emoji}</span>
@@ -343,7 +407,7 @@ function renderHourlyStrip(forecast, profile) {
   container.innerHTML = slice.join('');
 }
 
-function renderDailyForecast(forecast, profile) {
+function renderDailyForecast(forecast, profile, animate = true) {
   const container = document.getElementById('daily-forecast-list');
   const d = forecast?.daily;
   if (!d?.time?.length) {
@@ -360,7 +424,7 @@ function renderDailyForecast(forecast, profile) {
   container.innerHTML = d.time
     .map((dateStr, i) => {
       const dt = new Date(dateStr + 'T12:00:00');
-      const dayName = i === 0 ? 'Vandaag' : i === 1 ? 'Morgen' : new Intl.DateTimeFormat('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' }).format(dt);
+      const dayName = i === 0 ? 'Vandaag' : i === 1 ? 'Morgen' : DAY_SHORT_FMT.format(dt);
       const wmo = getWmoInfo(d.weather_code?.[i] ?? 1);
       const tMin = mins[i];
       const tMax = maxs[i];
@@ -385,13 +449,13 @@ function renderDailyForecast(forecast, profile) {
       );
 
       return `
-        <div class="daily-row ${i === 0 ? 'today' : ''}">
+        <div class="daily-row ${i === 0 ? 'today' : ''}" style="--row-idx:${i};">
           <strong>${escapeHtml(dayName)}</strong>
           <span style="font-size:1.25rem; text-align:center;" title="${escapeHtml(wmo.label)}">${wmo.emoji}</span>
           <div class="temp-range-cell">
             <span class="mono" style="text-align:right; color:var(--md-sys-color-on-surface-variant);">${Math.round(tMin)}°</span>
             <div class="temp-range-track">
-              <div class="temp-range-fill" style="left:${leftPct.toFixed(1)}%; width:${Math.min(100 - leftPct, widthPct).toFixed(1)}%;"></div>
+              <div class="temp-range-fill ${animate ? 'bar-animate' : ''}" style="left:${leftPct.toFixed(1)}%; width:${Math.min(100 - leftPct, widthPct).toFixed(1)}%;"></div>
             </div>
             <span class="mono" style="font-weight:700;">${Math.round(tMax)}°</span>
           </div>
@@ -473,8 +537,9 @@ export function renderRouteView(ctx) {
 
   // 15-Minute Checkpoint Cards
   const weakestIdx = trip.weakestCheckpoint?.index ?? -1;
+  const animateRoute = ctx.animate !== false;
   document.getElementById('route-checkpoints-list').innerHTML = trip.checkpoints
-    .map((cp) => {
+    .map((cp, idx) => {
       const ev = cp.evaluation;
       const w = cp.weather;
       const wmo = getWmoInfo(w.wmoCode);
@@ -482,7 +547,7 @@ export function renderRouteView(ctx) {
       const tag = cp.isStart ? 'Start' : cp.isEnd ? 'Aankomst' : `+${cp.offsetMin} min`;
 
       return `
-        <article class="checkpoint-card ${isWeakest ? 'weakest' : ''}">
+        <article class="checkpoint-card ${isWeakest ? 'weakest' : ''} ${animateRoute ? 'anim-stagger' : ''}" style="--stagger-idx:${idx};">
           <div class="checkpoint-time-col">
             <span class="checkpoint-clock mono">${cp.clockTime}</span>
             <span class="checkpoint-offset">${tag} · ${fmtNum(cp.kmAtPoint, 1)} km</span>
@@ -531,7 +596,7 @@ export function renderRouteView(ctx) {
 }
 
 export function renderGarageView(ctx) {
-  const { profile, fuelData, effectivePrices, fuelComparison, fuelSettings } = ctx;
+  const { profile, fuelData, effectivePrices, fuelComparison, fuelSettings, animate = true } = ctx;
 
   document.getElementById('fuel-source-subtitle').textContent =
     `${effectivePrices.modeLabel}`;
@@ -638,7 +703,7 @@ export function renderGarageView(ctx) {
   document.querySelectorAll('#fuel-range-seg .m3-seg-btn').forEach((btn) => {
     btn.classList.toggle('active', Number(btn.dataset.fuelRange) === Number(fuelSettings.chartRange));
   });
-  renderFuelSvgChart(fuelData.series, fuelSettings.chartRange);
+  renderFuelSvgChart(fuelData.series, fuelSettings.chartRange, animate);
 }
 
 function renderVehicleEditorCard(containerId, kind, title, presets, vehicle) {
@@ -689,7 +754,7 @@ function renderVehicleEditorCard(containerId, kind, title, presets, vehicle) {
   `;
 }
 
-function renderFuelSvgChart(series, daysCount) {
+function renderFuelSvgChart(series, daysCount, animate = true) {
   const wrap = document.getElementById('fuel-trend-chart');
   const slice = series.slice(-daysCount);
   if (slice.length < 2) {
@@ -724,12 +789,13 @@ function renderFuelSvgChart(series, daysCount) {
     `;
   });
 
+  const lineClass = animate ? 'fuel-line-path line-animate' : 'fuel-line-path';
   wrap.innerHTML = `
     <svg class="fuel-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Brandstofprijstrend">
       ${gridLines.join('')}
-      <path d="${buildPath('super98')}" fill="none" stroke="#0891b2" stroke-width="2.2" />
-      <path d="${buildPath('euro95')}" fill="none" stroke="var(--md-sys-color-primary)" stroke-width="2.8" />
-      <path d="${buildPath('diesel')}" fill="none" stroke="#64748b" stroke-width="2.2" />
+      <path class="${lineClass}" pathLength="1" d="${buildPath('super98')}" fill="none" stroke="#0891b2" stroke-width="2.2" />
+      <path class="${lineClass}" pathLength="1" d="${buildPath('euro95')}" fill="none" stroke="var(--md-sys-color-primary)" stroke-width="2.8" />
+      <path class="${lineClass}" pathLength="1" d="${buildPath('diesel')}" fill="none" stroke="#64748b" stroke-width="2.2" />
       <text x="${padL}" y="${H - 6}" font-size="11" fill="var(--md-sys-color-on-surface-variant)">${escapeHtml(slice[0].date)}</text>
       <text x="${W - padR}" y="${H - 6}" text-anchor="end" font-size="11" fill="var(--md-sys-color-on-surface-variant)">${escapeHtml(slice[slice.length - 1].date)}</text>
     </svg>

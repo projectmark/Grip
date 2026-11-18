@@ -4,7 +4,9 @@
    ========================================================================== */
 
 import {
+  BEAUFORT_LIMITS,
   DEDUCTION_RULES,
+  GRIP_LEVELS,
   THRESHOLDS,
   THUNDER_CODES,
   TRIP_RAIN_TOLERANCES,
@@ -18,9 +20,8 @@ export function getWmoInfo(code) {
 }
 
 export function kmhToBeaufort(kmh) {
-  const limits = [1, 5, 11, 19, 28, 38, 49, 61, 74, 88, 102, 117];
-  for (let b = 0; b < limits.length; b++) {
-    if (kmh <= limits[b]) return b;
+  for (let b = 0; b < BEAUFORT_LIMITS.length; b++) {
+    if (kmh <= BEAUFORT_LIMITS[b]) return b;
   }
   return 12;
 }
@@ -69,24 +70,24 @@ export function computeGrip(slot) {
   const isAutumn = month >= 8 && month <= 11;
 
   if (temp <= THRESHOLDS.TEMP.FREEZING || WINTER_CODES.has(slot.wmoCode)) {
-    return { percent: 25, label: 'Glad & vorstrisico', level: 'red' };
+    return GRIP_LEVELS.freezing;
   }
   if (temp <= THRESHOLDS.TEMP.COMPOUND_COLD_WET && rainMm >= THRESHOLDS.RAIN.TRACE_MM) {
-    return { percent: 50, label: 'Koud & spekglad (< 7 °C)', level: 'yellow' };
+    return GRIP_LEVELS.coldWet;
   }
   if (rainMm > THRESHOLDS.RAIN.SEVERE_MM) {
-    return { percent: 55, label: 'Glad & nat (zware regen)', level: 'yellow' };
+    return GRIP_LEVELS.heavyRain;
   }
   if (isAutumn && (rainMm >= THRESHOLDS.RAIN.TRACE_MM || gusts >= THRESHOLDS.WIND.MODERATE_GUSTS) && rainMm > 0) {
-    return { percent: 65, label: 'Nat herfstbladerdek', level: 'yellow' };
+    return GRIP_LEVELS.autumnLeaves;
   }
   if (rainMm > 0.3) {
-    return { percent: 75, label: 'Vochtig asfalt', level: 'yellow' };
+    return GRIP_LEVELS.damp;
   }
   if (rainMm >= THRESHOLDS.RAIN.TRACE_MM) {
-    return { percent: 85, label: 'Licht vochtig wegdek', level: 'green' };
+    return GRIP_LEVELS.trace;
   }
-  return { percent: 100, label: 'Optimaal droog', level: 'green' };
+  return GRIP_LEVELS.dry;
 }
 
 export function scoreSlot(slot, profile, contextLabel = '', options = {}) {
@@ -373,10 +374,11 @@ export function classifyRainExposure(checkpoints) {
   const maxRainMm = Math.max(...checkpoints.map((c) => c.weather.rainMm));
   const totalRainMm = checkpoints.reduce((s, c) => s + c.weather.rainMm, 0);
 
+  const expRules = DEDUCTION_RULES.TRIP_EXPOSURE;
   if (wetCheckpoints.length === 0 && maxRainMm < THRESHOLDS.RAIN.TRACE_MM) {
     return { key: 'DRY', label: 'Volledig droog traject', wetCount: 0, maxRainMm, totalRainMm, estMinutes: 0 };
   }
-  if (wetCheckpoints.length <= 1 && maxRainMm < 0.6) {
+  if (wetCheckpoints.length <= 1 && maxRainMm < expRules.briefMaxMm) {
     return {
       key: 'BRIEF_SHOWER',
       label: 'Kort licht buitje (~5–15 min)',
@@ -386,7 +388,7 @@ export function classifyRainExposure(checkpoints) {
       estMinutes: 10,
     };
   }
-  if (wetCheckpoints.length <= 2 && maxRainMm < 1.5) {
+  if (wetCheckpoints.length <= 2 && maxRainMm < expRules.intermittentMaxMm) {
     return {
       key: 'INTERMITTENT_WET',
       label: 'Incidenteel nat / matige bui',
@@ -561,19 +563,25 @@ export function scoreCommuteTrip(tripData, profile) {
   };
 
   // Duur & Kledingkast-doorslag evaluatie
+  const expRules = DEDUCTION_RULES.TRIP_EXPOSURE;
   if (tolInfo.id === 'strict_dry' && rainExposure.key !== 'DRY') {
     if (rainExposure.maxRainMm >= THRESHOLDS.RAIN.TRACE_MM) {
-      addTripDeduction('precipitation', -15, 'Voorkeur: Droog aankomen', `Neerslag onderweg (${rainExposure.label}).`);
+      addTripDeduction(
+        'precipitation',
+        expRules.strictDryPenalty,
+        'Voorkeur: Droog aankomen',
+        `Neerslag onderweg (${rainExposure.label}).`
+      );
       tripVerdict = 'red';
     }
   } else if (tolInfo.id === 'short_shower') {
     if (rainExposure.key === 'BRIEF_SHOWER' && zoneStatuses.jacket.status === 'dry' && zoneStatuses.boots.status !== 'soaked') {
       // Korte bui van 5-10 min kan prima met redelijke kleding -> verzacht score licht
-      tripScore = Math.min(86, tripScore + 5);
+      tripScore = Math.min(expRules.briefShowerCap, tripScore + expRules.briefShowerBonus);
     } else if (rainExposure.key === 'SUSTAINED_DOWNPOUR') {
       addTripDeduction(
         'precipitation',
-        -14,
+        expRules.sustainedOnShort,
         'Langdurige / gietende regen',
         `Past niet bij jouw limiet '${tolInfo.label}' (${rainExposure.label}).`
       );
@@ -581,7 +589,7 @@ export function scoreCommuteTrip(tripData, profile) {
   } else if (tolInfo.id === 'moderate_rain' && rainExposure.key === 'SUSTAINED_DOWNPOUR') {
     addTripDeduction(
       'precipitation',
-      -10,
+      expRules.sustainedOnModerate,
       'Aanhoudende / gietende regen',
       `${rainExposure.label} — zwaarder dan incidenteel nat.`
     );
@@ -589,40 +597,22 @@ export function scoreCommuteTrip(tripData, profile) {
 
   // Zone-specifieke doorslag & natte-sokken aftrek
   if (rainExposure.key !== 'DRY') {
-    const isAllWeather = tolInfo.id === 'all_weather';
-    const penaltyFactor = isAllWeather ? 0.35 : 1;
-
-    if (zoneStatuses.jacket.status === 'soaked') {
-      addTripDeduction(
-        'gear_soak',
-        -Math.round(8 * penaltyFactor),
-        'Motorjas slaat door',
-        `${zoneStatuses.jacket.label} Tip: neem een losse regenjas mee.`
-      );
-    }
-    if (zoneStatuses.pants.status === 'soaked') {
-      addTripDeduction(
-        'gear_soak',
-        -Math.round(6 * penaltyFactor),
-        'Motorbroek wordt nat',
-        `${zoneStatuses.pants.label} Tip: losse regenbroek meenemen.`
-      );
-    }
-    if (zoneStatuses.boots.status === 'soaked') {
-      addTripDeduction(
-        'gear_soak',
-        -Math.round(6 * penaltyFactor),
-        'Risico op natte sokken!',
-        `${zoneStatuses.boots.label} Tip: regenoverschoenen of waterdichte laarzen.`
-      );
-    }
-    if (zoneStatuses.gloves.status === 'soaked') {
-      addTripDeduction(
-        'gear_soak',
-        -Math.round(5 * penaltyFactor),
-        'Handschoenen worden nat',
-        zoneStatuses.gloves.label
-      );
+    const penaltyFactor = tolInfo.id === 'all_weather' ? expRules.allWeatherFactor : 1;
+    const soakSpecs = [
+      { key: 'jacket', pts: expRules.jacketSoak, title: 'Motorjas slaat door', hint: ' Tip: neem een losse regenjas mee.' },
+      { key: 'pants', pts: expRules.pantsSoak, title: 'Motorbroek wordt nat', hint: ' Tip: losse regenbroek meenemen.' },
+      { key: 'boots', pts: expRules.bootsSoak, title: 'Risico op natte sokken!', hint: ' Tip: regenoverschoenen of waterdichte laarzen.' },
+      { key: 'gloves', pts: expRules.glovesSoak, title: 'Handschoenen worden nat', hint: '' },
+    ];
+    for (const spec of soakSpecs) {
+      if (zoneStatuses[spec.key].status === 'soaked') {
+        addTripDeduction(
+          'gear_soak',
+          Math.round(spec.pts * penaltyFactor),
+          spec.title,
+          `${zoneStatuses[spec.key].label}${spec.hint}`
+        );
+      }
     }
   }
 

@@ -2,13 +2,14 @@
    GRIP (Ride Or Die 2.0) — 15-Minuten Route Checkpoint & Woon-Werk Engine
    ========================================================================== */
 
-import { NL_CITIES, THRESHOLDS } from './config.js';
+import { API_CONFIG, NL_CITIES, ROUTE_CONFIG, THRESHOLDS } from './config.js';
 import { scoreCommuteTrip } from './score-engine.js';
 import { extractSlotFromForecast, fetchPointForecast } from './weather-service.js';
 
 const ROUTE_CACHE = new Map();
 const DEG_TO_RAD = Math.PI / 180;
 const RAD_TO_DEG = 180 / Math.PI;
+const CLOCK_FMT = new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2-digit' });
 
 export function haversineKm(lat1, lon1, lat2, lon2) {
   const R = 6371;
@@ -57,7 +58,7 @@ export function combineDateAndTime(baseDate, timeStr) {
 }
 
 export function formatClock(dateObj) {
-  return new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2-digit' }).format(dateObj);
+  return CLOCK_FMT.format(dateObj);
 }
 
 export async function fetchRouteGeometry(origin, destination) {
@@ -82,8 +83,8 @@ export async function fetchRouteGeometry(origin, destination) {
   }
 
   try {
-    const url = `https://router.project-osrm.org/route/v1/driving/${origin.lon},${origin.lat};${destination.lon},${destination.lat}?overview=full&geometries=geojson`;
-    const res = await fetch(url, { signal: AbortSignal.timeout(6000) });
+    const url = `${API_CONFIG.osrmBaseUrl}/${origin.lon},${origin.lat};${destination.lon},${destination.lat}?overview=full&geometries=geojson`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(API_CONFIG.timeouts.osrm) });
     if (!res.ok) throw new Error(`OSRM HTTP ${res.status}`);
     const json = await res.json();
     const route = json?.routes?.[0];
@@ -99,10 +100,10 @@ export async function fetchRouteGeometry(origin, destination) {
     return result;
   } catch (err) {
     console.warn('OSRM fallback geactiveerd:', err.message);
-    const estKm = Math.round(straightKm * 1.28 * 10) / 10;
-    const estMin = Math.max(8, Math.round((estKm / 76) * 60));
+    const estKm = Math.round(straightKm * ROUTE_CONFIG.fallbackRoadFactor * 10) / 10;
+    const estMin = Math.max(8, Math.round((estKm / ROUTE_CONFIG.fallbackSpeedKmh) * 60));
     const coords = [];
-    const steps = 16;
+    const steps = ROUTE_CONFIG.fallbackSteps;
     for (let i = 0; i <= steps; i++) {
       const f = i / steps;
       coords.push([
@@ -183,7 +184,7 @@ function findNearestPlaceLabel(lat, lon, index, total, originName, destName) {
       closest = city;
     }
   }
-  if (closest && minKm <= 16) {
+  if (closest && minKm <= ROUTE_CONFIG.nearestCityRadiusKm) {
     return `Nabij ${closest.name}`;
   }
   return `Trajectpunt ${index}`;
@@ -195,7 +196,8 @@ export function build15MinCheckpoints(routeGeo, origin, destination, departureDa
 
   const offsets = [0];
   if (durationMin > 0) {
-    for (let m = 15; m < durationMin - 3; m += 15) {
+    const step = ROUTE_CONFIG.intervalMinutes;
+    for (let m = step; m < durationMin - ROUTE_CONFIG.minTailMinutes; m += step) {
       offsets.push(m);
     }
     offsets.push(durationMin);
@@ -296,8 +298,9 @@ export function computeSolarGlare(dateObj, lat, lon, roadBearingDeg) {
 async function fetchCheckpointsWeatherMap(checkpoints, forceRefresh = false) {
   // Dedupliceer coördinaten op ~0.12 graad (~10 km) zodat we spaarzaam met API calls omgaan
   const buckets = new Map();
+  const dec = ROUTE_CONFIG.bucketDecimals;
   for (const cp of checkpoints) {
-    const key = `${cp.lat.toFixed(1)}_${cp.lon.toFixed(1)}`;
+    const key = `${cp.lat.toFixed(dec)}_${cp.lon.toFixed(dec)}`;
     if (!buckets.has(key)) {
       buckets.set(key, { key, lat: cp.lat, lon: cp.lon });
     }
@@ -314,8 +317,9 @@ async function fetchCheckpointsWeatherMap(checkpoints, forceRefresh = false) {
 }
 
 function hydrateCheckpointsWithForecasts(rawCheckpoints, forecastMap) {
+  const dec = ROUTE_CONFIG.bucketDecimals;
   return rawCheckpoints.map((cp) => {
-    const key = `${cp.lat.toFixed(1)}_${cp.lon.toFixed(1)}`;
+    const key = `${cp.lat.toFixed(dec)}_${cp.lon.toFixed(dec)}`;
     const forecast = forecastMap.get(key);
     const weather = extractSlotFromForecast(forecast, cp.arrivalDate);
     const cross = computeCrosswind(weather.gustsKmh, weather.windDirDeg, cp.bearingDeg);
@@ -374,7 +378,7 @@ export async function evaluateCommuteTrip({
 }
 
 export function computeDepartureAlternatives({ direction = 'morning', routeGeo, origin, destination, departureDate, forecastMap }, profile) {
-  const offsets = [-30, -15, 0, 15, 30, 45, 60, 90];
+  const offsets = ROUTE_CONFIG.departureAlternativeOffsets;
   let bestFound = false;
 
   const list = offsets.map((shiftMin) => {
@@ -395,21 +399,26 @@ export function computeDepartureAlternatives({ direction = 'morning', routeGeo, 
   });
 
   const planned = list.find((a) => a.shiftMin === 0);
-  // Eerste optie met maxRain < 0.1 mm en score >= 80 wordt bestAlternative (zoals in blueprint §5.2)
+  // Eerste optie met maxRain < bestAltRainMaxMm en score >= bestAltScoreMin wordt bestAlternative
   for (const item of list) {
-    if (!bestFound && item.shiftMin !== 0 && item.maxRainMm < 0.1 && item.score >= 80) {
-      if (!planned || planned.score < 80 || planned.maxRainMm >= 0.1) {
+    if (
+      !bestFound &&
+      item.shiftMin !== 0 &&
+      item.maxRainMm < ROUTE_CONFIG.bestAltRainMaxMm &&
+      item.score >= ROUTE_CONFIG.bestAltScoreMin
+    ) {
+      if (!planned || planned.score < ROUTE_CONFIG.bestAltScoreMin || planned.maxRainMm >= ROUTE_CONFIG.bestAltRainMaxMm) {
         item.bestAlternative = true;
         bestFound = true;
       }
     }
   }
 
-  // Tweede kans: als gepland < 80 en geen 80+ gevonden, markeer hoogste winst >= 8 pt
-  if (!bestFound && planned && planned.score < 80) {
+  // Tweede kans: als gepland < bestAltScoreMin en geen 80+ gevonden, markeer hoogste winst >= secondAltMinGain
+  if (!bestFound && planned && planned.score < ROUTE_CONFIG.bestAltScoreMin) {
     let bestAlt = null;
     for (const item of list) {
-      if (item.shiftMin !== 0 && item.score >= planned.score + 8) {
+      if (item.shiftMin !== 0 && item.score >= planned.score + ROUTE_CONFIG.secondAltMinGain) {
         if (!bestAlt || item.score > bestAlt.score) bestAlt = item;
       }
     }

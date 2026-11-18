@@ -508,7 +508,7 @@ button, input, select {
   stroke: var(--verdict-accent);
   stroke-width: 7;
   stroke-linecap: round;
-  transition: stroke-dashoffset 450ms var(--md-sys-motion-easing-emphasized);
+  transition: stroke-dashoffset 850ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .score-number {
@@ -1463,5 +1463,74 @@ body.mode-simple .app-shell {
   }
   .m3-snackbar {
     bottom: 92px;
+  }
+}
+
+/* ==========================================================================
+   Subtle Material Design 3 Fill & Entrance Animations
+   ========================================================================== */
+@keyframes barFillIn {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes drawChartLine {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes cardRiseIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes spinRefresh {
+  to { transform: rotate(360deg); }
+}
+
+.bar-animate {
+  transform-origin: left center;
+  animation: barFillIn 650ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+#safety-matrix .metric-tile:nth-child(1) .bar-animate { animation-delay: 0ms; }
+#safety-matrix .metric-tile:nth-child(2) .bar-animate { animation-delay: 75ms; }
+#safety-matrix .metric-tile:nth-child(3) .bar-animate { animation-delay: 150ms; }
+#safety-matrix .metric-tile:nth-child(4) .bar-animate { animation-delay: 225ms; }
+
+.daily-row .temp-range-fill.bar-animate {
+  animation-delay: calc(var(--row-idx, 0) * 55ms);
+}
+
+.fuel-line-path.line-animate {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: drawChartLine 900ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.anim-stagger {
+  animation: cardRiseIn 340ms cubic-bezier(0.2, 0, 0, 1) backwards;
+  animation-delay: calc(min(var(--stagger-idx, 0), 10) * 28ms);
+}
+
+#btn-refresh-all.is-spinning svg {
+  animation: spinRefresh 750ms linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar-animate,
+  .fuel-line-path.line-animate,
+  .anim-stagger,
+  #btn-refresh-all.is-spinning svg,
+  .view-panel {
+    animation: none !important;
+  }
+  .fuel-line-path.line-animate {
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+  }
+  .score-ring-fg,
+  .progress-fill {
+    transition: none !important;
   }
 }

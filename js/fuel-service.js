@@ -2,19 +2,17 @@
    GRIP (Ride Or Die 2.0) — CBS StatLine 80416NED & Brandstofcalculator
    ========================================================================== */
 
-import { APP_META } from './config.js';
+import { API_CONFIG, APP_META, FUEL_CONFIG } from './config.js';
 
-const FUEL_CACHE_TTL_MS = 12 * 60 * 60 * 1000; // 12 uur
+const FUEL_CACHE_TTL_MS = API_CONFIG.cache.fuelTtlMs;
 
 // Realistische fallback-reeks (90 dagen) indien CBS OData tijdelijk niet bereikbaar of geblokkeerd is
 function buildFallbackSeries() {
   const days = [];
   const today = new Date();
-  let e95 = 2.196;
-  let e98 = 2.391;
-  let dsl = 2.361;
+  const { euro95: e95, super98: e98, diesel: dsl } = FUEL_CONFIG.fallbackBasePrices;
 
-  for (let i = 89; i >= 0; i--) {
+  for (let i = FUEL_CONFIG.fallbackDaysCount - 1; i >= 0; i--) {
     const d = new Date(today);
     d.setDate(today.getDate() - i);
     const wave = Math.sin(i * 0.22) * 0.025 + Math.cos(i * 0.09) * 0.015;
@@ -56,13 +54,12 @@ export async function fetchFuelPrices(forceRefresh = false) {
   }
 
   try {
-    // CBS StatLine 80416NED: Filter op laatste 120 dagen (ODataApi ondersteunt geen $orderby desc op Perioden)
+    // CBS StatLine 80416NED: Filter op laatste cbsLookbackDays dagen (ODataApi ondersteunt geen $orderby desc op Perioden)
     const sinceDate = new Date();
-    sinceDate.setDate(sinceDate.getDate() - 120);
+    sinceDate.setDate(sinceDate.getDate() - FUEL_CONFIG.cbsLookbackDays);
     const sinceStr = sinceDate.toISOString().slice(0, 10).replace(/-/g, '');
-    const url =
-      `https://opendata.cbs.nl/ODataApi/odata/80416NED/TypedDataSet?$filter=Perioden%20ge%20'${sinceStr}'`;
-    const res = await fetch(url, { signal: AbortSignal.timeout(6500) });
+    const url = `${API_CONFIG.cbsBaseUrl}?$filter=Perioden%20ge%20'${sinceStr}'`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(API_CONFIG.timeouts.cbs) });
     if (!res.ok) throw new Error(`CBS HTTP ${res.status}`);
     const json = await res.json();
     const rows = Array.isArray(json?.value) ? json.value : [];
@@ -74,7 +71,7 @@ export async function fetchFuelPrices(forceRefresh = false) {
       const euro95 = Number(row.BenzineEuro95_1 ?? row.Euro95_1 ?? 0);
       const diesel = Number(row.Diesel_2 ?? row.Diesel_3 ?? 0);
       if (!euro95 || euro95 < 1.0) continue;
-      const super98 = Number(row.Superplus98_3 ?? row.BenzineSuperPlus_2 ?? euro95 + 0.195);
+      const super98 = Number(row.Superplus98_3 ?? row.BenzineSuperPlus_2 ?? euro95 + FUEL_CONFIG.super98Spread);
       series.push({
         date: parsedDate,
         euro95: Number(euro95.toFixed(3)),
@@ -117,7 +114,7 @@ export async function fetchFuelPrices(forceRefresh = false) {
 }
 
 export function getEffectiveLiterPrices(fuelData, fuelSettings) {
-  const latest = fuelData?.latest || { euro95: 1.98, super98: 2.18, diesel: 1.82 };
+  const latest = fuelData?.latest || FUEL_CONFIG.fallbackBasePrices;
   const mode = fuelSettings?.pumpMode || 'unmanned';
 
   if (mode === 'manual') {
@@ -152,19 +149,19 @@ export function getEffectiveLiterPrices(fuelData, fuelSettings) {
 export function computeVehicleFuelComparison(profile, effectivePrices, oneWayKm, fuelSettings) {
   const moto = profile.garage.motorcycle;
   const car = profile.garage.car;
-  const distOneWay = Math.max(1, Number(oneWayKm || 35));
+  const distOneWay = Math.max(1, Number(oneWayKm || FUEL_CONFIG.defaultOneWayKm));
   const distRoundTrip = distOneWay * 2;
 
   const workdaysPerWeek = Number(fuelSettings?.workdaysPerWeek ?? 4);
   const motoShare = Number(fuelSettings?.motoSharePercent ?? 75) / 100;
-  const annualWorkdays = workdaysPerWeek * 48; // ~48 werkweken/jaar
+  const annualWorkdays = workdaysPerWeek * FUEL_CONFIG.workweeksPerYear;
 
   const calcVehicle = (v) => {
     const pricePerLiter = effectivePrices[v.fuelType] ?? effectivePrices.euro95;
     const litersPerKm = v.consumption / 100;
     const costPerKm = litersPerKm * pricePerLiter;
     const fullTankCost = v.tankLiters * pricePerLiter;
-    const reserveFillCost = v.tankLiters * 0.8 * pricePerLiter;
+    const reserveFillCost = v.tankLiters * FUEL_CONFIG.reserveFillFraction * pricePerLiter;
     const rangeKm = Math.round((v.tankLiters / v.consumption) * 100);
     const singleTripCost = distOneWay * costPerKm;
     const roundTripCost = distRoundTrip * costPerKm;

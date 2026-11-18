@@ -2,7 +2,7 @@
    GRIP (Ride Or Die 2.0) — Main Application Controller
    ========================================================================== */
 
-import { COMMUTE_PRESETS, VEHICLE_PRESETS } from './config.js';
+import { COMMUTE_PRESETS, FUEL_CONFIG, VEHICLE_PRESETS } from './config.js';
 import { computeVehicleFuelComparison, fetchFuelPrices, getEffectiveLiterPrices } from './fuel-service.js';
 import { combineDateAndTime, evaluateCommuteTrip, getTargetCommuteDate } from './route-engine.js';
 import { scoreDay } from './score-engine.js';
@@ -18,7 +18,7 @@ import {
   renderScoreBreakdownDialog,
   renderSimpleMode,
 } from './ui-renderer.js';
-import { detectCurrentCity, fetchPointForecast, searchDutchCities } from './weather-service.js';
+import { detectCurrentCity, fetchPointForecast, pruneStaleWeatherCache, searchDutchCities } from './weather-service.js';
 
 let activeTripTab = 'morning';
 let latestContext = null;
@@ -64,7 +64,10 @@ function handleHashNavigation() {
   }
 }
 
-async function refreshAll(forceRefresh = false) {
+async function refreshAll(forceRefresh = false, animate = true) {
+  const refreshBtn = document.getElementById('btn-refresh-all');
+  refreshBtn?.classList.add('is-spinning');
+
   const profile = store.getActiveProfile();
   const { dayMode, theme } = store.state.settings;
   const { fuelSettings } = store.state;
@@ -103,7 +106,7 @@ async function refreshAll(forceRefresh = false) {
     const fuelComparison = computeVehicleFuelComparison(
       profile,
       effectivePrices,
-      morningTrip.distanceKm || 35,
+      morningTrip.distanceKm || FUEL_CONFIG.defaultOneWayKm,
       fuelSettings
     );
 
@@ -119,12 +122,15 @@ async function refreshAll(forceRefresh = false) {
       fuelComparison,
       fuelSettings,
       activeTripTab,
+      animate,
     };
 
     renderAllViews();
   } catch (err) {
     console.error('Fout tijdens laden van GRIP data:', err);
     showSnackbar(`Kon niet alle live data laden: ${err.message}`);
+  } finally {
+    refreshBtn?.classList.remove('is-spinning');
   }
 }
 
@@ -137,9 +143,9 @@ function renderAllViews() {
   renderSimpleMode(latestContext);
 }
 
-function scheduleRefresh(delayMs = 250) {
+function scheduleRefresh(delayMs = 250, animate = true) {
   clearTimeout(refreshTimer);
-  refreshTimer = setTimeout(() => refreshAll(false), delayMs);
+  refreshTimer = setTimeout(() => refreshAll(false, animate), delayMs);
 }
 
 function bindCityAutocomplete(inputId, dropdownId, onSelect) {
@@ -231,7 +237,7 @@ function setupEventListeners() {
   // Refresh button
   document.getElementById('btn-refresh-all').addEventListener('click', () => {
     showSnackbar('Live KNMI, route & CBS data verversen...');
-    refreshAll(true);
+    refreshAll(true, true);
   });
 
   // Simple mode toggles
@@ -376,7 +382,7 @@ function setupEventListeners() {
   });
 
   // Garage & Fuel view listeners
-  const recalcFuelOnly = () => {
+  const recalcFuelOnly = (animate = false) => {
     if (!latestContext) return;
     const profile = store.getActiveProfile();
     const { fuelSettings } = store.state;
@@ -384,37 +390,38 @@ function setupEventListeners() {
     const fuelComparison = computeVehicleFuelComparison(
       profile,
       effectivePrices,
-      latestContext.dayScore.morningTrip.distanceKm || 35,
+      latestContext.dayScore.morningTrip.distanceKm || FUEL_CONFIG.defaultOneWayKm,
       fuelSettings
     );
     latestContext.profile = profile;
     latestContext.fuelSettings = fuelSettings;
     latestContext.effectivePrices = effectivePrices;
     latestContext.fuelComparison = fuelComparison;
+    latestContext.animate = animate;
     renderGarageView(latestContext);
-    renderCockpit(latestContext);
+    renderCockpit({ ...latestContext, animate: false });
   };
 
   document.getElementById('pump-mode-seg').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-pump-mode]');
     if (!btn) return;
     store.updateFuelSettings({ pumpMode: btn.dataset.pumpMode });
-    recalcFuelOnly();
+    recalcFuelOnly(true);
   });
 
   document.getElementById('pump-mode-controls').addEventListener('input', (e) => {
     if (e.target.id === 'slider-unmanned-discount') {
       store.updateFuelSettings({ unmannedDiscount: Number(e.target.value) });
-      recalcFuelOnly();
+      recalcFuelOnly(false);
     } else if (e.target.id === 'input-manual-e95') {
-      store.updateFuelSettings({ manualPrices: { euro95: Number(e.target.value) || 1.9 } });
-      recalcFuelOnly();
+      store.updateFuelSettings({ manualPrices: { euro95: Number(e.target.value) || FUEL_CONFIG.manualDefaults.euro95 } });
+      recalcFuelOnly(false);
     } else if (e.target.id === 'input-manual-e98') {
-      store.updateFuelSettings({ manualPrices: { super98: Number(e.target.value) || 2.1 } });
-      recalcFuelOnly();
+      store.updateFuelSettings({ manualPrices: { super98: Number(e.target.value) || FUEL_CONFIG.manualDefaults.super98 } });
+      recalcFuelOnly(false);
     } else if (e.target.id === 'input-manual-diesel') {
-      store.updateFuelSettings({ manualPrices: { diesel: Number(e.target.value) || 1.8 } });
-      recalcFuelOnly();
+      store.updateFuelSettings({ manualPrices: { diesel: Number(e.target.value) || FUEL_CONFIG.manualDefaults.diesel } });
+      recalcFuelOnly(false);
     }
   });
 
@@ -468,7 +475,7 @@ function setupEventListeners() {
     const btn = e.target.closest('[data-fuel-range]');
     if (!btn) return;
     store.updateFuelSettings({ chartRange: Number(btn.dataset.fuelRange) });
-    recalcFuelOnly();
+    recalcFuelOnly(true);
   });
 
   // Profiles, Gear & Backup listeners
@@ -558,14 +565,14 @@ function setupEventListeners() {
     store.updateActiveProfile((p) => {
       p.preferences.minTemp = Number(e.target.value);
     });
-    recalculateScoresWithoutRefetch();
+    recalculateScoresWithoutRefetch(false);
   });
 
   document.getElementById('slider-max-gusts').addEventListener('input', (e) => {
     store.updateActiveProfile((p) => {
       p.preferences.maxGusts = Number(e.target.value);
     });
-    recalculateScoresWithoutRefetch();
+    recalculateScoresWithoutRefetch(false);
   });
 
   // JSON Backup Export & Import
@@ -599,18 +606,19 @@ function setupEventListeners() {
   window.addEventListener('hashchange', handleHashNavigation);
 }
 
-function recalculateScoresWithoutRefetch() {
+function recalculateScoresWithoutRefetch(animate = true) {
   if (!latestContext) return;
-  scheduleRefresh(80);
+  scheduleRefresh(80, animate);
 }
 
 function init() {
+  pruneStaleWeatherCache();
   injectStaticIcons();
   applyTheme(store.state.settings.theme, true);
   handleHashNavigation();
   syncViewUI();
   setupEventListeners();
-  refreshAll(false);
+  refreshAll(false, true);
 }
 
 init();

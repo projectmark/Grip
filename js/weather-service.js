@@ -2,14 +2,39 @@
    GRIP (Ride Or Die 2.0) — KNMI Harmonie-AROME 2km Weerdienst (Open-Meteo)
    ========================================================================== */
 
-import { APP_META, NL_CITIES } from './config.js';
+import { API_CONFIG, APP_META, NL_CITIES } from './config.js';
 
 const L1_CACHE = new Map();
 const INFLIGHT = new Map();
-const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minuten
+const CACHE_TTL_MS = API_CONFIG.cache.weatherTtlMs;
 
-function coordKey(lat, lon) {
-  return `${Number(lat).toFixed(2)}_${Number(lon).toFixed(2)}`;
+export function pruneStaleWeatherCache() {
+  const today = getTodayDateString();
+  try {
+    const keysToRemove = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith(APP_META.weatherCachePrefix)) continue;
+      try {
+        const parsed = JSON.parse(localStorage.getItem(k));
+        if (!parsed || parsed.date !== today || Date.now() - parsed.timestamp > CACHE_TTL_MS) {
+          keysToRemove.push(k);
+        }
+      } catch {
+        keysToRemove.push(k);
+      }
+    }
+    for (const k of keysToRemove) {
+      localStorage.removeItem(k);
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
+function coordKey(lat, lon, slim = false) {
+  const dec = slim ? 1 : 2;
+  return `${Number(lat).toFixed(dec)}_${Number(lon).toFixed(dec)}`;
 }
 
 function getTodayDateString() {
@@ -51,13 +76,19 @@ function writeL2Cache(key, data) {
 
 export async function fetchPointForecast(lat, lon, options = {}) {
   const { slim = false, forceRefresh = false } = options;
-  const key = `${coordKey(lat, lon)}_${slim ? 'slim' : 'full'}`;
+  const key = `${coordKey(lat, lon, slim)}_${slim ? 'slim' : 'full'}`;
+  const fullKey = `${coordKey(lat, lon, false)}_full`;
+  const minForceIntervalMs = 15 * 1000;
+
+  const existingL1 = L1_CACHE.get(key) || (slim ? L1_CACHE.get(fullKey) : null);
+  if (existingL1 && existingL1.date === getTodayDateString()) {
+    const age = Date.now() - existingL1.timestamp;
+    if ((!forceRefresh && age < CACHE_TTL_MS) || (forceRefresh && age < minForceIntervalMs)) {
+      return existingL1.data;
+    }
+  }
 
   if (!forceRefresh) {
-    const l1 = L1_CACHE.get(key);
-    if (l1 && l1.date === getTodayDateString() && Date.now() - l1.timestamp < CACHE_TTL_MS) {
-      return l1.data;
-    }
     const l2 = readL2Cache(key);
     if (l2) {
       L1_CACHE.set(key, { timestamp: Date.now(), date: getTodayDateString(), data: l2 });
@@ -67,6 +98,9 @@ export async function fetchPointForecast(lat, lon, options = {}) {
 
   if (INFLIGHT.has(key)) {
     return INFLIGHT.get(key);
+  }
+  if (slim && INFLIGHT.has(fullKey)) {
+    return INFLIGHT.get(fullKey);
   }
 
   const requestPromise = (async () => {
@@ -85,10 +119,10 @@ export async function fetchPointForecast(lat, lon, options = {}) {
     const params = new URLSearchParams({
       latitude: Number(lat).toFixed(4),
       longitude: Number(lon).toFixed(4),
-      timezone: 'Europe/Amsterdam',
+      timezone: API_CONFIG.timezone,
       forecast_days: slim ? '3' : '7',
       minutely_15: minutelyVars,
-      models: 'knmi_seamless',
+      models: API_CONFIG.weatherModel,
     });
 
     if (!slim) {
@@ -107,21 +141,29 @@ export async function fetchPointForecast(lat, lon, options = {}) {
       params.set('past_hours', '3');
     }
 
-    const url = `https://api.open-meteo.com/v1/forecast?${params.toString()}`;
+    const url = `${API_CONFIG.weatherBaseUrl}?${params.toString()}`;
     let responseData = null;
 
     try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(7000) });
+      const res = await fetch(url, { signal: AbortSignal.timeout(API_CONFIG.timeouts.weather) });
+      if (res.status === 429) {
+        const cached = existingL1?.data || readL2Cache(key);
+        if (cached) return cached;
+        throw new Error('Open-Meteo limiet (429) — probeer over enkele seconden opnieuw');
+      }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       responseData = await res.json();
       responseData._modelUsed = 'KNMI Harmonie-AROME 2km (knmi_seamless)';
     } catch (err) {
+      if (String(err.message).includes('429')) throw err;
       // Fallback naar best_match als knmi_seamless tijdelijk een fout geeft
       console.warn('KNMI model fallback geactiveerd:', err.message);
       params.delete('models');
-      const fallbackUrl = `https://api.open-meteo.com/v1/forecast?${params.toString()}`;
-      const res2 = await fetch(fallbackUrl, { signal: AbortSignal.timeout(7000) });
+      const fallbackUrl = `${API_CONFIG.weatherBaseUrl}?${params.toString()}`;
+      const res2 = await fetch(fallbackUrl, { signal: AbortSignal.timeout(API_CONFIG.timeouts.weather) });
       if (!res2.ok) {
+        const cached = existingL1?.data || readL2Cache(key);
+        if (cached) return cached;
         throw new Error(`Weerdata ophalen mislukt (${res2.status})`);
       }
       responseData = await res2.json();
@@ -240,8 +282,8 @@ export async function searchDutchCities(query) {
   }
 
   try {
-    const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(clean)}&count=6&language=nl&format=json&countryCode=NL`;
-    const res = await fetch(url, { signal: AbortSignal.timeout(4000) });
+    const url = `${API_CONFIG.geocodingBaseUrl}?name=${encodeURIComponent(clean)}&count=6&language=nl&format=json&countryCode=NL`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(API_CONFIG.timeouts.geocode) });
     if (!res.ok) return localMatches;
     const data = await res.json();
     const remote = (data.results || []).map((r) => ({
@@ -271,7 +313,7 @@ export async function detectCurrentCity() {
   const pos = await new Promise((resolve, reject) => {
     navigator.geolocation.getCurrentPosition(resolve, reject, {
       enableHighAccuracy: false,
-      timeout: 8000,
+      timeout: API_CONFIG.timeouts.geolocation,
     });
   });
 
@@ -290,8 +332,8 @@ export async function detectCurrentCity() {
 
   let cityName = nearest.name;
   try {
-    const revUrl = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&accept-language=nl`;
-    const res = await fetch(revUrl, { signal: AbortSignal.timeout(4000) });
+    const revUrl = `${API_CONFIG.reverseGeocodeBaseUrl}?format=jsonv2&lat=${lat}&lon=${lon}&accept-language=nl`;
+    const res = await fetch(revUrl, { signal: AbortSignal.timeout(API_CONFIG.timeouts.reverseGeocode) });
     if (res.ok) {
       const json = await res.json();
       cityName =

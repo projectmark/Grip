@@ -11,6 +11,73 @@ export const APP_META = {
   fuelCacheKey: 'grip_cbs_fuel_v2',
 };
 
+export const API_CONFIG = {
+  timezone: 'Europe/Amsterdam',
+  weatherBaseUrl: 'https://api.open-meteo.com/v1/forecast',
+  weatherModel: 'knmi_seamless',
+  geocodingBaseUrl: 'https://geocoding-api.open-meteo.com/v1/search',
+  reverseGeocodeBaseUrl: 'https://nominatim.openstreetmap.org/reverse',
+  osrmBaseUrl: 'https://router.project-osrm.org/route/v1/driving',
+  cbsBaseUrl: 'https://opendata.cbs.nl/ODataApi/odata/80416NED/TypedDataSet',
+  timeouts: {
+    weather: 7000,
+    geocode: 4000,
+    reverseGeocode: 4000,
+    geolocation: 8000,
+    osrm: 6000,
+    cbs: 6500,
+  },
+  cache: {
+    weatherTtlMs: 10 * 60 * 1000,
+    fuelTtlMs: 12 * 60 * 60 * 1000,
+  },
+};
+
+export const ROUTE_CONFIG = {
+  intervalMinutes: 15,
+  minTailMinutes: 3,
+  fallbackRoadFactor: 1.28,
+  fallbackSpeedKmh: 76,
+  fallbackSteps: 16,
+  bucketDecimals: 1,
+  nearestCityRadiusKm: 16,
+  departureAlternativeOffsets: [-30, -15, 0, 15, 30, 45, 60, 90],
+  bestAltScoreMin: 80,
+  bestAltRainMaxMm: 0.1,
+  secondAltMinGain: 8,
+};
+
+export const FUEL_CONFIG = {
+  cbsLookbackDays: 120,
+  super98Spread: 0.195,
+  reserveFillFraction: 0.8,
+  workweeksPerYear: 48,
+  defaultOneWayKm: 35,
+  fallbackDaysCount: 90,
+  fallbackBasePrices: {
+    euro95: 2.196,
+    super98: 2.391,
+    diesel: 2.361,
+  },
+  manualDefaults: {
+    euro95: 2.19,
+    super98: 2.39,
+    diesel: 2.36,
+  },
+};
+
+export const BEAUFORT_LIMITS = [1, 5, 11, 19, 28, 38, 49, 61, 74, 88, 102, 117];
+
+export const GRIP_LEVELS = {
+  freezing: { percent: 25, label: 'Glad & vorstrisico', level: 'red' },
+  coldWet: { percent: 50, label: 'Koud & spekglad (< 7 °C)', level: 'yellow' },
+  heavyRain: { percent: 55, label: 'Glad & nat (zware regen)', level: 'yellow' },
+  autumnLeaves: { percent: 65, label: 'Nat herfstbladerdek', level: 'yellow' },
+  damp: { percent: 75, label: 'Vochtig asfalt', level: 'yellow' },
+  trace: { percent: 85, label: 'Licht vochtig wegdek', level: 'green' },
+  dry: { percent: 100, label: 'Optimaal droog', level: 'green' },
+};
+
 export const THRESHOLDS = {
   RAIN: {
     TRACE_MM: 0.05,
@@ -119,6 +186,20 @@ export const DEDUCTION_RULES = {
     instantNoGo: 30,
     red: 45,
     yellowOrColdWet: 78,
+  },
+  TRIP_EXPOSURE: {
+    briefMaxMm: 0.6,
+    intermittentMaxMm: 1.5,
+    strictDryPenalty: -15,
+    briefShowerBonus: 5,
+    briefShowerCap: 86,
+    sustainedOnShort: -14,
+    sustainedOnModerate: -10,
+    jacketSoak: -8,
+    pantsSoak: -6,
+    bootsSoak: -6,
+    glovesSoak: -5,
+    allWeatherFactor: 0.35,
   },
 };
 
