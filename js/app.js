@@ -101,11 +101,6 @@ function switchLanguage(nextLang, showToast = true) {
     document.querySelectorAll('#settings-lang-seg [data-lang-choice]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.langChoice === normalized);
     });
-    const langBtn = document.getElementById('btn-lang-toggle');
-    if (langBtn) {
-      langBtn.textContent = String(normalized).toUpperCase();
-      langBtn.setAttribute('aria-label', tr('topbar.langToggleAria', {}, 'Taal wisselen'));
-    }
   }
 
   if (showToast) {
@@ -310,12 +305,7 @@ function setupEventListeners() {
     }
   });
 
-  // Language toggle (topbar & settings)
-  document.getElementById('btn-lang-toggle')?.addEventListener('click', () => {
-    const cur = I18n ? I18n.getLanguage() : store.state.settings.language;
-    switchLanguage(cur === 'en' ? 'nl' : 'en', true);
-  });
-
+  // Language toggle (Settings view)
   document.getElementById('settings-lang-seg')?.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-lang-choice]');
     if (!btn) return;

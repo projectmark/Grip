@@ -42,8 +42,6 @@
         nextWorkday: 'Volgende werkdag',
         profileTitle: 'Wissel of bewerk actief profiel',
         refreshTitle: 'Ververs weer-, route- en brandstofdata',
-        langToggleTitle: 'Wissel van taal (Nederlands / English)',
-        langToggleAria: 'Taal wisselen, huidige taal Nederlands',
       },
       tab: {
         defaultTitle: '⛅ Grip - Ride Or Die 🏍️ Motorweer',
@@ -316,15 +314,15 @@
         maxGustsHelp: 'Boven 75 km/u geldt altijd een Instant No-Go (stormstoten).',
       },
       settings: {
-        appearanceTitle: 'Uiterlijk, taal en thema',
-        appearanceSubtitle: 'Kies de interfacetaal en schakel tussen licht, donker of automatisch thema',
-        themeLabel: 'Kleurthema',
+        langTitle: 'Taal / Language',
+        langSubtitle: 'Kies de taal van de interface. Je keuze blijft bewaard op dit apparaat en in je back-up.',
+        langAria: 'Taalkeuze',
+        appearanceTitle: 'Uiterlijk en thema',
+        appearanceSubtitle: 'Kies een licht, donker of automatisch thema',
         themeAria: 'Themakeuze',
         themeLight: '☀️ Licht',
         themeAuto: '🌓 Automatisch',
         themeDark: '🌙 Donker',
-        langLabel: 'Taal / Language',
-        langAria: 'Taalkeuze',
         displayTitle: 'Weergave en rust in de interface',
         displaySubtitle: 'Bepaal hoeveel detail je in één oogopslag wilt zien',
         hideScoresTitle: 'Alleen eindscore tonen (puntensysteem verbergen)',
@@ -899,8 +897,6 @@
         nextWorkday: 'Next workday',
         profileTitle: 'Switch or edit active profile',
         refreshTitle: 'Refresh weather, route and fuel data',
-        langToggleTitle: 'Switch language (Nederlands / English)',
-        langToggleAria: 'Switch language, current language English',
       },
       tab: {
         defaultTitle: '⛅ Grip - Ride Or Die 🏍️ Moto Weather',
@@ -1173,15 +1169,15 @@
         maxGustsHelp: 'Above 75 km/h always triggers an Instant No-Go (storm gusts).',
       },
       settings: {
-        appearanceTitle: 'Appearance, Language & Theme',
-        appearanceSubtitle: 'Choose the interface language and switch between light, dark or automatic theme',
-        themeLabel: 'Colour theme',
+        langTitle: 'Taal / Language',
+        langSubtitle: 'Choose the interface language. Your choice is saved on this device and in your backup.',
+        langAria: 'Language choice',
+        appearanceTitle: 'Appearance & Theme',
+        appearanceSubtitle: 'Switch between light, dark or automatic theme',
         themeAria: 'Theme choice',
         themeLight: '☀️ Light',
         themeAuto: '🌓 Automatic',
         themeDark: '🌙 Dark',
-        langLabel: 'Taal / Language',
-        langAria: 'Language choice',
         displayTitle: 'Display & Interface Simplicity',
         displaySubtitle: 'Control how much scoring detail is shown at a glance',
         hideScoresTitle: 'Show final score only (hide intermediate scores)',
@@ -1949,11 +1945,6 @@
     root.querySelectorAll('[data-i18n-alt]').forEach((el) => {
       el.setAttribute('alt', t(el.dataset.i18nAlt));
     });
-
-    const langBtn = root.getElementById ? root.getElementById('btn-lang-toggle') : null;
-    if (langBtn) {
-      langBtn.textContent = currentLanguage.toUpperCase();
-    }
   }
 
   global.GRIP = global.GRIP || {};

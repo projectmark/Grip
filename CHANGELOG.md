@@ -8,7 +8,7 @@ Alle wijzigingen in **Grip - Ride Or Die** staan hieronder per versie beschreven
 
 ### Nieuw
 - **Tweetalige ondersteuning (Nederlands standaard en Engels):** nieuwe module [i18n.js](js/i18n.js) op `window.GRIP.I18n` met volledige woordenboeken voor `nl` en `en`, inclusief 100% `file://`-compatibiliteit zonder build-stap of losse vertaalmappen.
-- **Directe taalwissel in topbalk en Instellingen:** schakel via de taalknop in de topbalk (`#btn-lang-toggle`) of onder *Instellingen* tussen *Nederlands* en *English*. De taalkeuze blijft bewaard in `localStorage` en JSON-back-ups.
+- **Taalkeuze onder Instellingen:** schakel op een eigen kaart *Taal / Language* bovenin *Instellingen* tussen *Nederlands* en *English*. De taalkeuze blijft bewaard in `localStorage` en JSON-back-ups.
 - **Locale-afhankelijke opmaak:** getallen, eurobedragen en datums in Cockpit, grafieken, Route 15m en Uitleg volgen automatisch `nl-NL` (komma) of `en-GB` (punt).
 
 ### Verbeterd

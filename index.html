@@ -81,7 +81,6 @@
             <span id="top-profile-name">Standaard Profiel</span>
           </button>
 
-          <button class="icon-btn tonal lang-toggle-btn mono" id="btn-lang-toggle" type="button" data-i18n-title="topbar.langToggleTitle" data-i18n-aria="topbar.langToggleAria" title="Wissel van taal (Nederlands / English)" aria-label="Taal wisselen, huidige taal Nederlands">NL</button>
           <button class="icon-btn tonal" id="btn-refresh-all" type="button" data-i18n-title="topbar.refreshTitle" title="Ververs weer-, route- en brandstofdata" data-icon="refresh"></button>
           <button class="icon-btn tonal" id="btn-simple-top" type="button" data-i18n-title="nav.simpleTitle" title="Stuur- / kioskmodus" data-icon="speed"></button>
           <button class="icon-btn tonal" id="btn-settings-top" type="button" data-nav="settings" data-i18n-title="nav.settingsTitle" title="Instellingen" data-icon="settings"></button>
@@ -550,31 +549,30 @@
              VIEW 6: INSTELLINGEN
              ================================================================ -->
         <section class="view-panel" id="view-settings" data-view="settings">
+          <article class="m3-card elevated" id="settings-language-card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title" data-i18n="settings.langTitle">Taal / Language</h3>
+                <p class="card-subtitle" data-i18n="settings.langSubtitle">Kies de taal van de interface. Je keuze blijft bewaard op dit apparaat en in je back-up.</p>
+              </div>
+            </div>
+            <div class="m3-segmented" id="settings-lang-seg" role="group" data-i18n-aria="settings.langAria" aria-label="Taalkeuze" style="align-self:flex-start;">
+              <button class="m3-seg-btn active" type="button" data-lang-choice="nl" lang="nl">🇳🇱 Nederlands</button>
+              <button class="m3-seg-btn" type="button" data-lang-choice="en" lang="en">🇬🇧 English</button>
+            </div>
+          </article>
+
           <article class="m3-card elevated">
             <div class="card-header">
               <div>
-                <h3 class="card-title" data-i18n="settings.appearanceTitle">Uiterlijk, taal en thema</h3>
-                <p class="card-subtitle" data-i18n="settings.appearanceSubtitle">Kies de interfacetaal en schakel tussen licht, donker of automatisch thema</p>
+                <h3 class="card-title" data-i18n="settings.appearanceTitle">Uiterlijk en thema</h3>
+                <p class="card-subtitle" data-i18n="settings.appearanceSubtitle">Kies een licht, donker of automatisch thema</p>
               </div>
             </div>
-
-            <div class="settings-appearance-grid">
-              <div class="settings-appearance-col">
-                <span class="settings-group-label" data-i18n="settings.themeLabel">Kleurthema</span>
-                <div class="m3-segmented" id="settings-theme-seg" role="group" data-i18n-aria="settings.themeAria" aria-label="Themakeuze" style="align-self:flex-start;">
-                  <button class="m3-seg-btn active" type="button" data-theme-choice="light" data-i18n="settings.themeLight">☀️ Licht</button>
-                  <button class="m3-seg-btn" type="button" data-theme-choice="auto" data-i18n="settings.themeAuto">🌓 Automatisch</button>
-                  <button class="m3-seg-btn" type="button" data-theme-choice="dark" data-i18n="settings.themeDark">🌙 Donker</button>
-                </div>
-              </div>
-
-              <div class="settings-appearance-col">
-                <span class="settings-group-label" data-i18n="settings.langLabel">Taal / Language</span>
-                <div class="m3-segmented" id="settings-lang-seg" role="group" data-i18n-aria="settings.langAria" aria-label="Taalkeuze" style="align-self:flex-start;">
-                  <button class="m3-seg-btn active" type="button" data-lang-choice="nl">🇳🇱 Nederlands</button>
-                  <button class="m3-seg-btn" type="button" data-lang-choice="en">🇬🇧 English</button>
-                </div>
-              </div>
+            <div class="m3-segmented" id="settings-theme-seg" role="group" data-i18n-aria="settings.themeAria" aria-label="Themakeuze" style="align-self:flex-start;">
+              <button class="m3-seg-btn active" type="button" data-theme-choice="light" data-i18n="settings.themeLight">☀️ Licht</button>
+              <button class="m3-seg-btn" type="button" data-theme-choice="auto" data-i18n="settings.themeAuto">🌓 Automatisch</button>
+              <button class="m3-seg-btn" type="button" data-theme-choice="dark" data-i18n="settings.themeDark">🌙 Donker</button>
             </div>
           </article>
 

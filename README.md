@@ -1,6 +1,6 @@
 # Grip - Ride Or Die
 
-**Grip** (`v2.3.0`) is een serverloze Material Design 3 webapplicatie voor Nederlandse motorrijders. De app combineert woon-werk routeanalyse met 15-minuten KNMI-weerdata, een persoonlijke kledingkast en een brandstofkostenvergelijker. Je opent de app rechtstreeks vanaf schijf (`file://`) of via GitHub Pages, zonder build-stap of backend. Standaard opent Grip in het Nederlands; via de topbalk of Instellingen schakel je direct om naar Engels.
+**Grip** (`v2.3.0`) is een serverloze Material Design 3 webapplicatie voor Nederlandse motorrijders. De app combineert woon-werk routeanalyse met 15-minuten KNMI-weerdata, een persoonlijke kledingkast en een brandstofkostenvergelijker. Je opent de app rechtstreeks vanaf schijf (`file://`) of via GitHub Pages, zonder build-stap of backend. Standaard opent Grip in het Nederlands; onder *Instellingen* schakel je direct om naar Engels.
 
 ---
 
@@ -41,7 +41,7 @@
 - **JSON-back-up:** exporteer en importeer alle profielen en instellingen als `.json`-bestand. Profielen uit schema v2 migreren automatisch naar `schemaVersion: 3`.
 
 ### Instellingen, Stuurmodus, Uitleg en talen
-- **Nederlands en Engels (`nl` standaard / `en`):** wissel direct via de taalknop in de topbalk (`NL` / `EN`) of onder *Instellingen*. Taalwissels vertalen interface, scores, kledingadvies, getalnotatie (`nl-NL` of `en-GB`) en browsertabblad direct in het geheugen zonder extra API-calls. De keuze blijft bewaard in `localStorage` en JSON-back-ups.
+- **Nederlands en Engels (`nl` standaard / `en`):** wissel onder *Instellingen* bij *Taal / Language* direct tussen Nederlands en Engels. Taalwissels vertalen interface, scores, kledingadvies, getalnotatie (`nl-NL` of `en-GB`) en browsertabblad direct in het geheugen zonder extra API-calls. De keuze blijft bewaard in `localStorage` en JSON-back-ups.
 - **Uitleg en documentatie:** volwaardige, doorzoekbare documentatiepagina als hoofdtabblad met categoriefilters (*Huidige score-opbouw*, *Hoe Grip werkt*, *Puntensysteem en drempels*, *Kledingkast en regenlogica*, *Databronnen en cachestatus*). Alle drempels in de UI komen rechtstreeks uit [js/config.js](js/config.js).
 - **Dynamisch browsertabblad en vectorlogo:** het tabblad toont de actuele weer-emoji, korte naam `Grip - Ride Or Die`, temperatuur en dagstatus met een live meebewegende vector-favicon.
 - **Thema en interface:** kies uit *Licht*, *Automatisch* (op basis van dag/nacht) of *Donker* en verberg naar wens tussenscores zodat alleen het eindverdict zichtbaar blijft.

@@ -214,15 +214,6 @@ button, input, select {
   color: var(--md-sys-color-on-secondary-container);
 }
 
-.lang-toggle-btn {
-  width: auto;
-  min-width: 40px;
-  padding: 0 11px;
-  font-size: 0.78rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-}
-
 .icon-svg {
   width: 22px;
   height: 22px;
@@ -1416,25 +1407,6 @@ button, input, select {
 /* ==========================================================================
    Settings View & M3 Switch
    ========================================================================== */
-.settings-appearance-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--md-space-5);
-  align-items: flex-start;
-}
-
-.settings-appearance-col {
-  display: flex;
-  flex-direction: column;
-  gap: var(--md-space-2);
-}
-
-.settings-group-label {
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--md-sys-color-on-surface-variant);
-}
-
 .settings-switch-row {
   display: flex;
   align-items: center;

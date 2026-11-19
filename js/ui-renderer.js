@@ -2361,11 +2361,6 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
     document.querySelectorAll('#settings-lang-seg [data-lang-choice]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.langChoice === lang);
     });
-    const langToggleBtn = document.getElementById('btn-lang-toggle');
-    if (langToggleBtn) {
-      langToggleBtn.textContent = String(lang).toUpperCase();
-      langToggleBtn.setAttribute('aria-label', tr('topbar.langToggleAria', {}, `Taal wisselen (${lang})`));
-    }
     const hideToggle = document.getElementById('toggle-hide-intermediate-scores');
     if (hideToggle) {
       hideToggle.checked = Boolean(settings.hideIntermediateScores);
