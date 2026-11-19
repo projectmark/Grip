@@ -9,12 +9,13 @@
   --md-sys-typescale-font-plain: 'Plus Jakarta Sans', 'Roboto', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --md-sys-typescale-font-mono: 'JetBrains Mono', 'Roboto Mono', ui-monospace, SFMono-Regular, monospace;
 
-  /* M3 Shape Scale */
+  /* M3 Shape Scale (Expressive) */
   --md-sys-shape-corner-extra-small: 4px;
-  --md-sys-shape-corner-small: 8px;
-  --md-sys-shape-corner-medium: 12px;
-  --md-sys-shape-corner-large: 18px;
-  --md-sys-shape-corner-extra-large: 24px;
+  --md-sys-shape-corner-small: 10px;
+  --md-sys-shape-corner-medium: 16px;
+  --md-sys-shape-corner-large: 22px;
+  --md-sys-shape-corner-extra-large: 28px;
+  --md-sys-shape-corner-hero: 32px;
   --md-sys-shape-corner-full: 9999px;
 
   /* M3 Spacing (4px baseline grid) */

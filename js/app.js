@@ -235,6 +235,29 @@ function setupEventListeners() {
   document.getElementById('btn-goto-garage').addEventListener('click', () => setActiveView('garage'));
   document.getElementById('top-profile-pill').addEventListener('click', () => setActiveView('profiles'));
 
+  // Cockpit interactieve uitwijk-tip en garage-link
+  document.getElementById('cockpit-live-fuel-wrap').addEventListener('click', (e) => {
+    const altBtn = e.target.closest('[data-cockpit-apply-alt]');
+    if (altBtn) {
+      const [dir, shiftRaw] = altBtn.dataset.cockpitApplyAlt.split(':');
+      const shift = Number(shiftRaw);
+      if (!shift) return;
+      const timeKey = dir === 'evening' ? 'eveningTime' : 'morningTime';
+      store.updateActiveProfile((p) => {
+        const [hh, mm] = p.route[timeKey].split(':').map(Number);
+        const dt = new Date(2026, 0, 1, hh, mm, 0);
+        dt.setMinutes(dt.getMinutes() + shift);
+        p.route[timeKey] = `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+      });
+      showSnackbar(`${dir === 'evening' ? 'Terugrit' : 'Heenrit'} vertrektijd aangepast (${shift > 0 ? '+' : ''}${shift} min)`);
+      scheduleRefresh(20);
+      return;
+    }
+    if (e.target.closest('[data-cockpit-goto-garage]')) {
+      setActiveView('garage');
+    }
+  });
+
   // Day mode toggle
   document.querySelectorAll('[data-day-mode]').forEach((btn) => {
     btn.addEventListener('click', () => {

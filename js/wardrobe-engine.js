@@ -338,8 +338,24 @@
       }
     }
 
+    let shortNote = parts.join(' · ');
+    if (rainStatus === 'soaked' && tempStatus === 'too_cold') {
+      shortNote = `Slaat door · te fris voor ${minTempC.toFixed(0)} °C`;
+    } else if (rainStatus === 'soaked' && tempStatus === 'too_warm') {
+      shortNote = `Slaat door · warm bij ${maxTempC.toFixed(0)} °C`;
+    } else if (rainStatus === 'soaked') {
+      shortNote = zoneCfg.id === 'boots' ? 'Risico op natte sokken (niet waterdicht)' : 'Slaat door bij echte regen';
+    } else if (rainStatus === 'borderline') {
+      shortNote = 'Wordt licht vochtig bij een buitje';
+    } else if (tempStatus === 'too_cold') {
+      shortNote = `Te fris voor ${minTempC.toFixed(0)} °C`;
+    } else if (tempStatus === 'too_warm') {
+      shortNote = `Warm bij ${maxTempC.toFixed(0)} °C`;
+    }
+
     return {
       reason: parts.join(' · '),
+      shortNote,
       missingHint: hints.length ? hints.join(' ') : null,
     };
   }
@@ -362,6 +378,7 @@
           rainCoverLabel: rainCover.label,
           title: `${zoneCfg.singular}: ontbreekt in kast`,
           reason: `Wel ${rainCover.label}, maar geen basis-${zoneCfg.singular.toLowerCase()} ingesteld`,
+          shortNote: `Geen basis-${zoneCfg.singular.toLowerCase()} in je kast`,
           missingHint: `Voeg een ${zoneCfg.singular.toLowerCase()} toe in je Kledingkast.`,
         };
       }
@@ -375,6 +392,7 @@
         rainCoverLabel: null,
         title: `${zoneCfg.singular}: ontbreekt in kast`,
         reason: `Geen ${zoneCfg.singular.toLowerCase()} in je kledingkast`,
+        shortNote: `Geen ${zoneCfg.singular.toLowerCase()} in je kast`,
         missingHint: `Voeg een ${zoneCfg.singular.toLowerCase()} toe via Kledingkast.`,
       };
     }
@@ -408,6 +426,7 @@
       rainCoverLabel: best.rainCoverLabel,
       title: `${best.item.label}${titleSuffix}`,
       reason: narrative.reason,
+      shortNote: narrative.shortNote,
       missingHint: narrative.missingHint,
     };
   }
@@ -594,18 +613,22 @@
         z.status === 'missing' ? 'missing' : z.status === 'compromise' ? 'warn' : z.status === 'layered' ? 'layered' : 'owned';
       items.push({
         zoneId: zCfg.id,
+        isAccessory: false,
         emoji: z.selectedItem?.heated ? '🔥' : zCfg.emoji,
         title: z.title,
         reason: z.reason,
+        shortNote: z.shortNote || z.reason,
         status: itemStatus,
         missingHint: z.missingHint,
       });
     }
 
-    // Conditionele extra-kaarten
+    // Conditionele extra-kaarten (accessoires voor onderweg)
     if (worstExposure.key !== 'DRY') {
       items.push({
         zoneId: 'extra_pinlock',
+        isAccessory: true,
+        shortLabel: 'Pinlock',
         emoji: '🪖',
         title: 'Pinlock anti-condens vizier',
         reason: 'Voorkomt beslaan tijdens regen en vochtige lucht',
@@ -615,6 +638,8 @@
     } else if (hasGlare || maxTemp > 20) {
       items.push({
         zoneId: 'extra_sunvisor',
+        isAccessory: true,
+        shortLabel: 'Zonnevizier',
         emoji: '🕶️',
         title: 'Zonnevizier / donker vizier',
         reason: hasGlare ? 'Laagstaande zon recht in je rijrichting!' : 'Helder weer onderweg',
@@ -626,6 +651,8 @@
     if (minTemp <= rules.collarAdviceMaxTempC) {
       items.push({
         zoneId: 'extra_collar',
+        isAccessory: true,
+        shortLabel: 'Windkol',
         emoji: '🧣',
         title: 'Windkol / nekwarmer',
         reason: `Houdt tocht uit je jas bij ${minTemp.toFixed(1).replace('.', ',')} °C`,
@@ -638,6 +665,8 @@
       if (extras.thermal_baselayer) {
         items.push({
           zoneId: 'thermal_baselayer',
+          isAccessory: true,
+          shortLabel: 'Thermokleding',
           emoji: '🧶',
           title: 'Thermokleding / merino onderlaag',
           reason: `Extra basiswarmte bij ${minTemp.toFixed(1).replace('.', ',')} °C`,
@@ -648,6 +677,8 @@
       if (extras.heated_grips) {
         items.push({
           zoneId: 'heated_grips',
+          isAccessory: true,
+          shortLabel: 'Handvatverwarming',
           emoji: '🔥',
           title: 'Handvatverwarming aan',
           reason: 'Verwarmt handpalmen bij koud weer',

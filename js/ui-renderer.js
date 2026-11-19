@@ -194,8 +194,56 @@ function verdictLabel(verdict) {
   return '--';
 }
 
+  function renderMiniFuelSparkline(series, currentModePrice) {
+  const slice = Array.isArray(series) ? series.slice(-14) : [];
+  if (slice.length < 2) return '';
+
+  const vals = slice.map((pt) => Number(pt.euro95 ?? 0));
+  const minVal = Math.min(...vals);
+  const maxVal = Math.max(...vals);
+  const span = Math.max(0.02, maxVal - minVal);
+
+  const W = 120;
+  const H = 34;
+  const padX = 3;
+  const padY = 4;
+  const pts = vals.map((v, i) => ({
+    x: padX + (i / (vals.length - 1)) * (W - padX * 2),
+    y: padY + ((maxVal - v) / span) * (H - padY * 2),
+  }));
+
+  const lineD = buildMonotoneSvgPath(pts);
+  const areaD = `${lineD} L${pts[pts.length - 1].x.toFixed(1)},${H} L${pts[0].x.toFixed(1)},${H} Z`;
+  const delta = vals[vals.length - 1] - vals[0];
+  const deltaCls = delta < -0.004 ? 'down' : delta > 0.004 ? 'up' : 'flat';
+  const arrow = delta < -0.004 ? '↓' : delta > 0.004 ? '↑' : '→';
+  const deltaTxt =
+    Math.abs(delta) < 0.005
+      ? '14d: stabiel'
+      : `14d: ${arrow} ${delta > 0 ? '+' : '-'}${fmtEur(Math.abs(delta), 2)}`;
+
+  return `
+    <button class="cockpit-sparkline-row" type="button" data-cockpit-goto-garage="true" title="Open Garage & brandstofprijstrend">
+      <div class="cockpit-sparkline-meta">
+        <span style="font-size:0.75rem; color:var(--md-sys-color-on-surface-variant); font-weight:600;">Prijstrend Euro 95 (${fmtEur(currentModePrice, 3)}/L)</span>
+        <span class="fuel-delta-badge ${deltaCls} mono">${deltaTxt}</span>
+      </div>
+      <svg class="mini-sparkline-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="cockpit-spark-grad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="var(--fuel-color-e95)" stop-opacity="0.28" />
+            <stop offset="100%" stop-color="var(--fuel-color-e95)" stop-opacity="0.02" />
+          </linearGradient>
+        </defs>
+        <path d="${areaD}" fill="url(#cockpit-spark-grad)" />
+        <path d="${lineD}" fill="none" stroke="var(--fuel-color-e95)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
+      </svg>
+    </button>
+  `;
+}
+
   function renderCockpit(ctx) {
-  const { dayScore, originForecast, fuelComparison, effectivePrices, profile, targetDate, dayMode, animate = true } = ctx;
+  const { dayScore, originForecast, fuelData, fuelComparison, effectivePrices, profile, targetDate, dayMode, animate = true } = ctx;
   const { score, verdict, verdictMeta, morningTrip, eveningTrip, weakestTrip, gearAdvice } = dayScore;
 
   document.documentElement.setAttribute('data-verdict', verdict);
@@ -319,9 +367,12 @@ function verdictLabel(verdict) {
     ? '☀️ Laagstaande zon op route'
     : `Gevoelstemp tot ${fmtNum(minApp, 1)} °C`;
 
-  // Gear advice banner + items
+  // Gear advice banner + compact 4-zone rows + accessory chips
   const req = gearAdvice?.requirementSummary;
   const gearItems = Array.isArray(gearAdvice?.items) ? gearAdvice.items : Array.isArray(gearAdvice) ? gearAdvice : [];
+  const mainGear = gearItems.filter((g) => !g.isAccessory);
+  const extraGear = gearItems.filter((g) => g.isAccessory);
+
   const bannerEl = document.getElementById('cockpit-gear-banner');
   if (bannerEl) {
     if (req) {
@@ -329,7 +380,7 @@ function verdictLabel(verdict) {
       bannerEl.innerHTML = `
         <div class="gear-requirement-banner ${escapeHtml(req.closetStatus)}">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-            <strong style="font-size:0.86rem;">${escapeHtml(req.weatherHeadline)}</strong>
+            <strong style="font-size:0.88rem;">${escapeHtml(req.weatherHeadline)}</strong>
             <span class="status-badge ${badgeClass(req.closetStatus)}">${closetBadgeLabel}</span>
           </div>
           <div style="font-size:0.8rem; color:var(--md-sys-color-on-surface-variant);">${escapeHtml(req.closetVerdict)}</div>
@@ -345,71 +396,140 @@ function verdictLabel(verdict) {
     }
   }
 
-  const itemBadgeMap = {
-    owned: '',
+  const rowBadgeMap = {
+    owned: '<span class="status-badge status-green">✓ Gedekt</span>',
     layered: '<span class="status-badge status-blue">Met laag</span>',
     warn: '<span class="status-badge status-yellow">Compromis</span>',
     missing: '<span class="status-badge status-red">Ontbreekt</span>',
   };
 
-  document.getElementById('cockpit-gear-list').innerHTML = gearItems
+  document.getElementById('cockpit-gear-list').innerHTML = mainGear
     .map(
       (g) => `
-      <div class="gear-item ${g.status || 'owned'}">
-        <span class="gear-emoji">${g.emoji}</span>
-        <div style="flex:1; min-width:0;">
-          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px;">
-            <div style="font-weight:700; font-size:0.88rem;">${escapeHtml(g.title)}</div>
-            ${itemBadgeMap[g.status] || ''}
-          </div>
-          <div style="font-size:0.78rem; color:var(--md-sys-color-on-surface-variant);">${escapeHtml(g.reason)}</div>
-          ${
-            g.missingHint
-              ? `<div style="font-size:0.74rem; color:${g.status === 'missing' ? 'var(--m3-status-red-main)' : 'var(--m3-status-yellow-main)'}; font-weight:600; margin-top:2px;">⚠ ${escapeHtml(g.missingHint)}</div>`
-              : ''
-          }
+      <div class="gear-row ${g.status || 'owned'}" title="${escapeHtml(g.missingHint || g.reason)}">
+        <span class="gear-row-icon">${g.emoji}</span>
+        <div class="gear-row-main">
+          <div class="gear-row-title">${escapeHtml(g.title)}</div>
+          <div class="gear-row-note">${escapeHtml(g.shortNote || g.reason)}</div>
         </div>
+        ${rowBadgeMap[g.status] || ''}
       </div>`
     )
     .join('');
 
-  // Live weather + quick fuel summary
+  const extrasEl = document.getElementById('cockpit-gear-extras');
+  if (extrasEl) {
+    if (extraGear.length > 0) {
+      extrasEl.innerHTML = `
+        <span class="gear-extras-label">Extra's onderweg:</span>
+        <div class="gear-extras-chips">
+          ${extraGear
+            .map((g) => {
+              const label = g.shortLabel || g.title;
+              const suffix = g.status === 'owned' ? ' ✓' : ' · aanbevolen';
+              return `<span class="gear-extra-chip ${g.status || 'owned'}" title="${escapeHtml(g.missingHint || g.reason)}">${g.emoji} ${escapeHtml(label)}${suffix}</span>`;
+            })
+            .join('')}
+        </div>
+      `;
+    } else {
+      extrasEl.innerHTML = '';
+    }
+  }
+
+  // Live weather hero + Heen/Terug snapshot + Fuel & Sparkline
   const cur = originForecast?.current || {};
   const curWmo = getWmoInfo(cur.weather_code ?? 1);
   const curHourVis = originForecast?.hourly?.visibility?.[0];
+  const curTempVal = cur.temperature_2m ?? minT;
+  const curAppVal = cur.apparent_temperature ?? minApp;
   document.getElementById('live-city-subtitle').textContent = `${profile.route.origin.name} nu · ${effectivePrices.modeLabel}`;
-  document.getElementById('cockpit-live-fuel-wrap').innerHTML = `
-    <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; margin-bottom:14px;">
-      <div class="cp-stat" style="flex-direction:column; align-items:flex-start;">
-        <span class="card-subtitle">Nu buiten</span>
-        <strong class="mono">${curWmo.emoji} ${fmtNum(cur.temperature_2m ?? minT, 1)} °C</strong>
+
+  const renderLegMini = (dirLabel, emoji, trip) => `
+    <div class="commute-leg-card">
+      <div class="commute-leg-top">
+        <span>${emoji} ${dirLabel} <span class="mono">${escapeHtml(trip.departureClock)}</span></span>
+        <span class="status-badge ${badgeClass(trip.verdict)} mono">${hidePoints ? verdictLabel(trip.verdict) : `${trip.score} pt`}</span>
       </div>
-      <div class="cp-stat" style="flex-direction:column; align-items:flex-start;">
-        <span class="card-subtitle">Wind / Stoot</span>
-        <strong class="mono">${Math.round(cur.wind_speed_10m ?? WEATHER_DEFAULTS.fallbackCurrentWindKmh)} / ${Math.round(cur.wind_gusts_10m ?? WEATHER_DEFAULTS.fallbackCurrentGustsKmh)} km/u</strong>
-      </div>
-      <div class="cp-stat" style="flex-direction:column; align-items:flex-start;">
-        <span class="card-subtitle">Zicht / Druk</span>
-        <strong class="mono">${curHourVis ? Math.round(curHourVis / 1000) : '>10'} km · ${Math.round(cur.surface_pressure ?? WEATHER_DEFAULTS.fallbackPressureHpa)} hPa</strong>
+      <div class="commute-leg-detail">
+        <strong class="mono">${fmtNum(trip.summary.minTemp, 0)}–${fmtNum(trip.summary.maxTemp, 0)} °C</strong>
+        <span>· ${escapeHtml(trip.rainExposure?.shortLabel || 'Droog')}${trip.summary.maxRainMm >= 0.1 ? ` (${fmtNum(trip.summary.maxRainMm, 1)} mm)` : ''}</span>
       </div>
     </div>
-    <div style="padding:14px; border-radius:12px; background:var(--md-sys-color-surface-container-low); display:flex; flex-direction:column; gap:10px;">
+  `;
+
+  const mAlt = (morningTrip.alternatives || []).find((a) => a.bestAlternative && a.shiftMin !== 0);
+  const eAlt = (eveningTrip.alternatives || []).find((a) => a.bestAlternative && a.shiftMin !== 0);
+  let bestAltEntry = null;
+  if (weakestTrip?.direction === 'evening') {
+    if (eAlt) bestAltEntry = { dir: 'evening', alt: eAlt };
+    else if (mAlt) bestAltEntry = { dir: 'morning', alt: mAlt };
+  } else {
+    if (mAlt) bestAltEntry = { dir: 'morning', alt: mAlt };
+    else if (eAlt) bestAltEntry = { dir: 'evening', alt: eAlt };
+  }
+
+  const motoCheaper = fuelComparison.dailyDiff >= 0;
+  const savingsText = motoCheaper
+    ? `Motor ${fmtEur(fuelComparison.dailyDiff, 2)}/dag goedkoper`
+    : `Auto ${fmtEur(Math.abs(fuelComparison.dailyDiff), 2)}/dag goedkoper`;
+
+  document.getElementById('cockpit-live-fuel-wrap').innerHTML = `
+    <div class="live-weather-hero">
+      <div class="live-weather-primary">
+        <span class="live-weather-emoji">${curWmo.emoji}</span>
+        <div>
+          <div class="m3-display-kpi mono">${fmtNum(curTempVal, 1)} °C</div>
+          <div style="font-size:0.78rem; color:var(--md-sys-color-on-surface-variant);">
+            ${escapeHtml(curWmo.label)} · Gevoel <strong class="mono">${fmtNum(curAppVal, 0)} °C</strong>
+          </div>
+        </div>
+      </div>
+      <div class="live-specs-strip">
+        <div class="live-spec-item">
+          <span class="live-spec-label">Wind / Stoot</span>
+          <strong class="mono">${Math.round(cur.wind_speed_10m ?? WEATHER_DEFAULTS.fallbackCurrentWindKmh)} / ${Math.round(cur.wind_gusts_10m ?? WEATHER_DEFAULTS.fallbackCurrentGustsKmh)} km/u</strong>
+        </div>
+        <div class="live-spec-item">
+          <span class="live-spec-label">Zicht / Druk</span>
+          <strong class="mono">${curHourVis ? Math.round(curHourVis / 1000) : '>10'} km · ${Math.round(cur.surface_pressure ?? WEATHER_DEFAULTS.fallbackPressureHpa)} hPa</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="commute-compare-panel">
+      <div class="commute-leg-grid">
+        ${renderLegMini('Heen', '🌅', morningTrip)}
+        ${renderLegMini('Terug', '🌆', eveningTrip)}
+      </div>
+      ${
+        bestAltEntry
+          ? `<button class="cockpit-alt-tip" type="button" data-cockpit-apply-alt="${bestAltEntry.dir}:${Number(bestAltEntry.alt.shiftMin)}">
+               <span>💡 Tip: vertrek ${bestAltEntry.dir === 'morning' ? 'heen' : 'terug'} om <strong class="mono">${escapeHtml(bestAltEntry.alt.clockTime)}</strong> (${escapeHtml(bestAltEntry.alt.label)}) voor een betere rit</span>
+               <span style="font-weight:800;">Pas aan →</span>
+             </button>`
+          : ''
+      }
+    </div>
+
+    <div class="cockpit-fuel-panel">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-        <span style="font-weight:700; font-size:0.88rem;">⛽ ${escapeHtml(effectivePrices.modeLabel)}</span>
-        <span class="mono" style="font-size:0.82rem; color:var(--md-sys-color-on-surface-variant);">E10 ${fmtEur(effectivePrices.euro95, 3)}/L</span>
+        <span style="font-weight:700; font-size:0.86rem;">⛽ ${escapeHtml(effectivePrices.modeLabel)}</span>
+        <span class="status-badge ${motoCheaper ? 'status-green' : 'status-yellow'} mono">${savingsText}</span>
       </div>
-      <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; font-size:0.83rem;">
-        <div>
-          <div style="color:var(--md-sys-color-on-surface-variant);">🏍️ ${escapeHtml(fuelComparison.moto.name)}</div>
+      <div class="cockpit-fuel-grid">
+        <div class="cockpit-vehicle-box">
+          <div class="cockpit-vehicle-name">🏍️ ${escapeHtml(fuelComparison.moto.name)}</div>
           <strong class="mono">Volle tank ${fmtEur(fuelComparison.moto.fullTankCost)}</strong>
-          <div style="font-size:0.76rem; color:var(--md-sys-color-on-surface-variant);">Dagretour ${fmtEur(fuelComparison.moto.roundTripCost)} · ~${fuelComparison.moto.rangeKm} km</div>
+          <div class="cockpit-vehicle-sub">Dagretour <span class="mono">${fmtEur(fuelComparison.moto.roundTripCost)}</span> · ~${fuelComparison.moto.rangeKm} km</div>
         </div>
-        <div>
-          <div style="color:var(--md-sys-color-on-surface-variant);">🚗 ${escapeHtml(fuelComparison.car.name)}</div>
+        <div class="cockpit-vehicle-box">
+          <div class="cockpit-vehicle-name">🚗 ${escapeHtml(fuelComparison.car.name)}</div>
           <strong class="mono">Volle tank ${fmtEur(fuelComparison.car.fullTankCost)}</strong>
-          <div style="font-size:0.76rem; color:var(--md-sys-color-on-surface-variant);">Dagretour ${fmtEur(fuelComparison.car.roundTripCost)} · ~${fuelComparison.car.rangeKm} km</div>
+          <div class="cockpit-vehicle-sub">Dagretour <span class="mono">${fmtEur(fuelComparison.car.roundTripCost)}</span> · ~${fuelComparison.car.rangeKm} km</div>
         </div>
       </div>
+      ${renderMiniFuelSparkline(fuelData?.series, effectivePrices.euro95)}
     </div>
   `;
 

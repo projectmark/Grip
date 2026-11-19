@@ -170,8 +170,8 @@
             </article>
           </section>
 
-          <!-- Gear & Live Weer + Brandstof Samenvatting -->
-          <section class="grid-2">
+          <!-- Gear & Live Weer + Rit + Brandstof Samenvatting -->
+          <section class="grid-2 cockpit-mid-grid">
             <article class="m3-card elevated">
               <div class="card-header">
                 <div>
@@ -182,13 +182,14 @@
               </div>
               <div id="cockpit-gear-banner"></div>
               <div class="gear-list" id="cockpit-gear-list"></div>
+              <div class="gear-extras-strip" id="cockpit-gear-extras"></div>
             </article>
 
             <article class="m3-card elevated">
               <div class="card-header">
                 <div>
-                  <h3 class="card-title">Actueel Weer &amp; Pompkoers</h3>
-                  <p class="card-subtitle" id="live-city-subtitle">Vertrekpunt &amp; onbemande pomp vergelijker</p>
+                  <h3 class="card-title">Actueel Weer, Rit &amp; Pompkoers</h3>
+                  <p class="card-subtitle" id="live-city-subtitle">Vertrekpunt, heen/terug &amp; pompvergelijker</p>
                 </div>
                 <button class="m3-btn m3-btn-text" id="btn-goto-garage" type="button">Garage &amp; Kosten</button>
               </div>
@@ -294,7 +295,7 @@
               <div class="alternatives-row" id="route-alternatives-row"></div>
             </div>
 
-            <div class="timeline-list" id="route-checkpoints-list"></div>
+            <div class="timeline-list route-timeline" id="route-checkpoints-list"></div>
           </article>
 
           <!-- Roadmap note (explicitly deferred map) -->
