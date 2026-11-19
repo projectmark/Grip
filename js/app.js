@@ -33,6 +33,7 @@
     renderSettingsView,
     renderSimpleMode,
     renderWardrobeView,
+    toggleFuelSeries,
   } = global.GRIP.UIRenderer;
   const { detectCurrentCity, fetchPointForecast, pruneStaleWeatherCache, searchDutchCities } = global.GRIP.WeatherService;
 
@@ -544,6 +545,14 @@ function setupEventListeners() {
     if (!btn) return;
     store.updateFuelSettings({ chartRange: Number(btn.dataset.fuelRange) });
     recalcFuelOnly(true);
+  });
+
+  document.getElementById('fuel-trend-chart').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-fuel-series]');
+    if (!btn) return;
+    if (toggleFuelSeries(btn.dataset.fuelSeries)) {
+      recalcFuelOnly(false);
+    }
   });
 
   // Profiles, Gear & Backup listeners

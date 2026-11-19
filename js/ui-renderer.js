@@ -54,7 +54,26 @@ const NUM_FORMATTERS = new Map();
 const EUR_FORMATTERS = new Map();
 const DAY_LONG_FMT = new Intl.DateTimeFormat('nl-NL', { weekday: 'long', day: 'numeric', month: 'short' });
 const DAY_SHORT_FMT = new Intl.DateTimeFormat('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' });
+const CHART_DATE_SHORT = new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'short' });
+const CHART_DATE_LONG = new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' });
+const FUEL_SERIES_META = [
+  { key: 'euro95', label: 'Euro 95 (E10)', shortLabel: 'Euro 95', colorVar: 'var(--fuel-color-e95)', width: 2.8 },
+  { key: 'super98', label: 'Super Plus 98 (E5)', shortLabel: 'Super 98', colorVar: 'var(--fuel-color-e98)', width: 2.2 },
+  { key: 'diesel', label: 'Diesel (B7)', shortLabel: 'Diesel', colorVar: 'var(--fuel-color-diesel)', width: 2.2 },
+];
+const visibleFuelSeries = new Set(['euro95', 'super98', 'diesel']);
 let heroScoreRaf = null;
+
+  function toggleFuelSeries(key) {
+  if (!FUEL_SERIES_META.some((m) => m.key === key)) return false;
+  if (visibleFuelSeries.has(key)) {
+    if (visibleFuelSeries.size <= 1) return false;
+    visibleFuelSeries.delete(key);
+  } else {
+    visibleFuelSeries.add(key);
+  }
+  return true;
+}
 
   function escapeHtml(str) {
   return String(str ?? '')
@@ -363,7 +382,7 @@ function verdictLabel(verdict) {
     <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; margin-bottom:14px;">
       <div class="cp-stat" style="flex-direction:column; align-items:flex-start;">
         <span class="card-subtitle">Nu buiten</span>
-        <strong>${curWmo.emoji} ${fmtNum(cur.temperature_2m ?? minT, 1)} °C</strong>
+        <strong class="mono">${curWmo.emoji} ${fmtNum(cur.temperature_2m ?? minT, 1)} °C</strong>
       </div>
       <div class="cp-stat" style="flex-direction:column; align-items:flex-start;">
         <span class="card-subtitle">Wind / Stoot</span>
@@ -809,6 +828,56 @@ function renderVehicleEditorCard(containerId, kind, title, presets, vehicle) {
   `;
 }
 
+function formatChartDate(dateStr, formatter) {
+  const dt = new Date(`${dateStr}T12:00:00`);
+  if (Number.isNaN(dt.getTime())) return String(dateStr || '');
+  return formatter.format(dt);
+}
+
+function buildMonotoneSvgPath(pts) {
+  const n = pts.length;
+  if (n === 0) return '';
+  if (n === 1) return `M${pts[0].x.toFixed(1)},${pts[0].y.toFixed(1)}`;
+  if (n === 2) {
+    return `M${pts[0].x.toFixed(1)},${pts[0].y.toFixed(1)} L${pts[1].x.toFixed(1)},${pts[1].y.toFixed(1)}`;
+  }
+
+  const dx = [];
+  const dy = [];
+  const slopes = [];
+  for (let i = 0; i < n - 1; i++) {
+    const dxi = Math.max(0.001, pts[i + 1].x - pts[i].x);
+    const dyi = pts[i + 1].y - pts[i].y;
+    dx.push(dxi);
+    dy.push(dyi);
+    slopes.push(dyi / dxi);
+  }
+
+  const m = new Array(n).fill(0);
+  m[0] = slopes[0];
+  m[n - 1] = slopes[n - 2];
+  for (let i = 1; i < n - 1; i++) {
+    if (slopes[i - 1] * slopes[i] <= 0) {
+      m[i] = 0;
+    } else {
+      const w1 = 2 * dx[i] + dx[i - 1];
+      const w2 = dx[i] + 2 * dx[i - 1];
+      m[i] = (w1 + w2) / (w1 / slopes[i - 1] + w2 / slopes[i]);
+    }
+  }
+
+  let d = `M${pts[0].x.toFixed(1)},${pts[0].y.toFixed(1)}`;
+  for (let i = 0; i < n - 1; i++) {
+    const h = dx[i];
+    const cp1x = pts[i].x + h / 3;
+    const cp1y = pts[i].y + (m[i] * h) / 3;
+    const cp2x = pts[i + 1].x - h / 3;
+    const cp2y = pts[i + 1].y - (m[i + 1] * h) / 3;
+    d += ` C${cp1x.toFixed(1)},${cp1y.toFixed(1)} ${cp2x.toFixed(1)},${cp2y.toFixed(1)} ${pts[i + 1].x.toFixed(1)},${pts[i + 1].y.toFixed(1)}`;
+  }
+  return d;
+}
+
 function renderFuelSvgChart(series, daysCount, animate = true) {
   const wrap = document.getElementById('fuel-trend-chart');
   const slice = series.slice(-daysCount);
@@ -817,49 +886,228 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
     return;
   }
 
-  const W = UI_CONFIG.fuelChartWidth;
-  const H = UI_CONFIG.fuelChartHeight;
-  const padL = 48;
-  const padR = 16;
+  const activeMeta = FUEL_SERIES_META.filter((m) => visibleFuelSeries.has(m.key));
+  const effectiveMeta = activeMeta.length ? activeMeta : [FUEL_SERIES_META[0]];
+  const primaryMeta = effectiveMeta.find((m) => m.key === 'euro95') || effectiveMeta[0];
+
+  const allVals = slice.flatMap((p) => effectiveMeta.map((m) => Number(p[m.key] ?? 0)));
+  const minVal = Math.floor((Math.min(...allVals) - 0.02) * 20) / 20;
+  const maxVal = Math.ceil((Math.max(...allVals) + 0.02) * 20) / 20;
+  const span = Math.max(0.08, maxVal - minVal);
+
+  const W = 1000;
+  const H = 220;
+  const padX = 16;
   const padT = 16;
-  const padB = 28;
+  const padB = 16;
+  const usableW = W - padX * 2;
+  const usableH = H - padT - padB;
 
-  const allVals = slice.flatMap((p) => [p.euro95, p.super98, p.diesel]);
-  const minVal = Math.floor((Math.min(...allVals) - 0.03) * 20) / 20;
-  const maxVal = Math.ceil((Math.max(...allVals) + 0.03) * 20) / 20;
-  const span = Math.max(0.1, maxVal - minVal);
+  const xSvg = (idx) => padX + (idx / (slice.length - 1)) * usableW;
+  const ySvg = (val) => padT + ((maxVal - val) / span) * usableH;
+  const xPct = (idx) => (xSvg(idx) / W) * 100;
+  const yPct = (val) => (ySvg(val) / H) * 100;
 
-  const xAt = (idx) => padL + (idx / (slice.length - 1)) * (W - padL - padR);
-  const yAt = (val) => padT + ((maxVal - val) / span) * (H - padT - padB);
+  // 1. Interactieve serie-pills met koers en delta
+  const seriesPillsHtml = FUEL_SERIES_META.map((m) => {
+    const isVisible = visibleFuelSeries.has(m.key);
+    const first = Number(slice[0][m.key] ?? 0);
+    const last = Number(slice[slice.length - 1][m.key] ?? 0);
+    const delta = last - first;
+    const pct = first > 0 ? (delta / first) * 100 : 0;
+    const deltaCls = delta < -0.004 ? 'down' : delta > 0.004 ? 'up' : 'flat';
+    const arrow = delta < -0.004 ? '↓' : delta > 0.004 ? '↑' : '→';
+    const deltaTxt =
+      Math.abs(delta) < 0.005
+        ? 'Stabiel'
+        : `${arrow} ${delta > 0 ? '+' : '-'}${fmtEur(Math.abs(delta), 2)} (${pct > 0 ? '+' : ''}${fmtNum(pct, 1)}%)`;
 
-  const buildPath = (key) =>
-    slice.map((pt, i) => `${i === 0 ? 'M' : 'L'}${xAt(i).toFixed(1)},${yAt(pt[key]).toFixed(1)}`).join(' ');
-
-  const gridLines = [0, 0.5, 1].map((f) => {
-    const val = minVal + span * (1 - f);
-    const y = padT + f * (H - padT - padB);
     return `
-      <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--md-sys-color-outline-variant)" stroke-dasharray="3 3" />
-      <text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--md-sys-color-on-surface-variant)">€${val.toFixed(2)}</text>
+      <button class="fuel-series-pill ${isVisible ? 'active' : 'inactive'}" type="button" data-fuel-series="${m.key}" style="--series-color:${m.colorVar};" aria-pressed="${isVisible}" title="Toon of verberg ${escapeHtml(m.label)}">
+        <span class="fuel-series-left">
+          <span class="fuel-series-dot"></span>
+          <span class="fuel-series-meta">
+            <span class="fuel-series-name">${escapeHtml(m.label)}</span>
+            <strong class="fuel-series-price mono">${fmtEur(last, 3)}</strong>
+          </span>
+        </span>
+        <span class="fuel-delta-badge ${deltaCls} mono">${deltaTxt}</span>
+      </button>
     `;
-  });
+  }).join('');
 
+  // 2. Gridlines (SVG) & HTML Y-as labels (onvervormd)
+  const gridFractions = [0, 0.25, 0.5, 0.75, 1];
+  const gridLinesSvg = [];
+  const yLabelsHtml = [];
+  for (const f of gridFractions) {
+    const val = maxVal - f * span;
+    const y = padT + f * usableH;
+    const topPct = ((y / H) * 100).toFixed(3);
+    gridLinesSvg.push(
+      `<line x1="${padX}" y1="${y.toFixed(1)}" x2="${W - padX}" y2="${y.toFixed(1)}" stroke="var(--md-sys-color-outline-variant)" stroke-dasharray="4 4" stroke-width="1" vector-effect="non-scaling-stroke" />`
+    );
+    yLabelsHtml.push(`<span class="fuel-y-label mono" style="top:${topPct}%;">${fmtEur(val, 2)}</span>`);
+  }
+
+  // 3. Monotone Bezier-lijnen + area-fill onder primaire serie
   const lineClass = animate ? 'fuel-line-path line-animate' : 'fuel-line-path';
+  let areaPathSvg = '';
+  const linePathsSvg = [];
+  const endpointDotsHtml = [];
+  const hoverDotsHtml = [];
+
+  const drawOrder = [...effectiveMeta].sort((a, b) => (a.key === primaryMeta.key ? 1 : b.key === primaryMeta.key ? -1 : 0));
+  for (const m of drawOrder) {
+    const pts = slice.map((pt, i) => ({ x: xSvg(i), y: ySvg(Number(pt[m.key] ?? 0)) }));
+    const d = buildMonotoneSvgPath(pts);
+    if (m.key === primaryMeta.key) {
+      const baseLineY = (H - padB).toFixed(1);
+      areaPathSvg = `<path d="${d} L${pts[pts.length - 1].x.toFixed(1)},${baseLineY} L${pts[0].x.toFixed(1)},${baseLineY} Z" fill="url(#fuel-area-grad)" />`;
+    }
+    linePathsSvg.push(
+      `<path class="${lineClass}" pathLength="1" d="${d}" fill="none" stroke="${m.colorVar}" stroke-width="${m.width}" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" />`
+    );
+
+    const lastIdx = slice.length - 1;
+    const lastVal = Number(slice[lastIdx][m.key] ?? 0);
+    endpointDotsHtml.push(
+      `<span class="fuel-endpoint-dot" style="left:${xPct(lastIdx).toFixed(3)}%; top:${yPct(lastVal).toFixed(3)}%; background:${m.colorVar};"></span>`
+    );
+    hoverDotsHtml.push(
+      `<span class="fuel-hover-dot" data-hover-dot="${m.key}" style="background:${m.colorVar};" hidden></span>`
+    );
+  }
+
+  // 4. HTML X-as labels (5 Nederlandse datums)
+  const lastIdx = slice.length - 1;
+  const rawTickIndices = [0, Math.round(lastIdx * 0.25), Math.round(lastIdx * 0.5), Math.round(lastIdx * 0.75), lastIdx];
+  const tickIndices = [...new Set(rawTickIndices)].sort((a, b) => a - b);
+  const xLabelsHtml = tickIndices
+    .map((idx, pos) => {
+      const edgeCls = pos === 0 ? 'edge-start' : pos === tickIndices.length - 1 ? 'edge-end' : '';
+      return `<span class="fuel-x-label ${edgeCls}" style="left:${xPct(idx).toFixed(3)}%;">${escapeHtml(formatChartDate(slice[idx].date, CHART_DATE_SHORT))}</span>`;
+    })
+    .join('');
+
+  // 5. Samenvattingsstatistieken (min / gem / max voor primaire actieve serie)
+  let minPt = { val: Infinity, date: slice[0].date };
+  let maxPt = { val: -Infinity, date: slice[0].date };
+  let sum = 0;
+  for (const pt of slice) {
+    const v = Number(pt[primaryMeta.key] ?? 0);
+    sum += v;
+    if (v < minPt.val) minPt = { val: v, date: pt.date };
+    if (v > maxPt.val) maxPt = { val: v, date: pt.date };
+  }
+  const avgVal = sum / slice.length;
+
   wrap.innerHTML = `
-    <svg class="fuel-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Brandstofprijstrend">
-      ${gridLines.join('')}
-      <path class="${lineClass}" pathLength="1" d="${buildPath('super98')}" fill="none" stroke="#0891b2" stroke-width="2.2" />
-      <path class="${lineClass}" pathLength="1" d="${buildPath('euro95')}" fill="none" stroke="var(--md-sys-color-primary)" stroke-width="2.8" />
-      <path class="${lineClass}" pathLength="1" d="${buildPath('diesel')}" fill="none" stroke="#64748b" stroke-width="2.2" />
-      <text x="${padL}" y="${H - 6}" font-size="11" fill="var(--md-sys-color-on-surface-variant)">${escapeHtml(slice[0].date)}</text>
-      <text x="${W - padR}" y="${H - 6}" text-anchor="end" font-size="11" fill="var(--md-sys-color-on-surface-variant)">${escapeHtml(slice[slice.length - 1].date)}</text>
-    </svg>
-    <div style="display:flex; gap:16px; flex-wrap:wrap; font-size:0.8rem; margin-top:6px;">
-      <span><strong style="color:var(--md-sys-color-primary);">●</strong> Euro 95 (E10)</span>
-      <span><strong style="color:#0891b2;">●</strong> Super Plus 98 (E5)</span>
-      <span><strong style="color:#64748b;">●</strong> Diesel</span>
+    <div class="fuel-chart-shell">
+      <div class="fuel-series-bar">${seriesPillsHtml}</div>
+
+      <div class="fuel-plot-grid">
+        <div class="fuel-y-axis" aria-hidden="true">${yLabelsHtml.join('')}</div>
+
+        <div class="fuel-plot-stage" id="fuel-plot-stage" role="img" aria-label="Brandstofprijstrend over ${slice.length} dagen">
+          <div class="fuel-svg-clip">
+            <svg class="fuel-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="fuel-area-grad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="${primaryMeta.colorVar}" stop-opacity="0.22" />
+                  <stop offset="100%" stop-color="${primaryMeta.colorVar}" stop-opacity="0.01" />
+                </linearGradient>
+              </defs>
+              ${gridLinesSvg.join('')}
+              ${areaPathSvg}
+              ${linePathsSvg.join('')}
+            </svg>
+          </div>
+
+          <div class="fuel-dot-layer">
+            ${endpointDotsHtml.join('')}
+            <div class="fuel-crosshair" hidden></div>
+            ${hoverDotsHtml.join('')}
+          </div>
+
+          <div class="fuel-tooltip" hidden></div>
+        </div>
+
+        <div class="fuel-x-axis" aria-hidden="true">${xLabelsHtml}</div>
+      </div>
+
+      <div class="fuel-chart-summary">
+        <span><strong>${escapeHtml(primaryMeta.shortLabel)}</strong> · ${slice.length} dagen</span>
+        <div class="fuel-summary-stats">
+          <span>Laagste: <strong class="mono">${fmtEur(minPt.val, 3)}</strong> (${escapeHtml(formatChartDate(minPt.date, CHART_DATE_SHORT))})</span>
+          <span>Gemiddeld: <strong class="mono">${fmtEur(avgVal, 3)}</strong></span>
+          <span>Hoogste: <strong class="mono">${fmtEur(maxPt.val, 3)}</strong> (${escapeHtml(formatChartDate(maxPt.date, CHART_DATE_SHORT))})</span>
+        </div>
+      </div>
     </div>
   `;
+
+  // 6. Interactieve pointer-tooltip binding
+  const stage = wrap.querySelector('#fuel-plot-stage');
+  const crosshair = stage?.querySelector('.fuel-crosshair');
+  const tooltip = stage?.querySelector('.fuel-tooltip');
+  if (!stage || !crosshair || !tooltip) return;
+
+  const padFrac = padX / W;
+  const usableFrac = 1 - padFrac * 2;
+
+  const showAtClientX = (clientX) => {
+    const rect = stage.getBoundingClientRect();
+    if (!rect.width) return;
+    const rawRel = ((clientX - rect.left) / rect.width - padFrac) / usableFrac;
+    const clampedRel = Math.max(0, Math.min(1, rawRel));
+    const idx = Math.round(clampedRel * (slice.length - 1));
+    const pt = slice[idx];
+    const xLeftPct = xPct(idx).toFixed(3);
+
+    crosshair.style.left = `${xLeftPct}%`;
+    crosshair.hidden = false;
+
+    for (const m of effectiveMeta) {
+      const dot = stage.querySelector(`[data-hover-dot="${m.key}"]`);
+      if (dot) {
+        dot.style.left = `${xLeftPct}%`;
+        dot.style.top = `${yPct(Number(pt[m.key] ?? 0)).toFixed(3)}%`;
+        dot.hidden = false;
+      }
+    }
+
+    tooltip.dataset.align = idx > slice.length * 0.58 ? 'right' : 'left';
+    tooltip.style.left = `${xLeftPct}%`;
+    tooltip.innerHTML = `
+      <div class="fuel-tooltip-date">${escapeHtml(formatChartDate(pt.date, CHART_DATE_LONG))}</div>
+      ${effectiveMeta
+        .map(
+          (m) => `
+          <div class="fuel-tooltip-row">
+            <span class="fuel-tooltip-label">
+              <span class="fuel-tooltip-swatch" style="background:${m.colorVar};"></span>
+              <span>${escapeHtml(m.shortLabel)}</span>
+            </span>
+            <strong class="mono">${fmtEur(pt[m.key], 3)}</strong>
+          </div>`
+        )
+        .join('')}
+    `;
+    tooltip.hidden = false;
+  };
+
+  const hideTooltip = () => {
+    crosshair.hidden = true;
+    tooltip.hidden = true;
+    stage.querySelectorAll('[data-hover-dot]').forEach((d) => {
+      d.hidden = true;
+    });
+  };
+
+  stage.addEventListener('pointermove', (e) => showAtClientX(e.clientX));
+  stage.addEventListener('pointerdown', (e) => showAtClientX(e.clientX));
+  stage.addEventListener('pointerleave', hideTooltip);
 }
 
   function isPresetActive(wardrobe, preset) {
@@ -1447,6 +1695,7 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
     renderWardrobeView,
     populateWardrobeItemDialog,
     renderGarageView,
+    toggleFuelSeries,
     renderProfilesView,
     renderSettingsView,
     renderSimpleMode,
