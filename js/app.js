@@ -50,6 +50,7 @@
     searchDutchCities,
   } = global.GRIP.WeatherService;
   const I18n = global.GRIP.I18n;
+  const M3Expressive = global.GRIP.M3Expressive;
   const tr = (keyPath, params, fallback) => (I18n ? I18n.t(keyPath, params) : fallback ?? keyPath);
   const displayName = (rawName) => (I18n ? I18n.tBuiltInName(rawName) : String(rawName || ''));
 
@@ -64,13 +65,23 @@ function showSnackbar(message) {
   const el = document.getElementById('m3-snackbar');
   el.textContent = message;
   el.classList.add('show');
+  M3Expressive?.animateSnackbar(el, true);
   clearTimeout(snackbarTimer);
-  snackbarTimer = setTimeout(() => el.classList.remove('show'), UI_CONFIG.snackbarDurationMs);
+  snackbarTimer = setTimeout(() => {
+    M3Expressive?.animateSnackbar(el, false);
+    el.classList.remove('show');
+  }, UI_CONFIG.snackbarDurationMs);
 }
 
 function setActiveView(viewName) {
+  const prevView = store.state.settings.activeView;
   store.updateSettings({ activeView: viewName });
   syncViewUI();
+  if (viewName !== prevView) {
+    M3Expressive?.animateNavSwitch(viewName);
+    const activePanel = document.querySelector(`.view-panel[data-view="${viewName}"]`);
+    M3Expressive?.animateViewEntrance(activePanel);
+  }
 }
 
 function syncViewUI() {
@@ -152,8 +163,7 @@ async function refreshAll(forceRefresh = false, animate = true) {
       fetchFuelPrices(forceRefresh),
     ]);
 
-    const isDay = originForecast?.current?.is_day !== 0;
-    applyTheme(theme, isDay);
+    applyTheme(theme);
 
     const dayScore = scoreDay(morningTrip, eveningTrip, profile);
     const effectivePrices = getEffectiveLiterPrices(fuelData, fuelSettings);
@@ -309,6 +319,7 @@ function setupEventListeners() {
   document.getElementById('settings-lang-seg')?.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-lang-choice]');
     if (!btn) return;
+    M3Expressive?.animateStatePulse(btn);
     const next = btn.dataset.langChoice;
     const cur = I18n ? I18n.getLanguage() : store.state.settings.language;
     if (next && next !== cur) {
@@ -319,6 +330,7 @@ function setupEventListeners() {
   // Day mode toggle
   document.querySelectorAll('[data-day-mode]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      M3Expressive?.animateStatePulse(btn);
       store.updateSettings({ dayMode: btn.dataset.dayMode });
       syncViewUI();
       scheduleRefresh(20);
@@ -329,18 +341,24 @@ function setupEventListeners() {
   document.getElementById('settings-theme-seg').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-theme-choice]');
     if (!btn) return;
+    M3Expressive?.animateStatePulse(btn);
     const next = btn.dataset.themeChoice;
     store.updateSettings({ theme: next });
-    const isDay = latestContext?.originForecast?.current?.is_day !== 0;
-    applyTheme(next, isDay);
+    applyTheme(next);
     if (latestContext) renderSettingsView(latestContext);
     const themeName =
       next === 'auto'
-        ? tr('msg.themeAutoName', {}, 'Automatisch (dag/nacht)')
+        ? tr('msg.themeAutoName', {}, 'Automatisch (systeem)')
         : next === 'dark'
           ? tr('msg.themeDarkName', {}, 'Donker')
           : tr('msg.themeLightName', {}, 'Licht');
     showSnackbar(tr('msg.themeChanged', { theme: themeName }, `Thema: ${themeName}`));
+  });
+
+  window.matchMedia?.('(prefers-color-scheme: dark)')?.addEventListener('change', () => {
+    if (store.state.settings.theme === 'auto') {
+      applyTheme('auto');
+    }
   });
 
   document.getElementById('toggle-hide-intermediate-scores').addEventListener('change', (e) => {
@@ -371,7 +389,7 @@ function setupEventListeners() {
     I18n?.setLanguage(nextState.settings.language);
     I18n?.applyStaticTranslations();
     syncStaticBoundsFromConfig();
-    applyTheme(nextState.settings.theme, true);
+    applyTheme(nextState.settings.theme);
     syncViewUI();
     showSnackbar(tr('msg.resetDone', {}, 'Standaardwaarden hersteld (anoniem profiel)'));
     refreshAll(true, true);
@@ -437,6 +455,7 @@ function setupEventListeners() {
   document.getElementById('guide-category-bar')?.addEventListener('click', (e) => {
     const tabBtn = e.target.closest('[data-guide-category]');
     if (!tabBtn) return;
+    M3Expressive?.animateStatePulse(tabBtn);
     activeGuideCategory = tabBtn.dataset.guideCategory;
     if (latestContext) {
       renderGuideView(latestContext, { category: activeGuideCategory, query: guideSearchQuery });
@@ -526,6 +545,7 @@ function setupEventListeners() {
   document.getElementById('workdays-chips').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-workday]');
     if (!btn) return;
+    M3Expressive?.animateStatePulse(btn);
     const dayNum = Number(btn.dataset.workday);
     store.updateActiveProfile((p) => {
       const exists = p.route.workdays.includes(dayNum);
@@ -541,6 +561,7 @@ function setupEventListeners() {
   document.getElementById('trip-direction-seg').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-trip-tab]');
     if (!btn) return;
+    M3Expressive?.animateStatePulse(btn);
     activeTripTab = btn.dataset.tripTab;
     if (latestContext) {
       latestContext.activeTripTab = activeTripTab;
@@ -586,6 +607,7 @@ function setupEventListeners() {
   document.getElementById('pump-mode-seg').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-pump-mode]');
     if (!btn) return;
+    M3Expressive?.animateStatePulse(btn);
     store.updateFuelSettings({ pumpMode: btn.dataset.pumpMode });
     recalcFuelOnly(true);
   });
@@ -655,6 +677,7 @@ function setupEventListeners() {
   document.getElementById('fuel-range-seg').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-fuel-range]');
     if (!btn) return;
+    M3Expressive?.animateStatePulse(btn);
     store.updateFuelSettings({ chartRange: Number(btn.dataset.fuelRange) });
     recalcFuelOnly(true);
   });
@@ -729,11 +752,13 @@ function setupEventListeners() {
   const openWardrobeDialog = (item, isNew, defaultZone = 'jacket') => {
     populateWardrobeItemDialog(item, isNew, defaultZone);
     wardrobeDialog.showModal();
+    M3Expressive?.animateModalOpen(wardrobeDialog);
   };
 
   document.getElementById('wardrobe-presets-row').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-wardrobe-preset]');
     if (!btn) return;
+    M3Expressive?.animateStatePulse(btn);
     const presetId = btn.dataset.wardrobePreset;
     const preset = WARDROBE_PRESETS[presetId];
     if (!preset) return;
@@ -872,6 +897,7 @@ function setupEventListeners() {
   document.getElementById('wardrobe-extras-wrap').addEventListener('click', (e) => {
     const chip = e.target.closest('[data-wardrobe-extra]');
     if (!chip) return;
+    M3Expressive?.animateStatePulse(chip);
     const extraId = chip.dataset.wardrobeExtra;
     store.updateActiveProfile((p) => {
       p.wardrobe.extras[extraId] = !p.wardrobe.extras[extraId];
@@ -954,6 +980,7 @@ function setupEventListeners() {
   document.getElementById('trip-tolerance-split').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-trip-tolerance]');
     if (!btn) return;
+    M3Expressive?.animateStatePulse(btn);
     const [direction, tolId] = btn.dataset.tripTolerance.split(':');
     store.updateActiveProfile((p) => {
       if (direction === 'evening') {
@@ -1002,7 +1029,7 @@ function setupEventListeners() {
       I18n?.setLanguage(nextLang);
       I18n?.applyStaticTranslations();
       syncStaticBoundsFromConfig();
-      applyTheme(store.state.settings.theme, true);
+      applyTheme(store.state.settings.theme);
       const lang = I18n ? I18n.getLanguage() : nextLang;
       const plural = lang === 'en' ? (count === 1 ? '' : 's') : count === 1 ? '' : 'en';
       showSnackbar(tr('msg.backupImported', { count, plural }, `Back-up hersteld (${count} profiel${count === 1 ? '' : 'en'})`));
@@ -1082,14 +1109,16 @@ function init() {
     manifestLink.href = './manifest.json';
     document.head.appendChild(manifestLink);
   }
+  M3Expressive?.init();
   pruneStaleWeatherCache();
   injectStaticIcons();
   I18n?.setLanguage(store.state.settings.language);
   I18n?.applyStaticTranslations();
   syncStaticBoundsFromConfig();
-  applyTheme(store.state.settings.theme, true);
+  applyTheme(store.state.settings.theme);
   handleHashNavigation();
   syncViewUI();
+  M3Expressive?.animateViewEntrance(document.querySelector('.view-panel.active'));
   setupEventListeners();
   refreshAll(false, true);
 }

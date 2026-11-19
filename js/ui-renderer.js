@@ -56,6 +56,7 @@ const ICONS = {
 };
 
   const getI18n = () => global.GRIP?.I18n || null;
+  const getExpressive = () => global.GRIP?.M3Expressive || null;
   const tr = (keyPath, params, fallback) => {
     const i18n = getI18n();
     return i18n ? i18n.t(keyPath, params) : fallback ?? keyPath;
@@ -194,17 +195,15 @@ function animateHeroScore(targetScore, animate = true) {
     return;
   }
 
-  ring.style.transition = 'none';
-  ring.style.strokeDashoffset = String(circumference);
-  void ring.getBoundingClientRect();
-  ring.style.transition = '';
+  const expressive = getExpressive();
+  if (expressive?.animateHeroRingSpring) {
+    expressive.animateHeroRingSpring(ring, circumference, targetOffset);
+  } else {
+    ring.style.strokeDashoffset = String(targetOffset);
+  }
 
   const startTime = performance.now();
   const duration = UI_CONFIG.scoreAnimDurationMs;
-
-  requestAnimationFrame(() => {
-    ring.style.strokeDashoffset = String(targetOffset);
-  });
 
   const step = (now) => {
     const progress = Math.min(1, (now - startTime) / duration);
@@ -231,12 +230,17 @@ function animateHeroScore(targetScore, animate = true) {
   });
 }
 
-  function applyTheme(themeSetting, isDayFromWeather = true) {
+  const systemThemeQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+  function applyTheme(themeSetting) {
   let effective = themeSetting;
   if (effective === 'auto') {
-    effective = isDayFromWeather ? 'light' : 'dark';
+    effective = systemThemeQuery?.matches ? 'dark' : 'light';
   }
-  document.documentElement.setAttribute('data-theme', effective === 'dark' ? 'dark' : 'light');
+  const isDark = effective === 'dark';
+  document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+  document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+  getExpressive()?.applyDynamicSeedPalette(isDark);
 }
 
 function badgeClass(verdict) {
@@ -475,10 +479,10 @@ function updateBrowserTab(ctx) {
     barWind.style.width = `${Math.min(100, Math.max(8, Math.round((maxGusts / UI_CONFIG.windGaugeMaxKmh) * 100)))}%`;
     barWind.style.background =
       windLevel === 'red'
-        ? 'linear-gradient(90deg, #ef4444, #dc2626)'
+        ? 'var(--m3-status-red-main)'
         : windLevel === 'yellow'
-          ? 'linear-gradient(90deg, #f59e0b, #d97706)'
-          : 'linear-gradient(90deg, #10b981, #06b6d4)';
+          ? 'var(--m3-status-yellow-main)'
+          : 'linear-gradient(90deg, var(--m3-status-green-main), var(--md-sys-color-tertiary))';
     triggerBarFill(barWind, animate);
   }
   document.getElementById('detail-wind').textContent = tr(
@@ -504,10 +508,10 @@ function updateBrowserTab(ctx) {
   barGrip.style.width = `${minGrip}%`;
   barGrip.style.background =
     gripLevel === 'red'
-      ? 'linear-gradient(90deg, #ef4444, #dc2626)'
+      ? 'var(--m3-status-red-main)'
       : gripLevel === 'yellow'
-        ? 'linear-gradient(90deg, #f59e0b, #ef4444)'
-        : 'linear-gradient(90deg, #059669, #10b981)';
+        ? 'var(--m3-status-yellow-main)'
+        : 'var(--m3-status-green-main)';
   triggerBarFill(barGrip, animate);
   document.getElementById('detail-grip').textContent = gripLabel;
 
@@ -526,8 +530,10 @@ function updateBrowserTab(ctx) {
     barRain.style.width = `${Math.min(100, Math.max(8, Math.round(maxRainProb)))}%`;
     barRain.style.background =
       rainLevel === 'red'
-        ? 'linear-gradient(90deg, #f59e0b, #dc2626)'
-        : 'linear-gradient(90deg, #3b82f6, #06b6d4)';
+        ? 'var(--m3-status-red-main)'
+        : rainLevel === 'yellow'
+          ? 'var(--m3-status-yellow-main)'
+          : 'linear-gradient(90deg, var(--md-sys-color-primary), var(--md-sys-color-tertiary))';
     triggerBarFill(barRain, animate);
   }
   const i18nInst = getI18n();
@@ -551,10 +557,10 @@ function updateBrowserTab(ctx) {
     barTemp.style.width = `${Math.min(100, Math.max(12, Math.round(((minT - UI_CONFIG.tempGaugeMinC) / UI_CONFIG.tempGaugeSpanC) * 100)))}%`;
     barTemp.style.background =
       tempLevel === 'red'
-        ? 'linear-gradient(90deg, #ef4444, #dc2626)'
+        ? 'var(--m3-status-red-main)'
         : tempLevel === 'yellow'
-          ? 'linear-gradient(90deg, #06b6d4, #f59e0b)'
-          : 'linear-gradient(90deg, #06b6d4, #10b981)';
+          ? 'var(--m3-status-yellow-main)'
+          : 'linear-gradient(90deg, var(--md-sys-color-secondary), var(--md-sys-color-tertiary))';
     triggerBarFill(barTemp, animate);
   }
   document.getElementById('detail-temp').textContent = hasGlare
@@ -698,7 +704,7 @@ function updateBrowserTab(ctx) {
   document.getElementById('cockpit-live-fuel-wrap').innerHTML = `
     <div class="live-weather-hero">
       <div class="live-weather-primary">
-        <span class="live-weather-emoji">${curWmo.emoji}</span>
+        <span class="live-weather-emoji" aria-hidden="true">${curWmo.emoji}</span>
         <div>
           <div class="m3-display-kpi mono">${fmtNum(curTempVal, 1)} °C</div>
           <div style="font-size:0.78rem; color:var(--md-sys-color-on-surface-variant);">
@@ -749,6 +755,10 @@ function updateBrowserTab(ctx) {
 
   renderHourlyStrip(originForecast, profile, animate);
   renderDailyForecast(originForecast, profile, animate, hidePoints);
+  if (animate) {
+    getExpressive()?.animateContainerChildren(document.getElementById('hero-trip-pills'), '.trip-pill');
+    getExpressive()?.animateContainerChildren(document.getElementById('cockpit-gear-list'), '.gear-row');
+  }
 }
 
 function renderHourlyStrip(forecast, profile, animate = true) {
@@ -798,7 +808,7 @@ function renderHourlyStrip(forecast, profile, animate = true) {
     }
 
     slice.push(`
-      <div class="hour-pill ${isNow ? 'now' : ''} ${isCommute ? 'commute-mark' : ''} ${animate ? 'anim-stagger' : ''}" style="--stagger-idx:${slice.length};">
+      <div class="hour-pill ${isNow ? 'now' : ''} ${isCommute ? 'commute-mark' : ''}">
         ${topBadge}
         <span class="hour-time mono">${timeStr}</span>
         <span class="hour-icon" title="${escapeHtml(wmo.label)}">${wmo.emoji}</span>
@@ -808,6 +818,9 @@ function renderHourlyStrip(forecast, profile, animate = true) {
     `);
   }
   container.innerHTML = slice.join('');
+  if (animate) {
+    getExpressive()?.animateContainerChildren(container, '.hour-pill');
+  }
 }
 
 function renderDailyForecast(forecast, profile, animate = true, hidePoints = true) {
@@ -860,7 +873,7 @@ function renderDailyForecast(forecast, profile, animate = true, hidePoints = tru
       return `
         <div class="daily-row ${i === 0 ? 'today' : ''}" style="--row-idx:${i};">
           <strong>${escapeHtml(dayName)}</strong>
-          <span style="font-size:1.25rem; text-align:center;" title="${escapeHtml(wmo.label)}">${wmo.emoji}</span>
+          <span class="daily-weather-icon" title="${escapeHtml(wmo.label)}">${wmo.emoji}</span>
           <div class="temp-range-cell">
             <span class="mono" style="text-align:right; color:var(--md-sys-color-on-surface-variant);">${Math.round(tMin)}°</span>
             <div class="temp-range-track">
@@ -959,8 +972,9 @@ function renderDailyForecast(forecast, profile, animate = true, hidePoints = tru
   // 15-Minute Checkpoint Cards
   const weakestIdx = trip.weakestCheckpoint?.index ?? -1;
   const animateRoute = ctx.animate !== false;
-  document.getElementById('route-checkpoints-list').innerHTML = trip.checkpoints
-    .map((cp, idx) => {
+  const routeListEl = document.getElementById('route-checkpoints-list');
+  routeListEl.innerHTML = trip.checkpoints
+    .map((cp) => {
       const ev = cp.evaluation;
       const w = cp.weather;
       const wmo = getWmoInfo(w.wmoCode);
@@ -972,7 +986,7 @@ function renderDailyForecast(forecast, profile, animate = true, hidePoints = tru
           : tr('route.cpOffset', { min: cp.offsetMin }, `+${cp.offsetMin} min`);
 
       return `
-        <article class="checkpoint-card ${isWeakest ? 'weakest' : ''} ${animateRoute ? 'anim-stagger' : ''}" style="--stagger-idx:${idx};">
+        <article class="checkpoint-card ${isWeakest ? 'weakest' : ''}">
           <div class="checkpoint-time-col">
             <span class="checkpoint-clock mono">${escapeHtml(cp.clockTime)}</span>
             <span class="checkpoint-offset">${escapeHtml(tag)} · ${fmtNum(cp.kmAtPoint, 1)} km</span>
@@ -1022,6 +1036,9 @@ function renderDailyForecast(forecast, profile, animate = true, hidePoints = tru
       `;
     })
     .join('');
+  if (animateRoute) {
+    getExpressive()?.animateContainerChildren(routeListEl, '.checkpoint-card');
+  }
 }
 
   function renderGarageView(ctx) {
@@ -1149,6 +1166,10 @@ function renderDailyForecast(forecast, profile, animate = true, hidePoints = tru
     btn.classList.toggle('active', Number(btn.dataset.fuelRange) === Number(fuelSettings.chartRange));
   });
   renderFuelSvgChart(fuelData.series, fuelSettings.chartRange, animate);
+  if (animate) {
+    getExpressive()?.animateContainerChildren(document.getElementById('fuel-liter-prices-grid'), '.metric-tile');
+    getExpressive()?.animateContainerChildren(document.getElementById('fuel-comparison-cards'), '.metric-tile');
+  }
 }
 
 function renderVehicleEditorCard(containerId, kind, title, presets, vehicle) {
@@ -1687,7 +1708,7 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
               <strong style="font-size:1rem;">${escapeHtml(zLoc.label)}</strong>
               <span class="status-badge status-neutral mono">${escapeHtml(countBadge)}</span>
             </div>
-            <button class="m3-btn m3-btn-tonal" style="height:34px; padding:0 14px; font-size:0.8rem;" type="button" data-wardrobe-add-zone="${zoneCfg.id}">${escapeHtml(tr('wardrobe.addZoneItem', { item: zLoc.singular.toLowerCase() }, `+ Extra ${zoneCfg.singular.toLowerCase()}`))}</button>
+            <button class="m3-btn m3-btn-tonal m3-btn-compact" type="button" data-wardrobe-add-zone="${zoneCfg.id}">${escapeHtml(tr('wardrobe.addZoneItem', { item: zLoc.singular.toLowerCase() }, `+ Extra ${zoneCfg.singular.toLowerCase()}`))}</button>
           </div>
           <div class="wardrobe-matrix">
             <div class="wardrobe-matrix-head">
@@ -1729,6 +1750,11 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
         `;
       })
       .join('');
+  }
+
+  if (ctx.animate !== false) {
+    getExpressive()?.animateContainerChildren(coverageWrap, '.coverage-season-card');
+    getExpressive()?.animateContainerChildren(zonesWrap, '.gear-zone-card');
   }
 }
 
@@ -1843,6 +1869,9 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
   document.getElementById('label-min-temp').textContent = `${profile.preferences.minTemp} °C`;
   document.getElementById('slider-max-gusts').value = String(profile.preferences.maxGusts);
   document.getElementById('label-max-gusts').textContent = `${profile.preferences.maxGusts} ${tr('cockpit.unitKmh', {}, 'km/u')}`;
+  if (ctx.animate !== false) {
+    getExpressive()?.animateContainerChildren(document.getElementById('profiles-list'), '.profile-card');
+  }
 }
 
   function renderSimpleMode(ctx) {
@@ -1868,10 +1897,10 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
     <div style="display:flex; align-items:center; justify-content:space-between; gap:24px; flex-wrap:wrap;">
       <div>
         <div style="font-size:0.9rem; font-weight:800; letter-spacing:0.08em; text-transform:uppercase; opacity:0.8;">${escapeHtml(tr('simple.scoreLabel', {}, 'Grip Score'))}</div>
-        <div class="mono" style="font-size:clamp(4rem, 11vw, 7rem); font-weight:800; line-height:0.95;">${dayScore.score}<span style="font-size:0.32em; opacity:0.7;">/100</span></div>
+        <div class="simple-hero-score mono">${dayScore.score}<span style="font-size:0.32em; opacity:0.7;">/100</span></div>
       </div>
       <div style="flex:1; min-width:240px;">
-        <h2 style="font-size:clamp(1.8rem, 4vw, 3rem); font-weight:800; line-height:1.1;">${escapeHtml(dayScore.verdictMeta.headline)}</h2>
+        <h2 class="simple-hero-headline">${escapeHtml(dayScore.verdictMeta.headline)}</h2>
         <p style="font-size:1.05rem; margin-top:8px;">${escapeHtml(dayScore.verdictMeta.subline)}</p>
       </div>
     </div>
@@ -2266,7 +2295,7 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
             <div class="m3-card filled" style="padding:16px; font-size:0.85rem; gap:12px;">
               <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
                 <strong>${escapeHtml(tr('guide.sourcesCardTitle', {}, 'Actuele databronnen en cachestatus'))}</strong>
-                <button class="m3-btn m3-btn-tonal" style="height:34px; padding:0 14px; font-size:0.8rem;" type="button" data-guide-action="refresh">${escapeHtml(tr('guide.sourcesRefreshBtn', {}, 'Ververs alle bronnen'))}</button>
+                <button class="m3-btn m3-btn-tonal m3-btn-compact" type="button" data-guide-action="refresh">${escapeHtml(tr('guide.sourcesRefreshBtn', {}, 'Ververs alle bronnen'))}</button>
               </div>
               <div class="tech-meta-grid">
                 <div class="tech-meta-item">
@@ -2349,6 +2378,7 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
   }
 
   contentEl.innerHTML = renderedSections.join('');
+  getExpressive()?.animateContainerChildren(contentEl, '.guide-section-card');
 }
 
   function renderSettingsView(ctx) {
