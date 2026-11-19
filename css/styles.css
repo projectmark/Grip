@@ -2408,6 +2408,71 @@ dialog.m3-dialog::backdrop {
 }
 
 /* ==========================================================================
+   Uitleg & Documentatie Pagina (#view-guide)
+   ========================================================================== */
+.guide-search-bar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-space-2);
+}
+
+.guide-search-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--md-space-2);
+}
+
+.guide-search-input-wrap .m3-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.guide-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.guide-sections-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-space-4);
+}
+
+.guide-section-card {
+  gap: var(--md-space-4);
+  min-width: 0;
+}
+
+.guide-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.guide-table-wrap .threshold-table {
+  min-width: 460px;
+}
+
+.guide-empty-state {
+  align-items: center;
+  text-align: center;
+  padding: var(--md-space-7) var(--md-space-5);
+  gap: var(--md-space-3);
+}
+
+.guide-callout {
+  padding: 12px 14px;
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface-container-low);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+/* ==========================================================================
    Simple / Stuur Kiosk Overlay Mode (#simple & #fullscreen)
    ========================================================================== */
 .simple-overlay {

@@ -5,17 +5,18 @@
 (function (global) {
   'use strict';
 
-  const { API_CONFIG, NL_CITIES, ROUTE_CONFIG, THRESHOLDS } = global.GRIP.Config;
+  const { API_CONFIG, APP_META, NL_CITIES, ROUTE_CONFIG, THRESHOLDS } = global.GRIP.Config;
   const { scoreCommuteTrip } = global.GRIP.ScoreEngine;
   const { extractSlotFromForecast, fetchPointForecast } = global.GRIP.WeatherService;
 
 const ROUTE_CACHE = new Map();
+const ROUTE_INFLIGHT = new Map();
 const DEG_TO_RAD = Math.PI / 180;
 const RAD_TO_DEG = 180 / Math.PI;
 const CLOCK_FMT = new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2-digit' });
 
   function haversineKm(lat1, lon1, lat2, lon2) {
-  const R = 6371;
+  const R = ROUTE_CONFIG.earthRadiusKm;
   const dLat = (lat2 - lat1) * DEG_TO_RAD;
   const dLon = (lon2 - lon1) * DEG_TO_RAD;
   const a =
@@ -33,14 +34,14 @@ const CLOCK_FMT = new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2
   return (Math.atan2(y, x) * RAD_TO_DEG + 360) % 360;
 }
 
-  function getTargetCommuteDate(dayMode, workdays = [1, 2, 3, 4, 5]) {
+  function getTargetCommuteDate(dayMode, workdays = ROUTE_CONFIG.defaultWorkdays) {
   const base = new Date();
   base.setHours(0, 0, 0, 0);
   if (dayMode !== 'next_workday') {
     return base;
   }
 
-  const validDays = workdays.length ? workdays : [1, 2, 3, 4, 5];
+  const validDays = workdays.length ? workdays : ROUTE_CONFIG.defaultWorkdays;
   for (let i = 1; i <= 7; i++) {
     const candidate = new Date(base);
     candidate.setDate(base.getDate() + i);
@@ -54,24 +55,88 @@ const CLOCK_FMT = new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2
 }
 
   function combineDateAndTime(baseDate, timeStr) {
-  const [hh, mm] = String(timeStr || '08:00').split(':').map(Number);
+  const [hh, mm] = String(timeStr || ROUTE_CONFIG.defaultMorningTime).split(':').map(Number);
   const d = new Date(baseDate);
   d.setHours(Number.isFinite(hh) ? hh : 8, Number.isFinite(mm) ? mm : 0, 0, 0);
   return d;
+}
+
+  function shiftClockTime(timeStr, shiftMinutes) {
+  const [hh, mm] = String(timeStr || ROUTE_CONFIG.defaultMorningTime).split(':').map(Number);
+  const baseMin = (Number.isFinite(hh) ? hh : 8) * 60 + (Number.isFinite(mm) ? mm : 0);
+  const totalMin = ((baseMin + Number(shiftMinutes || 0)) % 1440 + 1440) % 1440;
+  const nextH = String(Math.floor(totalMin / 60)).padStart(2, '0');
+  const nextM = String(totalMin % 60).padStart(2, '0');
+  return `${nextH}:${nextM}`;
 }
 
   function formatClock(dateObj) {
   return CLOCK_FMT.format(dateObj);
 }
 
-  async function fetchRouteGeometry(origin, destination) {
+  function clearRouteCache() {
+  ROUTE_CACHE.clear();
+  try {
+    const toRemove = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(APP_META.routeCachePrefix)) {
+        toRemove.push(k);
+      }
+    }
+    toRemove.forEach((k) => localStorage.removeItem(k));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function readRouteL2Cache(cacheKey) {
+  try {
+    const raw = localStorage.getItem(APP_META.routeCachePrefix + cacheKey);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !parsed.timestamp || !parsed.data?.coordinates?.length) return null;
+    if (Date.now() - parsed.timestamp > API_CONFIG.cache.routeTtlMs) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeRouteL2Cache(cacheKey, data, timestamp = Date.now()) {
+  try {
+    localStorage.setItem(
+      APP_META.routeCachePrefix + cacheKey,
+      JSON.stringify({ timestamp, data })
+    );
+  } catch {
+    // Ignore quota errors
+  }
+}
+
+  async function fetchRouteGeometry(origin, destination, options = {}) {
+  const { forceRefresh = false } = options;
   const cacheKey = `${origin.lat.toFixed(4)},${origin.lon.toFixed(4)}->${destination.lat.toFixed(4)},${destination.lon.toFixed(4)}`;
-  if (ROUTE_CACHE.has(cacheKey)) {
-    return ROUTE_CACHE.get(cacheKey);
+  const now = Date.now();
+
+  const existingL1 = ROUTE_CACHE.get(cacheKey);
+  if (existingL1) {
+    const maxAge = existingL1.isFallback ? API_CONFIG.cache.fallbackRetryMs : API_CONFIG.cache.routeTtlMs;
+    if ((!forceRefresh || existingL1.timestamp > now - API_CONFIG.minForceIntervalMs) && now - existingL1.timestamp < maxAge) {
+      return { ...existingL1.data, _cacheStatus: existingL1.isFallback ? 'fallback' : 'memory' };
+    }
+  }
+
+  if (!forceRefresh) {
+    const l2 = readRouteL2Cache(cacheKey);
+    if (l2) {
+      ROUTE_CACHE.set(cacheKey, { timestamp: l2.timestamp, isFallback: false, data: l2.data });
+      return { ...l2.data, _cacheStatus: 'storage' };
+    }
   }
 
   const straightKm = haversineKm(origin.lat, origin.lon, destination.lat, destination.lon);
-  if (straightKm < 0.5) {
+  if (straightKm < ROUTE_CONFIG.localTripMaxKm) {
     const localRoute = {
       distanceKm: 0,
       durationMin: 0,
@@ -80,48 +145,64 @@ const CLOCK_FMT = new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2
         [destination.lon, destination.lat],
       ],
       source: 'Lokale rit',
+      _cacheStatus: 'local',
     };
-    ROUTE_CACHE.set(cacheKey, localRoute);
+    ROUTE_CACHE.set(cacheKey, { timestamp: now, isFallback: false, data: localRoute });
     return localRoute;
   }
 
-  try {
-    const url = `${API_CONFIG.osrmBaseUrl}/${origin.lon},${origin.lat};${destination.lon},${destination.lat}?overview=full&geometries=geojson`;
-    const res = await fetch(url, { signal: AbortSignal.timeout(API_CONFIG.timeouts.osrm) });
-    if (!res.ok) throw new Error(`OSRM HTTP ${res.status}`);
-    const json = await res.json();
-    const route = json?.routes?.[0];
-    if (!route?.geometry?.coordinates?.length) throw new Error('Geen OSRM geometrie');
+  if (ROUTE_INFLIGHT.has(cacheKey)) {
+    return ROUTE_INFLIGHT.get(cacheKey);
+  }
 
-    const result = {
-      distanceKm: Math.round((route.distance / 1000) * 10) / 10,
-      durationMin: Math.max(5, Math.round(route.duration / 60)),
-      coordinates: route.geometry.coordinates,
-      source: 'OSRM (echte wegroute)',
-    };
-    ROUTE_CACHE.set(cacheKey, result);
-    return result;
-  } catch (err) {
-    console.warn('OSRM fallback geactiveerd:', err.message);
-    const estKm = Math.round(straightKm * ROUTE_CONFIG.fallbackRoadFactor * 10) / 10;
-    const estMin = Math.max(8, Math.round((estKm / ROUTE_CONFIG.fallbackSpeedKmh) * 60));
-    const coords = [];
-    const steps = ROUTE_CONFIG.fallbackSteps;
-    for (let i = 0; i <= steps; i++) {
-      const f = i / steps;
-      coords.push([
-        origin.lon + (destination.lon - origin.lon) * f,
-        origin.lat + (destination.lat - origin.lat) * f,
-      ]);
+  const requestPromise = (async () => {
+    try {
+      const url = `${API_CONFIG.osrmBaseUrl}/${origin.lon},${origin.lat};${destination.lon},${destination.lat}?overview=full&geometries=geojson`;
+      const res = await fetch(url, { signal: AbortSignal.timeout(API_CONFIG.timeouts.osrm) });
+      if (!res.ok) throw new Error(`OSRM HTTP ${res.status}`);
+      const json = await res.json();
+      const route = json?.routes?.[0];
+      if (!route?.geometry?.coordinates?.length) throw new Error('Geen OSRM geometrie');
+
+      const result = {
+        distanceKm: Math.round((route.distance / 1000) * 10) / 10,
+        durationMin: Math.max(ROUTE_CONFIG.minOsrmDurationMin, Math.round(route.duration / 60)),
+        coordinates: route.geometry.coordinates,
+        source: 'OSRM (echte wegroute)',
+      };
+      const ts = Date.now();
+      ROUTE_CACHE.set(cacheKey, { timestamp: ts, isFallback: false, data: result });
+      writeRouteL2Cache(cacheKey, result, ts);
+      return { ...result, _cacheStatus: 'network' };
+    } catch (err) {
+      console.warn('OSRM fallback geactiveerd:', err.message);
+      const estKm = Math.round(straightKm * ROUTE_CONFIG.fallbackRoadFactor * 10) / 10;
+      const estMin = Math.max(ROUTE_CONFIG.minFallbackDurationMin, Math.round((estKm / ROUTE_CONFIG.fallbackSpeedKmh) * 60));
+      const coords = [];
+      const steps = ROUTE_CONFIG.fallbackSteps;
+      for (let i = 0; i <= steps; i++) {
+        const f = i / steps;
+        coords.push([
+          origin.lon + (destination.lon - origin.lon) * f,
+          origin.lat + (destination.lat - origin.lat) * f,
+        ]);
+      }
+      const fallback = {
+        distanceKm: estKm,
+        durationMin: estMin,
+        coordinates: coords,
+        source: 'Geschatte wegroute (offline fallback)',
+      };
+      ROUTE_CACHE.set(cacheKey, { timestamp: Date.now(), isFallback: true, data: fallback });
+      return { ...fallback, _cacheStatus: 'fallback' };
     }
-    const fallback = {
-      distanceKm: estKm,
-      durationMin: estMin,
-      coordinates: coords,
-      source: 'Geschatte wegroute (offline fallback)',
-    };
-    ROUTE_CACHE.set(cacheKey, fallback);
-    return fallback;
+  })();
+
+  ROUTE_INFLIGHT.set(cacheKey, requestPromise);
+  try {
+    return await requestPromise;
+  } finally {
+    ROUTE_INFLIGHT.delete(cacheKey);
   }
 }
 
@@ -233,9 +314,9 @@ function findNearestPlaceLabel(lat, lon, index, total, originName, destName) {
   const crosswindKmh = Math.abs(gustsKmh * Math.sin(diff * DEG_TO_RAD));
 
   let directionLabel = 'Mee/tegen';
-  if (absDiff >= 45 && absDiff <= 135) {
+  if (absDiff >= ROUTE_CONFIG.crosswindAngleMinDeg && absDiff <= ROUTE_CONFIG.crosswindAngleMaxDeg) {
     directionLabel = diff > 0 ? 'Zijwind rechts' : 'Zijwind links';
-  } else if (absDiff < 45) {
+  } else if (absDiff < ROUTE_CONFIG.crosswindAngleMinDeg) {
     directionLabel = 'Rugwind';
   } else {
     directionLabel = 'Tegenwind';
@@ -338,17 +419,8 @@ function hydrateCheckpointsWithForecasts(rawCheckpoints, forecastMap) {
   });
 }
 
-  async function evaluateCommuteTrip({
-  direction, // 'morning' | 'evening'
-  origin,
-  destination,
-  departureDate,
-  profile,
-  forceRefresh = false,
-}) {
-  const routeGeo = await fetchRouteGeometry(origin, destination);
+  function scoreRouteWithCache({ direction, routeGeo, origin, destination, departureDate, forecastMap }, profile) {
   const rawCheckpoints = build15MinCheckpoints(routeGeo, origin, destination, departureDate);
-  const forecastMap = await fetchCheckpointsWeatherMap(rawCheckpoints, forceRefresh);
   const hydratedCheckpoints = hydrateCheckpointsWithForecasts(rawCheckpoints, forecastMap);
 
   const scoredTrip = scoreCommuteTrip(
@@ -363,6 +435,7 @@ function hydrateCheckpointsWithForecasts(rawCheckpoints, forecastMap) {
       distanceKm: routeGeo.distanceKm,
       durationMin: routeGeo.durationMin,
       routeSource: routeGeo.source,
+      routeCacheStatus: routeGeo._cacheStatus || 'network',
       checkpoints: hydratedCheckpoints,
     },
     profile
@@ -377,7 +450,42 @@ function hydrateCheckpointsWithForecasts(rawCheckpoints, forecastMap) {
   return {
     ...scoredTrip,
     alternatives,
+    _routeGeo: routeGeo,
+    _forecastMap: forecastMap,
   };
+}
+
+  async function evaluateCommuteTrip({
+  direction, // 'morning' | 'evening'
+  origin,
+  destination,
+  departureDate,
+  profile,
+  forceRefresh = false,
+}) {
+  const routeGeo = await fetchRouteGeometry(origin, destination, { forceRefresh });
+  const rawCheckpoints = build15MinCheckpoints(routeGeo, origin, destination, departureDate);
+  const forecastMap = await fetchCheckpointsWeatherMap(rawCheckpoints, forceRefresh);
+
+  return scoreRouteWithCache(
+    { direction, routeGeo, origin, destination, departureDate, forecastMap },
+    profile
+  );
+}
+
+  function rescoreCommuteTrip(existingTrip, departureDate, profile) {
+  if (!existingTrip?._routeGeo || !existingTrip?._forecastMap) return null;
+  return scoreRouteWithCache(
+    {
+      direction: existingTrip.direction,
+      routeGeo: existingTrip._routeGeo,
+      origin: existingTrip.origin,
+      destination: existingTrip.destination,
+      departureDate: departureDate || existingTrip.departureDate,
+      forecastMap: existingTrip._forecastMap,
+    },
+    profile
+  );
 }
 
   function computeDepartureAlternatives({ direction = 'morning', routeGeo, origin, destination, departureDate, forecastMap }, profile) {
@@ -437,12 +545,15 @@ function hydrateCheckpointsWithForecasts(rawCheckpoints, forecastMap) {
     computeBearingDeg,
     getTargetCommuteDate,
     combineDateAndTime,
+    shiftClockTime,
     formatClock,
+    clearRouteCache,
     fetchRouteGeometry,
     build15MinCheckpoints,
     computeCrosswind,
     computeSolarGlare,
     evaluateCommuteTrip,
+    rescoreCommuteTrip,
     computeDepartureAlternatives,
   };
 })(window);

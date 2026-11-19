@@ -1,6 +1,6 @@
 # Grip - Ride Or Die
 
-**Grip** (`v2.1.0`) is een serverloze Material Design 3 webapplicatie voor Nederlandse motorrijders. De app combineert woon-werk routeanalyse met 15-minuten KNMI-weerdata, een persoonlijke kledingkast en een brandstofkostenvergelijker. Je opent het project direct vanaf schijf (`file://`) of via GitHub Pages, zonder build-stap of backend.
+**Grip** (`v2.2.0`) is een serverloze Material Design 3 webapplicatie voor Nederlandse motorrijders. De app combineert woon-werk routeanalyse met 15-minuten KNMI-weerdata, een persoonlijke kledingkast en een brandstofkostenvergelijker. Je opent het project direct vanaf schijf (`file://`) of via GitHub Pages, zonder build-stap of backend.
 
 ---
 
@@ -40,10 +40,21 @@
 - **Aparte regentolerantie per rit:** stel voor heen- en terugrit onafhankelijk in wat je accepteert: *Alleen droog rijden*, *Klein buitje oké (5–10 min)*, *Echte regen oké met Gore-Tex / regenpak* of *Doorrijder (nat is prima)*.
 - **JSON-back-up:** exporteer en importeer alle profielen en instellingen als `.json`-bestand. Profielen uit schema v2 migreren automatisch naar `schemaVersion: 3`.
 
-### Instellingen, Stuurmodus & Info-menu
+### Instellingen, Stuurmodus & Uitleg-pagina
+- **Uitleg & Documentatie:** volwaardige, doorzoekbare documentatiepagina als hoofdtabblad met categoriefilters (*Huidige Score-opbouw*, *Hoe Grip werkt*, *Puntensysteem & Drempels*, *Kledingkast & Regenlogica*, *Databronnen & Cache-status*). Alle drempels in de UI komen rechtstreeks uit [js/config.js](js/config.js).
+- **Dynamisch browsertabblad & vectorlogo:** het tabblad toont de actuele weer-emoji, korte naam `Grip - Ride Or Die`, temperatuur en dagstatus met een live meebewegende vector-favicon.
 - **Thema en interface:** kies uit *Licht*, *Automatisch* (op basis van dag/nacht) of *Donker* en verberg naar wens tussentijdse scores zodat alleen het eindverdict zichtbaar blijft.
 - **Stuur- / Kioskmodus:** compact schermvullend overzicht voor op het stuur of een tweede scherm via de knop in de balk of via URL-hash `#simple`, `#widget` of `#fullscreen`.
-- **Info-venster:** vier tabbladen (*Score-opbouw*, *Werking van de Site*, *Puntensysteem*, *Databronnen & Status*) geven inzicht in alle berekeningen en drempelwaarden.
+
+---
+
+## Slimme Caching & Prestaties
+
+Grip beperkt netwerkverzoeken zodat een paginarefresh direct laadt en wijzigingen in de interface geen onnodige API-calls veroorzaken:
+- **KNMI-weerdata (30 min TTL):** L1-geheugencache plus L2 `localStorage` met behoud van originele vervaltijd. De volledige vertrekpunt-aanvraag wordt gedeeld met nabijgelegen route-checkpoints (`full → slim`) en gelijktijdige aanvragen worden via `INFLIGHT`-deduplicatie samengevoegd.
+- **OSRM-weggeometrie (30 dagen TTL):** succesvolle wegroutes en routeafstanden blijven persistent bewaard in `localStorage`.
+- **CBS StatLine brandstofprijzen (12 uur TTL) & Stadzoeker (7 dagen TTL):** geheugen- en browsercache inclusief korte fallback-cooldown (5 min) bij tijdelijke netwerkstoringen.
+- **Directe herberekening zonder refetch (`rescoreCommuteTrip`):** aanpassingen aan je kledingkast, seizoensgrenzen, regentolerantie of vertrektijden berekenen alle checkpoints en uitwijkvensters direct in het geheugen opnieuw zonder netwerkverkeer.
 
 ---
 
@@ -89,9 +100,10 @@ Ontbreekt waterdichte kleding bij echte regen of past een kledingstuk niet bij d
 
 | Bestand | Rol |
 | :--- | :--- |
-| [index.html](index.html) | Hoofdpagina, navigatie (5 tabs + Instellingen) en dialogs |
+| [index.html](index.html) | Hoofdpagina, navigatie (6 tabs incl. Instellingen/Uitleg) en Stuurmodus |
 | [assets/grip-logo.svg](assets/grip-logo.svg) | App-logo in vectorvorm (motorfiets en zon) |
 | [manifest.json](manifest.json) | PWA-manifest voor installatie als web-app |
+| [CHANGELOG.md](CHANGELOG.md) | Chronologisch overzicht van versies en wijzigingen |
 | [css/m3-tokens.css](css/m3-tokens.css) | Material Design 3 kleurtokens voor licht, donker en verdictbanners |
 | [css/styles.css](css/styles.css) | Component-, matrix-, grafiek- en responsive stijlen |
 | [js/config.js](js/config.js) | Centrale configuratie, drempelwaarden, voertuig- en kledingpresets |
@@ -112,10 +124,10 @@ Ontbreekt waterdichte kleding bij echte regen of past een kledingstuk niet bij d
 
 | Bron | Gebruik | Caching & fallback |
 | :--- | :--- | :--- |
-| **Open-Meteo (`knmi_seamless`)** | KNMI Harmonie-AROME 2 km-weerdata (kwartier, uur en 7 dagen) en stadzoeker | L1 geheugencache + L2 `localStorage` (10 min TTL), automatische fallback naar `best_match` |
-| **OSRM** | Wegroute, afstand en rijtijd tussen vertrek en bestemming | Geheugencache per traject + offline hemelsbrede schatting |
+| **Open-Meteo (`knmi_seamless`)** | KNMI Harmonie-AROME 2 km-weerdata (kwartier, uur en 7 dagen) en stadzoeker | L1 geheugencache + L2 `localStorage` (30 min TTL weer / 7d stadzoeker), hergebruik van oorspronkelijke vertrekaanvraag |
+| **OSRM** | Wegroute, afstand en rijtijd tussen vertrek en bestemming | L1 geheugen- + L2 `localStorage`-cache (30 dagen TTL) + offline hemelsbrede schatting |
 | **OpenStreetMap Nominatim** | Reverse geocoding bij gebruik van GPS-locatie | Fallback naar dichtstbijzijnde stad uit `NL_CITIES` |
-| **CBS StatLine (`80416NED`)** | Gewogen gemiddelde Nederlandse pompprijzen (E10, E5, Diesel) | `localStorage`-cache (12 uur TTL) + realistische 90-dagen fallback |
+| **CBS StatLine (`80416NED`)** | Gewogen gemiddelde Nederlandse pompprijzen (E10, E5, Diesel) | L1 geheugen- + L2 `localStorage`-cache (12 uur TTL) + realistische 90-dagen fallback |
 
 - **Anonieme start:** het standaardprofiel start op *Utrecht → Amersfoort* met anonieme standaardwaarden.
 - **100% lokaal:** profielen, voertuigen, kledingkast en back-ups blijven uitsluitend in jouw eigen browser (`localStorage`). Er is geen server, account of tracking.

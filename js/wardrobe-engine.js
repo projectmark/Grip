@@ -136,15 +136,16 @@
   function getItemEffectiveTempRange(item, thresholds, extras) {
     const t = thresholds || WARDROBE_CONFIG.defaultTempThresholds;
     const ex = extras || WARDROBE_CONFIG.defaultExtras;
+    const offsets = WARDROBE_CONFIG.thermalOffsets;
 
     let defaultMin = t.winterMaxC;
-    let defaultMax = t.midMaxC + 2;
+    let defaultMax = t.midMaxC + offsets.midUpperOverlapC;
     if (item.season === 'winter') {
-      defaultMin = -5;
-      defaultMax = t.winterMaxC + 3;
+      defaultMin = offsets.winterDefaultMinC;
+      defaultMax = t.winterMaxC + offsets.winterUpperOverlapC;
     } else if (item.season === 'summer') {
       defaultMin = t.midMaxC;
-      defaultMax = 42;
+      defaultMax = offsets.summerDefaultMaxC;
     }
 
     const nativeMin = item.customMinTemp !== null && item.customMinTemp !== undefined ? item.customMinTemp : defaultMin;
@@ -155,26 +156,26 @@
     const extraHints = [];
 
     if (item.removableThermal && (item.zone === 'jacket' || item.zone === 'pants')) {
-      layeredMin -= 7;
+      layeredMin -= offsets.removableThermalGainC;
       usesRemovableThermal = true;
     }
 
     if (item.heated && (item.zone === 'gloves' || item.zone === 'jacket')) {
-      layeredMin = Math.min(layeredMin, 0);
+      layeredMin = Math.min(layeredMin, offsets.heatedFloorC);
     }
 
     if (ex.thermal_baselayer && (item.zone === 'jacket' || item.zone === 'pants')) {
-      layeredMin -= 4;
+      layeredMin -= offsets.baselayerGainC;
       extraHints.push('thermokleding');
     }
 
     if (ex.heated_vest && item.zone === 'jacket') {
-      layeredMin -= 5;
+      layeredMin -= offsets.heatedVestGainC;
       extraHints.push('verwarmd vest');
     }
 
     if (ex.heated_grips && item.zone === 'gloves') {
-      const gripGain = item.season === 'summer' ? 2 : 4;
+      const gripGain = item.season === 'summer' ? offsets.heatedGripsSummerGainC : offsets.heatedGripsColdGainC;
       layeredMin -= gripGain;
       extraHints.push('handvatverwarming');
     }
@@ -252,24 +253,25 @@
       status = 'layered';
     }
 
-    const rainScoreMap = { ok: 1000, layered: 850, damp: 200, soaked: -500 };
+    const weights = WARDROBE_CONFIG.matchingWeights;
+    const rainScoreMap = weights.rainScore;
     const targetSeason = getSeasonForTemp(minTempC, thresholds);
     let tempPoints = 0;
     if (tempStatus === 'ok') {
-      tempPoints = 300 + (item.season === targetSeason ? 40 : 0);
+      tempPoints = weights.tempOkBase + (item.season === targetSeason ? weights.tempSeasonMatchBonus : 0);
     } else if (tempStatus === 'layered') {
-      tempPoints = 240;
+      tempPoints = weights.tempLayeredBase;
     } else if (tempStatus === 'too_cold') {
-      tempPoints = -Math.min(450, Math.round(coldDelta * 35));
+      tempPoints = -Math.min(weights.tempMismatchMaxPenalty, Math.round(coldDelta * weights.tempMismatchMultiplier));
     } else if (tempStatus === 'too_warm') {
-      tempPoints = -Math.min(450, Math.round(warmDelta * 35));
+      tempPoints = -Math.min(weights.tempMismatchMaxPenalty, Math.round(warmDelta * weights.tempMismatchMultiplier));
     }
 
     let comfortBonus = 0;
     if (rainNeed === 'DRY' && item.rainRating !== 'waterproof') {
-      comfortBonus = minTempC > thresholds.midMaxC ? 30 : 15;
+      comfortBonus = minTempC > thresholds.midMaxC ? weights.drySummerBreathableBonus : weights.dryRegularBonus;
     } else if (rainNeed === 'LIGHT_RAIN' && item.rainRating === 'light_shower') {
-      comfortBonus = 15;
+      comfortBonus = weights.lightRainRepellentBonus;
     }
 
     const rankScore = (rainScoreMap[rainMatch] ?? 0) + tempPoints + comfortBonus;
@@ -635,7 +637,7 @@
         status: extras.extra_pinlock ? 'owned' : 'missing',
         missingHint: extras.extra_pinlock ? null : 'Pinlock aanbevolen bij regen',
       });
-    } else if (hasGlare || maxTemp > 20) {
+    } else if (hasGlare || maxTemp > rules.sunvisorAdviceMinTempC) {
       items.push({
         zoneId: 'extra_sunvisor',
         isAccessory: true,

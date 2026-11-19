@@ -42,12 +42,15 @@
           <span class="nav-pill" data-icon="person"></span>
           <span class="nav-label">Profielen</span>
         </button>
+        <button class="nav-item" type="button" data-nav="guide">
+          <span class="nav-pill" data-icon="info"></span>
+          <span class="nav-label">Uitleg</span>
+        </button>
       </nav>
 
       <div class="rail-footer">
         <button class="icon-btn" id="btn-simple-rail" type="button" title="Stuur / Kiosk Modus (#simple)" data-icon="speed"></button>
         <button class="icon-btn" id="btn-settings-rail" type="button" data-nav="settings" title="Instellingen" data-icon="settings"></button>
-        <button class="icon-btn" id="btn-score-info-rail" type="button" title="Score-uitleg &amp; drempelwaarden" data-icon="info"></button>
       </div>
     </aside>
 
@@ -81,7 +84,7 @@
           <button class="icon-btn tonal" id="btn-refresh-all" type="button" title="Ververs weer-, route- en brandstofdata" data-icon="refresh"></button>
           <button class="icon-btn tonal" id="btn-simple-top" type="button" title="Stuur / Kiosk Modus" data-icon="speed"></button>
           <button class="icon-btn tonal" id="btn-settings-top" type="button" data-nav="settings" title="Instellingen" data-icon="settings"></button>
-          <button class="icon-btn tonal" id="btn-score-info-top" type="button" title="Uitleg, werking &amp; score-opbouw" data-icon="info"></button>
+          <button class="icon-btn tonal" id="btn-score-info-top" type="button" data-nav="guide" title="Uitleg, documentatie &amp; score-opbouw" data-icon="info"></button>
         </div>
       </header>
 
@@ -597,6 +600,39 @@
             </div>
           </article>
         </section>
+
+        <!-- ================================================================
+             VIEW 6: UITLEG, SCORE-OPBOUW & DOCUMENTATIE
+             ================================================================ -->
+        <section class="view-panel" id="view-guide" data-view="guide">
+          <article class="m3-card elevated">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Uitleg, Score-opbouw &amp; Documentatie</h3>
+                <p class="card-subtitle">Doorzoek alle score-regels, kledingkastlogica, drempelwaarden en live databronstatus</p>
+              </div>
+              <span class="status-badge status-neutral mono" id="guide-search-count">5 secties</span>
+            </div>
+
+            <div class="guide-search-bar">
+              <div class="guide-search-input-wrap">
+                <input class="m3-input" id="input-guide-search" type="search" placeholder="Zoek op onderwerp, bijv. Gore-Tex, zijwind, Instant No-Go, OSRM, natte sokken..." aria-label="Zoek in uitleg en documentatie" autocomplete="off" />
+                <button class="m3-btn m3-btn-text" id="btn-guide-search-clear" type="button" hidden>Wissen</button>
+              </div>
+            </div>
+
+            <div class="guide-filter-pills" id="guide-category-bar" role="tablist" aria-label="Documentatiecategorieën">
+              <button class="m3-chip selected" type="button" role="tab" aria-selected="true" data-guide-category="all">Alles tonen</button>
+              <button class="m3-chip" type="button" role="tab" aria-selected="false" data-guide-category="breakdown">📊 Huidige Score-opbouw</button>
+              <button class="m3-chip" type="button" role="tab" aria-selected="false" data-guide-category="how_it_works">🧭 Hoe Grip werkt</button>
+              <button class="m3-chip" type="button" role="tab" aria-selected="false" data-guide-category="point_system">⚖️ Puntensysteem &amp; Drempels</button>
+              <button class="m3-chip" type="button" role="tab" aria-selected="false" data-guide-category="wardrobe_guide">🧥 Kledingkast &amp; Regenlogica</button>
+              <button class="m3-chip" type="button" role="tab" aria-selected="false" data-guide-category="sources">🛰️ Databronnen &amp; Cache-status</button>
+            </div>
+          </article>
+
+          <div class="guide-sections-stack" id="guide-content"></div>
+        </section>
       </main>
     </div>
   </div>
@@ -640,29 +676,6 @@
 
     <div class="simple-hero" id="simple-hero-content"></div>
   </section>
-
-  <!-- Native M3 Dialog: Info, Uitleg & Score-opbouw -->
-  <dialog class="m3-dialog" id="score-breakdown-dialog" aria-labelledby="dialog-score-title">
-    <div class="dialog-inner">
-      <div class="dialog-header">
-        <div>
-          <h3 id="dialog-score-title" style="font-size:1.15rem; font-weight:800;">Info, Uitleg &amp; Score-opbouw</h3>
-          <p class="card-subtitle">Ontdek hoe Grip werkt, bekijk de huidige ritberekening en alle drempelwaarden</p>
-        </div>
-        <button class="icon-btn" id="btn-close-breakdown" type="button" aria-label="Sluiten" data-icon="close"></button>
-      </div>
-      <div class="dialog-tabs-bar" id="dialog-info-tabs" role="tablist" aria-label="Informatie-onderdelen">
-        <button class="m3-seg-btn active" type="button" role="tab" aria-selected="true" data-info-tab="breakdown">📊 Score-opbouw</button>
-        <button class="m3-seg-btn" type="button" role="tab" aria-selected="false" data-info-tab="how_it_works">🧭 Werking van de Site</button>
-        <button class="m3-seg-btn" type="button" role="tab" aria-selected="false" data-info-tab="point_system">⚖️ Puntensysteem</button>
-        <button class="m3-seg-btn" type="button" role="tab" aria-selected="false" data-info-tab="sources">🛰️ Databronnen &amp; Status</button>
-      </div>
-      <div class="dialog-body" id="dialog-score-body"></div>
-      <div class="dialog-footer">
-        <button class="m3-btn m3-btn-filled" id="btn-ok-breakdown" type="button">Sluiten</button>
-      </div>
-    </div>
-  </dialog>
 
   <!-- Native M3 Dialog: Kledingstuk Toevoegen / Bewerken -->
   <dialog class="m3-dialog" id="wardrobe-item-dialog" aria-labelledby="wardrobe-dialog-title">

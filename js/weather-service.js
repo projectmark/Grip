@@ -5,22 +5,36 @@
 (function (global) {
   'use strict';
 
-  const { API_CONFIG, APP_META, NL_CITIES, WEATHER_DEFAULTS } = global.GRIP.Config;
+  const { API_CONFIG, APP_META, NL_CITIES, THRESHOLDS, WEATHER_DEFAULTS } = global.GRIP.Config;
 
 const L1_CACHE = new Map();
 const INFLIGHT = new Map();
+const GEOCODE_CACHE = new Map();
 const CACHE_TTL_MS = API_CONFIG.cache.weatherTtlMs;
 
   function pruneStaleWeatherCache() {
   const today = getTodayDateString();
+  const now = Date.now();
   try {
     const keysToRemove = [];
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (!k || !k.startsWith(APP_META.weatherCachePrefix)) continue;
+      if (!k) continue;
+      const isWeather = k.startsWith(APP_META.weatherCachePrefix);
+      const isRoute = k.startsWith(APP_META.routeCachePrefix);
+      const isGeo = k.startsWith(APP_META.geocodeCachePrefix);
+      if (!isWeather && !isRoute && !isGeo) continue;
       try {
         const parsed = JSON.parse(localStorage.getItem(k));
-        if (!parsed || parsed.date !== today || Date.now() - parsed.timestamp > CACHE_TTL_MS) {
+        if (!parsed || !parsed.timestamp) {
+          keysToRemove.push(k);
+          continue;
+        }
+        if (isWeather && (parsed.date !== today || now - parsed.timestamp > CACHE_TTL_MS)) {
+          keysToRemove.push(k);
+        } else if (isRoute && now - parsed.timestamp > API_CONFIG.cache.routeTtlMs) {
+          keysToRemove.push(k);
+        } else if (isGeo && now - parsed.timestamp > API_CONFIG.cache.geocodeTtlMs) {
           keysToRemove.push(k);
         }
       } catch {
@@ -35,8 +49,33 @@ const CACHE_TTL_MS = API_CONFIG.cache.weatherTtlMs;
   }
 }
 
+  function clearAllApiCaches() {
+  L1_CACHE.clear();
+  GEOCODE_CACHE.clear();
+  global.GRIP.RouteEngine?.clearRouteCache?.();
+  global.GRIP.FuelService?.clearFuelCache?.();
+  try {
+    const toRemove = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k) continue;
+      if (
+        k.startsWith(APP_META.weatherCachePrefix) ||
+        k.startsWith(APP_META.routeCachePrefix) ||
+        k.startsWith(APP_META.geocodeCachePrefix) ||
+        k === APP_META.fuelCacheKey
+      ) {
+        toRemove.push(k);
+      }
+    }
+    toRemove.forEach((k) => localStorage.removeItem(k));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 function coordKey(lat, lon, slim = false) {
-  const dec = slim ? 1 : 2;
+  const dec = slim ? API_CONFIG.coordDecimals.slim : API_CONFIG.coordDecimals.full;
   return `${Number(lat).toFixed(dec)}_${Number(lon).toFixed(dec)}`;
 }
 
@@ -48,7 +87,8 @@ function getTodayDateString() {
   return `${y}-${m}-${d}`;
 }
 
-function readL2Cache(key) {
+function readL2Cache(key, depth = 0) {
+  if (depth > 1) return null;
   try {
     const raw = localStorage.getItem(APP_META.weatherCachePrefix + key);
     if (!raw) return null;
@@ -56,21 +96,32 @@ function readL2Cache(key) {
     if (!parsed || !parsed.timestamp || !parsed.date) return null;
     if (parsed.date !== getTodayDateString()) return null;
     if (Date.now() - parsed.timestamp > CACHE_TTL_MS) return null;
-    return parsed.data;
+    if (parsed.aliasFor) {
+      return readL2Cache(parsed.aliasFor, depth + 1);
+    }
+    return parsed.data ? { timestamp: parsed.timestamp, date: parsed.date, data: parsed.data } : null;
   } catch {
     return null;
   }
 }
 
-function writeL2Cache(key, data) {
+function writeL2Cache(key, data, timestamp = Date.now(), date = getTodayDateString()) {
   try {
     localStorage.setItem(
       APP_META.weatherCachePrefix + key,
-      JSON.stringify({
-        timestamp: Date.now(),
-        date: getTodayDateString(),
-        data,
-      })
+      JSON.stringify({ timestamp, date, data })
+    );
+  } catch {
+    // Quota overschreden -> stilletjes overslaan
+  }
+}
+
+function writeL2Alias(aliasKey, targetKey, timestamp = Date.now(), date = getTodayDateString()) {
+  if (!aliasKey || aliasKey === targetKey) return;
+  try {
+    localStorage.setItem(
+      APP_META.weatherCachePrefix + aliasKey,
+      JSON.stringify({ timestamp, date, aliasFor: targetKey })
     );
   } catch {
     // Quota overschreden -> stilletjes overslaan
@@ -79,23 +130,29 @@ function writeL2Cache(key, data) {
 
   async function fetchPointForecast(lat, lon, options = {}) {
   const { slim = false, forceRefresh = false } = options;
-  const key = `${coordKey(lat, lon, slim)}_${slim ? 'slim' : 'full'}`;
   const fullKey = `${coordKey(lat, lon, false)}_full`;
+  const aliasSlimKey = `${coordKey(lat, lon, true)}_slim`;
+  const key = slim ? aliasSlimKey : fullKey;
   const minForceIntervalMs = API_CONFIG.minForceIntervalMs;
+  const today = getTodayDateString();
+  const now = Date.now();
 
   const existingL1 = L1_CACHE.get(key) || (slim ? L1_CACHE.get(fullKey) : null);
-  if (existingL1 && existingL1.date === getTodayDateString()) {
-    const age = Date.now() - existingL1.timestamp;
+  if (existingL1 && existingL1.date === today) {
+    const age = now - existingL1.timestamp;
     if ((!forceRefresh && age < CACHE_TTL_MS) || (forceRefresh && age < minForceIntervalMs)) {
-      return existingL1.data;
+      return { ...existingL1.data, _cacheStatus: 'memory' };
     }
   }
 
   if (!forceRefresh) {
-    const l2 = readL2Cache(key);
+    const l2 = readL2Cache(key) || (slim ? readL2Cache(fullKey) : null);
     if (l2) {
-      L1_CACHE.set(key, { timestamp: Date.now(), date: getTodayDateString(), data: l2 });
-      return l2;
+      L1_CACHE.set(key, { timestamp: l2.timestamp, date: l2.date, data: l2.data });
+      if (!slim) {
+        L1_CACHE.set(aliasSlimKey, { timestamp: l2.timestamp, date: l2.date, data: l2.data });
+      }
+      return { ...l2.data, _cacheStatus: 'storage' };
     }
   }
 
@@ -106,42 +163,24 @@ function writeL2Cache(key, data) {
     return INFLIGHT.get(fullKey);
   }
 
-  const requestPromise = (async () => {
-    const minutelyVars = [
-      'temperature_2m',
-      'apparent_temperature',
-      'precipitation',
-      'precipitation_probability',
-      'weather_code',
-      'wind_speed_10m',
-      'wind_gusts_10m',
-      'wind_direction_10m',
-      'visibility',
-    ].join(',');
+  const registerAliasSlim = !slim && !INFLIGHT.has(aliasSlimKey);
 
+  const requestPromise = (async () => {
+    const f = API_CONFIG.openMeteoFields;
     const params = new URLSearchParams({
       latitude: Number(lat).toFixed(4),
       longitude: Number(lon).toFixed(4),
       timezone: API_CONFIG.timezone,
-      forecast_days: slim ? '3' : '7',
-      minutely_15: minutelyVars,
+      forecast_days: String(slim ? API_CONFIG.forecastDays.slim : API_CONFIG.forecastDays.full),
+      minutely_15: f.minutely15.join(','),
       models: API_CONFIG.weatherModel,
     });
 
     if (!slim) {
-      params.set(
-        'current',
-        'temperature_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,surface_pressure,is_day'
-      );
-      params.set(
-        'hourly',
-        'temperature_2m,apparent_temperature,precipitation,precipitation_probability,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index,visibility'
-      );
-      params.set(
-        'daily',
-        'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_gusts_10m_max,sunrise,sunset'
-      );
-      params.set('past_hours', '3');
+      params.set('current', f.current.join(','));
+      params.set('hourly', f.hourly.join(','));
+      params.set('daily', f.daily.join(','));
+      params.set('past_hours', String(API_CONFIG.pastHours));
     }
 
     const url = `${API_CONFIG.weatherBaseUrl}?${params.toString()}`;
@@ -150,13 +189,13 @@ function writeL2Cache(key, data) {
     try {
       const res = await fetch(url, { signal: AbortSignal.timeout(API_CONFIG.timeouts.weather) });
       if (res.status === 429) {
-        const cached = existingL1?.data || readL2Cache(key);
-        if (cached) return cached;
+        const cached = existingL1?.data || readL2Cache(key)?.data;
+        if (cached) return { ...cached, _cacheStatus: 'storage' };
         throw new Error('Open-Meteo limiet (429) — probeer over enkele seconden opnieuw');
       }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       responseData = await res.json();
-      responseData._modelUsed = 'KNMI Harmonie-AROME 2km (knmi_seamless)';
+      responseData._modelUsed = API_CONFIG.weatherModelLabels.primary;
     } catch (err) {
       if (String(err.message).includes('429')) throw err;
       // Fallback naar best_match als knmi_seamless tijdelijk een fout geeft
@@ -165,25 +204,36 @@ function writeL2Cache(key, data) {
       const fallbackUrl = `${API_CONFIG.weatherBaseUrl}?${params.toString()}`;
       const res2 = await fetch(fallbackUrl, { signal: AbortSignal.timeout(API_CONFIG.timeouts.weather) });
       if (!res2.ok) {
-        const cached = existingL1?.data || readL2Cache(key);
-        if (cached) return cached;
+        const cached = existingL1?.data || readL2Cache(key)?.data;
+        if (cached) return { ...cached, _cacheStatus: 'storage' };
         throw new Error(`Weerdata ophalen mislukt (${res2.status})`);
       }
       responseData = await res2.json();
-      responseData._modelUsed = 'Open-Meteo Best Match (fallback)';
+      responseData._modelUsed = API_CONFIG.weatherModelLabels.fallback;
     }
 
-    responseData._fetchedAt = new Date().toISOString();
-    L1_CACHE.set(key, { timestamp: Date.now(), date: getTodayDateString(), data: responseData });
-    writeL2Cache(key, responseData);
+    const fetchedTs = Date.now();
+    const fetchedDate = getTodayDateString();
+    responseData._fetchedAt = new Date(fetchedTs).toISOString();
+    responseData._cacheStatus = 'network';
+    L1_CACHE.set(key, { timestamp: fetchedTs, date: fetchedDate, data: responseData });
+    writeL2Cache(key, responseData, fetchedTs, fetchedDate);
+    if (!slim) {
+      L1_CACHE.set(aliasSlimKey, { timestamp: fetchedTs, date: fetchedDate, data: responseData });
+      writeL2Alias(aliasSlimKey, key, fetchedTs, fetchedDate);
+    }
     return responseData;
   })();
 
   INFLIGHT.set(key, requestPromise);
+  if (registerAliasSlim) INFLIGHT.set(aliasSlimKey, requestPromise);
   try {
     return await requestPromise;
   } finally {
     INFLIGHT.delete(key);
+    if (registerAliasSlim && INFLIGHT.get(aliasSlimKey) === requestPromise) {
+      INFLIGHT.delete(aliasSlimKey);
+    }
   }
 }
 
@@ -214,13 +264,16 @@ function writeL2Cache(key, data) {
         return {
           temp: Number(temp),
           apparentTemp: Number(m.apparent_temperature?.[bestIdx] ?? temp),
-          rainMm: Number(rain ?? 0),
-          rainProb: Number(m.precipitation_probability?.[bestIdx] ?? (rain > 0.05 ? 70 : 10)),
+          rainMm: Number(rain ?? WEATHER_DEFAULTS.rainMm),
+          rainProb: Number(
+            m.precipitation_probability?.[bestIdx] ??
+              (rain > THRESHOLDS.RAIN.TRACE_MM ? WEATHER_DEFAULTS.fallbackWetProb : WEATHER_DEFAULTS.rainProb)
+          ),
           wmoCode: Number(m.weather_code?.[bestIdx] ?? 0),
           windSpeedKmh: Number(m.wind_speed_10m?.[bestIdx] ?? 0),
           gustsKmh: Number(gusts ?? m.wind_speed_10m?.[bestIdx] ?? 0),
-          windDirDeg: Number(m.wind_direction_10m?.[bestIdx] ?? 225),
-          visibilityM: Number(m.visibility?.[bestIdx] ?? 10000),
+          windDirDeg: Number(m.wind_direction_10m?.[bestIdx] ?? WEATHER_DEFAULTS.windDirDeg),
+          visibilityM: Number(m.visibility?.[bestIdx] ?? WEATHER_DEFAULTS.visibilityM),
           sourceGranularity: '15-min KNMI',
           matchedTime: times[bestIdx],
         };
@@ -272,8 +325,26 @@ function writeL2Cache(key, data) {
     (c) => !qLower || c.name.toLowerCase().includes(qLower) || c.province.toLowerCase().includes(qLower)
   ).slice(0, API_CONFIG.citySuggestionLimit);
 
-  if (clean.length < 2) {
+  if (clean.length < API_CONFIG.geocodeMinQueryLength) {
     return localMatches;
+  }
+
+  const l1Geo = GEOCODE_CACHE.get(qLower);
+  if (l1Geo && Date.now() - l1Geo.timestamp < API_CONFIG.cache.geocodeTtlMs) {
+    return l1Geo.results;
+  }
+
+  try {
+    const rawGeo = localStorage.getItem(APP_META.geocodeCachePrefix + qLower);
+    if (rawGeo) {
+      const parsedGeo = JSON.parse(rawGeo);
+      if (parsedGeo && Date.now() - parsedGeo.timestamp < API_CONFIG.cache.geocodeTtlMs && Array.isArray(parsedGeo.results)) {
+        GEOCODE_CACHE.set(qLower, parsedGeo);
+        return parsedGeo.results;
+      }
+    }
+  } catch {
+    // Ignore geocode cache errors
   }
 
   try {
@@ -294,7 +365,15 @@ function writeL2Cache(key, data) {
         merged.push(item);
       }
     }
-    return merged.slice(0, API_CONFIG.citySuggestionLimit);
+    const finalList = merged.slice(0, API_CONFIG.citySuggestionLimit);
+    const cacheEntry = { timestamp: Date.now(), results: finalList };
+    GEOCODE_CACHE.set(qLower, cacheEntry);
+    try {
+      localStorage.setItem(APP_META.geocodeCachePrefix + qLower, JSON.stringify(cacheEntry));
+    } catch {
+      // Ignore storage errors
+    }
+    return finalList;
   } catch {
     return localMatches;
   }
@@ -348,6 +427,7 @@ function writeL2Cache(key, data) {
   global.GRIP = global.GRIP || {};
   global.GRIP.WeatherService = {
     pruneStaleWeatherCache,
+    clearAllApiCaches,
     fetchPointForecast,
     extractSlotFromForecast,
     searchDutchCities,

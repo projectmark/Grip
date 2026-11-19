@@ -17,7 +17,13 @@
     createWardrobeFromPreset,
   } = global.GRIP.Config;
   const { computeVehicleFuelComparison, fetchFuelPrices, getEffectiveLiterPrices } = global.GRIP.FuelService;
-  const { combineDateAndTime, evaluateCommuteTrip, getTargetCommuteDate } = global.GRIP.RouteEngine;
+  const {
+    combineDateAndTime,
+    evaluateCommuteTrip,
+    getTargetCommuteDate,
+    rescoreCommuteTrip,
+    shiftClockTime,
+  } = global.GRIP.RouteEngine;
   const { scoreDay } = global.GRIP.ScoreEngine;
   const { store } = global.GRIP.State;
   const {
@@ -27,18 +33,26 @@
     populateWardrobeItemDialog,
     renderCockpit,
     renderGarageView,
+    renderGuideView,
     renderProfilesView,
     renderRouteView,
-    renderScoreBreakdownDialog,
     renderSettingsView,
     renderSimpleMode,
     renderWardrobeView,
+    syncStaticBoundsFromConfig,
     toggleFuelSeries,
   } = global.GRIP.UIRenderer;
-  const { detectCurrentCity, fetchPointForecast, pruneStaleWeatherCache, searchDutchCities } = global.GRIP.WeatherService;
+  const {
+    clearAllApiCaches,
+    detectCurrentCity,
+    fetchPointForecast,
+    pruneStaleWeatherCache,
+    searchDutchCities,
+  } = global.GRIP.WeatherService;
 
 let activeTripTab = 'morning';
-let activeInfoTab = 'breakdown';
+let activeGuideCategory = 'all';
+let guideSearchQuery = '';
 let latestContext = null;
 let refreshTimer = null;
 let snackbarTimer = null;
@@ -160,6 +174,7 @@ function renderAllViews() {
   renderGarageView(latestContext);
   renderProfilesView(latestContext);
   renderSettingsView(latestContext);
+  renderGuideView(latestContext, { category: activeGuideCategory, query: guideSearchQuery });
   renderSimpleMode(latestContext);
 }
 
@@ -226,7 +241,17 @@ function bindCityAutocomplete(inputId, dropdownId, onSelect) {
 function setupEventListeners() {
   // Navigation
   document.querySelectorAll('[data-nav]').forEach((btn) => {
-    btn.addEventListener('click', () => setActiveView(btn.dataset.nav));
+    btn.addEventListener('click', () => {
+      const targetView = btn.dataset.nav;
+      if (targetView === 'guide') {
+        activeGuideCategory = 'all';
+        if (latestContext) {
+          renderGuideView(latestContext, { category: activeGuideCategory, query: guideSearchQuery });
+        }
+      }
+      setActiveView(targetView);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
   });
   document.getElementById('brand-home-btn').addEventListener('click', () => setActiveView('cockpit'));
   document.getElementById('mobile-brand-home-btn')?.addEventListener('click', () => setActiveView('cockpit'));
@@ -245,13 +270,10 @@ function setupEventListeners() {
       if (!shift) return;
       const timeKey = dir === 'evening' ? 'eveningTime' : 'morningTime';
       store.updateActiveProfile((p) => {
-        const [hh, mm] = p.route[timeKey].split(':').map(Number);
-        const dt = new Date(2026, 0, 1, hh, mm, 0);
-        dt.setMinutes(dt.getMinutes() + shift);
-        p.route[timeKey] = `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+        p.route[timeKey] = shiftClockTime(p.route[timeKey], shift);
       });
       showSnackbar(`${dir === 'evening' ? 'Terugrit' : 'Heenrit'} vertrektijd aangepast (${shift > 0 ? '+' : ''}${shift} min)`);
-      scheduleRefresh(20);
+      recalculateScoresWithoutRefetch(false);
       return;
     }
     if (e.target.closest('[data-cockpit-goto-garage]')) {
@@ -293,23 +315,13 @@ function setupEventListeners() {
   document.getElementById('btn-settings-profiles').addEventListener('click', () => setActiveView('profiles'));
 
   document.getElementById('btn-clear-cache').addEventListener('click', () => {
-    try {
-      const toRemove = [];
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (k && (k.startsWith(APP_META.weatherCachePrefix) || k === APP_META.fuelCacheKey)) {
-          toRemove.push(k);
-        }
-      }
-      toRemove.forEach((k) => localStorage.removeItem(k));
-    } catch {
-      // Ignore storage errors
-    }
+    clearAllApiCaches();
     showSnackbar('Cache gewist — verse gegevens worden opgehaald...');
     refreshAll(true, true);
   });
 
   document.getElementById('btn-reset-defaults').addEventListener('click', () => {
+    clearAllApiCaches();
     const nextState = store.resetToDefaults();
     applyTheme(nextState.settings.theme, true);
     syncViewUI();
@@ -345,28 +357,58 @@ function setupEventListeners() {
     scheduleRefresh(20);
   });
 
-  // Score breakdown & Info menu modal
-  const dialog = document.getElementById('score-breakdown-dialog');
-  const openBreakdown = (tabName = 'breakdown') => {
-    if (!latestContext) return;
-    activeInfoTab = tabName;
-    renderScoreBreakdownDialog(latestContext, activeInfoTab);
-    dialog.showModal();
+  // Uitleg & Documentatie pagina (vervangt voormalige modal)
+  const openGuidePage = (category = 'all') => {
+    activeGuideCategory = category;
+    setActiveView('guide');
+    if (latestContext) {
+      renderGuideView(latestContext, { category: activeGuideCategory, query: guideSearchQuery });
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
-  document.getElementById('btn-open-breakdown').addEventListener('click', () => openBreakdown('breakdown'));
-  document.getElementById('btn-score-info-rail').addEventListener('click', () => openBreakdown('how_it_works'));
-  document.getElementById('btn-score-info-top').addEventListener('click', () => openBreakdown('how_it_works'));
-  document.getElementById('btn-settings-score-info').addEventListener('click', () => openBreakdown('point_system'));
-  document.getElementById('dialog-info-tabs').addEventListener('click', (e) => {
-    const tabBtn = e.target.closest('[data-info-tab]');
-    if (!tabBtn || !latestContext) return;
-    activeInfoTab = tabBtn.dataset.infoTab;
-    renderScoreBreakdownDialog(latestContext, activeInfoTab);
+  document.getElementById('btn-open-breakdown').addEventListener('click', () => openGuidePage('breakdown'));
+  document.getElementById('btn-settings-score-info').addEventListener('click', () => openGuidePage('point_system'));
+
+  const guideSearchInput = document.getElementById('input-guide-search');
+  guideSearchInput?.addEventListener('input', (e) => {
+    guideSearchQuery = e.target.value;
+    if (latestContext) {
+      renderGuideView(latestContext, { category: activeGuideCategory, query: guideSearchQuery });
+    }
   });
-  document.getElementById('btn-close-breakdown').addEventListener('click', () => dialog.close());
-  document.getElementById('btn-ok-breakdown').addEventListener('click', () => dialog.close());
-  dialog.addEventListener('click', (e) => {
-    if (e.target === dialog) dialog.close();
+  document.getElementById('btn-guide-search-clear')?.addEventListener('click', () => {
+    guideSearchQuery = '';
+    if (guideSearchInput) {
+      guideSearchInput.value = '';
+      guideSearchInput.focus();
+    }
+    if (latestContext) {
+      renderGuideView(latestContext, { category: activeGuideCategory, query: guideSearchQuery });
+    }
+  });
+  document.getElementById('guide-category-bar')?.addEventListener('click', (e) => {
+    const tabBtn = e.target.closest('[data-guide-category]');
+    if (!tabBtn) return;
+    activeGuideCategory = tabBtn.dataset.guideCategory;
+    if (latestContext) {
+      renderGuideView(latestContext, { category: activeGuideCategory, query: guideSearchQuery });
+    }
+  });
+  document.getElementById('guide-content')?.addEventListener('click', (e) => {
+    const actionEl = e.target.closest('[data-guide-action]');
+    if (!actionEl) return;
+    const action = actionEl.dataset.guideAction;
+    if (action === 'reset-search') {
+      guideSearchQuery = '';
+      activeGuideCategory = 'all';
+      if (guideSearchInput) guideSearchInput.value = '';
+      if (latestContext) {
+        renderGuideView(latestContext, { category: activeGuideCategory, query: guideSearchQuery });
+      }
+    } else if (action === 'refresh') {
+      showSnackbar('Live KNMI, route & CBS data verversen...');
+      refreshAll(true, true);
+    }
   });
 
   // Route view: City autocomplete & GPS & swap & times
@@ -422,7 +464,7 @@ function setupEventListeners() {
     store.updateActiveProfile((p) => {
       p.route.morningTime = e.target.value;
     });
-    scheduleRefresh(50);
+    recalculateScoresWithoutRefetch(false);
   });
 
   document.getElementById('input-evening-time').addEventListener('change', (e) => {
@@ -430,7 +472,7 @@ function setupEventListeners() {
     store.updateActiveProfile((p) => {
       p.route.eveningTime = e.target.value;
     });
-    scheduleRefresh(50);
+    recalculateScoresWithoutRefetch(false);
   });
 
   document.getElementById('workdays-chips').addEventListener('click', (e) => {
@@ -465,13 +507,10 @@ function setupEventListeners() {
     if (shift === 0) return;
     const timeKey = activeTripTab === 'evening' ? 'eveningTime' : 'morningTime';
     store.updateActiveProfile((p) => {
-      const [hh, mm] = p.route[timeKey].split(':').map(Number);
-      const dt = new Date(2026, 0, 1, hh, mm, 0);
-      dt.setMinutes(dt.getMinutes() + shift);
-      p.route[timeKey] = `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+      p.route[timeKey] = shiftClockTime(p.route[timeKey], shift);
     });
     showSnackbar(`Vertrektijd aangepast (${shift > 0 ? '+' : ''}${shift} min)`);
-    scheduleRefresh(20);
+    recalculateScoresWithoutRefetch(false);
   });
 
   // Garage & Fuel view listeners
@@ -608,7 +647,7 @@ function setupEventListeners() {
 
   document.getElementById('input-profile-name').addEventListener('input', (e) => {
     store.updateActiveProfile((p) => {
-      p.name = e.target.value || 'Mijn Profiel';
+      p.name = e.target.value || UI_CONFIG.defaultProfileName;
     });
     if (latestContext) {
       latestContext.profile = store.getActiveProfile();
@@ -629,14 +668,12 @@ function setupEventListeners() {
 
   // Wardrobe (Kledingkast 3.0) listeners
   const syncWardrobeImmediate = () => {
-    const active = store.getActiveProfile();
-    if (latestContext) {
-      latestContext.profile = active;
-      renderWardrobeView(latestContext);
+    if (latestContext?.dayScore?.morningTrip?._routeGeo) {
+      recalculateScoresWithoutRefetch(false);
     } else {
-      renderWardrobeView({ profile: active });
+      renderWardrobeView({ profile: store.getActiveProfile() });
+      recalculateScoresWithoutRefetch(false);
     }
-    recalculateScoresWithoutRefetch(false);
   };
 
   const wardrobeDialog = document.getElementById('wardrobe-item-dialog');
@@ -911,9 +948,62 @@ function setupEventListeners() {
   window.addEventListener('hashchange', handleHashNavigation);
 }
 
-function recalculateScoresWithoutRefetch(animate = true) {
-  if (!latestContext) return;
-  scheduleRefresh(80, animate);
+function recalculateScoresWithoutRefetch(animate = false) {
+  if (!latestContext?.dayScore?.morningTrip?._routeGeo || !latestContext?.dayScore?.eveningTrip?._routeGeo) {
+    scheduleRefresh(80, animate);
+    return;
+  }
+
+  const profile = store.getActiveProfile();
+  const { dayMode } = store.state.settings;
+  const targetDate = getTargetCommuteDate(dayMode, profile.route.workdays);
+  const sameDate =
+    latestContext.dayMode === dayMode &&
+    latestContext.targetDate instanceof Date &&
+    latestContext.targetDate.getTime() === targetDate.getTime();
+  const sameOrigin =
+    latestContext.profile?.route?.origin?.lat === profile.route.origin.lat &&
+    latestContext.profile?.route?.origin?.lon === profile.route.origin.lon;
+  const sameDest =
+    latestContext.profile?.route?.destination?.lat === profile.route.destination.lat &&
+    latestContext.profile?.route?.destination?.lon === profile.route.destination.lon;
+
+  if (!sameDate || !sameOrigin || !sameDest) {
+    scheduleRefresh(40, animate);
+    return;
+  }
+
+  const morningDeparture = combineDateAndTime(targetDate, profile.route.morningTime);
+  const eveningDeparture = combineDateAndTime(targetDate, profile.route.eveningTime);
+  const morningTrip = rescoreCommuteTrip(latestContext.dayScore.morningTrip, morningDeparture, profile);
+  const eveningTrip = rescoreCommuteTrip(latestContext.dayScore.eveningTrip, eveningDeparture, profile);
+
+  if (!morningTrip || !eveningTrip) {
+    scheduleRefresh(40, animate);
+    return;
+  }
+
+  const dayScore = scoreDay(morningTrip, eveningTrip, profile);
+  const { fuelSettings } = store.state;
+  const effectivePrices = getEffectiveLiterPrices(latestContext.fuelData, fuelSettings);
+  const fuelComparison = computeVehicleFuelComparison(
+    profile,
+    effectivePrices,
+    morningTrip.distanceKm || FUEL_CONFIG.defaultOneWayKm,
+    fuelSettings
+  );
+
+  latestContext = {
+    ...latestContext,
+    state: store.state,
+    profile,
+    dayScore,
+    effectivePrices,
+    fuelComparison,
+    fuelSettings,
+    animate,
+  };
+  renderAllViews();
 }
 
 function init() {
@@ -925,6 +1015,7 @@ function init() {
   }
   pruneStaleWeatherCache();
   injectStaticIcons();
+  syncStaticBoundsFromConfig();
   applyTheme(store.state.settings.theme, true);
   handleHashNavigation();
   syncViewUI();

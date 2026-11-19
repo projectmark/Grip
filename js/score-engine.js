@@ -13,6 +13,7 @@
     THRESHOLDS,
     THUNDER_CODES,
     TRIP_RAIN_TOLERANCES,
+    VERDICT_META,
     WARDROBE_CONFIG,
     WINTER_CODES,
     WMO_CODES,
@@ -53,7 +54,7 @@
   const gusts = Number(slot.gustsKmh ?? 0);
   const dateObj = slot.dateObj instanceof Date ? slot.dateObj : new Date();
   const month = dateObj.getMonth();
-  const isAutumn = month >= 8 && month <= 11;
+  const isAutumn = month >= THRESHOLDS.SEASON.AUTUMN_START_MONTH && month <= THRESHOLDS.SEASON.AUTUMN_END_MONTH;
 
   if (temp <= THRESHOLDS.TEMP.FREEZING || WINTER_CODES.has(slot.wmoCode)) {
     return GRIP_LEVELS.freezing;
@@ -67,7 +68,7 @@
   if (isAutumn && (rainMm >= THRESHOLDS.RAIN.TRACE_MM || gusts >= THRESHOLDS.WIND.MODERATE_GUSTS) && rainMm > 0) {
     return GRIP_LEVELS.autumnLeaves;
   }
-  if (rainMm > 0.3) {
+  if (rainMm > THRESHOLDS.RAIN.DAMP_MM) {
     return GRIP_LEVELS.damp;
   }
   if (rainMm >= THRESHOLDS.RAIN.TRACE_MM) {
@@ -166,13 +167,13 @@
     let tierKey = null;
     if (rainMm > THRESHOLDS.RAIN.SEVERE_MM || (rainMm > THRESHOLDS.RAIN.HEAVY_MM && rainProb > THRESHOLDS.RAIN.SEVERE_PROB_PERCENT)) {
       tierKey = 'severe';
-    } else if (rainMm > THRESHOLDS.RAIN.MODERATE_MM || (rainMm > 0.3 && rainProb > THRESHOLDS.RAIN.HIGH_PROB_PERCENT)) {
+    } else if (rainMm > THRESHOLDS.RAIN.MODERATE_MM || (rainMm > THRESHOLDS.RAIN.DAMP_MM && rainProb > THRESHOLDS.RAIN.HIGH_PROB_PERCENT)) {
       tierKey = 'moderate';
     } else if (rainMm > THRESHOLDS.RAIN.LIGHT_MM) {
       tierKey = 'light';
     } else if (rainMm > THRESHOLDS.RAIN.TRACE_MM) {
       tierKey = 'trace';
-    } else if (rainMm <= THRESHOLDS.RAIN.TRACE_MM && rainProb > 65) {
+    } else if (rainMm <= THRESHOLDS.RAIN.TRACE_MM && rainProb > THRESHOLDS.RAIN.PROB_ONLY_PERCENT) {
       tierKey = 'probOnly';
     }
 
@@ -289,7 +290,7 @@
     }
 
     const month = dateObj.getMonth();
-    const isAutumn = month >= 8 && month <= 11;
+    const isAutumn = month >= THRESHOLDS.SEASON.AUTUMN_START_MONTH && month <= THRESHOLDS.SEASON.AUTUMN_END_MONTH;
     if (isAutumn && (rainMm >= THRESHOLDS.RAIN.TRACE_MM || gustsKmh >= THRESHOLDS.WIND.MODERATE_GUSTS)) {
       addDeduction(
         'seasonal',
@@ -352,8 +353,8 @@
 
   // 5. Verdict & Caps
   const isWetForAvoid = tolerance === 'avoid' && (rainMm >= THRESHOLDS.RAIN.LIGHT_MM || isColdWet);
-  const isRed = hasInstantNoGo || score < 50 || isWetForAvoid;
-  const isYellow = !isRed && (score < 80 || rainMm >= THRESHOLDS.RAIN.LIGHT_MM || isColdWet);
+  const isRed = hasInstantNoGo || score < THRESHOLDS.VERDICT.CAUTION_MIN || isWetForAvoid;
+  const isYellow = !isRed && (score < THRESHOLDS.VERDICT.RIDE_ON_MIN || rainMm >= THRESHOLDS.RAIN.LIGHT_MM || isColdWet);
 
   if (hasInstantNoGo) {
     score = Math.min(score, DEDUCTION_RULES.CAPS.instantNoGo);
@@ -618,10 +619,10 @@
   if (hasInstantNoGo) {
     tripScore = Math.min(tripScore, DEDUCTION_RULES.CAPS.instantNoGo);
     tripVerdict = 'red';
-  } else if (tripVerdict === 'red' || tripScore < 50) {
+  } else if (tripVerdict === 'red' || tripScore < THRESHOLDS.VERDICT.CAUTION_MIN) {
     tripScore = Math.min(tripScore, DEDUCTION_RULES.CAPS.red);
     tripVerdict = 'red';
-  } else if (tripVerdict === 'yellow' || tripScore < 80 || isColdWet) {
+  } else if (tripVerdict === 'yellow' || tripScore < THRESHOLDS.VERDICT.RIDE_ON_MIN || isColdWet) {
     tripScore = Math.min(tripScore, effectiveYellowCap);
     tripVerdict = 'yellow';
   } else {
@@ -665,10 +666,10 @@
   const isColdWet = morningTrip.isColdWet || eveningTrip.isColdWet;
 
   let verdict = 'green';
-  if (hasInstantNoGo || minScore < 50 || morningTrip.verdict === 'red' || eveningTrip.verdict === 'red') {
+  if (hasInstantNoGo || minScore < THRESHOLDS.VERDICT.CAUTION_MIN || morningTrip.verdict === 'red' || eveningTrip.verdict === 'red') {
     verdict = 'red';
   } else if (
-    minScore < 80 ||
+    minScore < THRESHOLDS.VERDICT.RIDE_ON_MIN ||
     morningTrip.verdict === 'yellow' ||
     eveningTrip.verdict === 'yellow' ||
     isColdWet
@@ -677,24 +678,7 @@
   }
 
   const weakestTrip = morningTrip.score <= eveningTrip.score ? morningTrip : eveningTrip;
-  const sublineByVerdict = {
-    green: {
-      headline: 'RIDE ON!',
-      subline: 'Groen licht voor heen- en terugrit passend bij jouw kledingkast.',
-      badge: 'Groen Licht',
-    },
-    yellow: {
-      headline: 'OPLETTEN',
-      subline: 'Te doen met jouw kledingkast, let wel op wind, kou of neerslag.',
-      badge: 'Opletten',
-    },
-    red: {
-      headline: 'DIE HARD ONLY · KOEKBLIK DAG',
-      subline: 'Overschrijdt jouw comfort- of veiligheidsgrens. Pak bij voorkeur de auto.',
-      badge: 'No-Go / Auto',
-    },
-  };
-  const verdictMeta = { ...sublineByVerdict[verdict] };
+  const verdictMeta = { ...VERDICT_META[verdict] };
 
   if (morningTrip.verdict !== eveningTrip.verdict) {
     verdictMeta.subline = `Heen (${morningTrip.toleranceInfo.label}) en terug (${eveningTrip.toleranceInfo.label}) wijken onderling af — open Score & Info voor details.`;
