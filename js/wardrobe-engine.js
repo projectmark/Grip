@@ -10,17 +10,28 @@
 
   const EXPOSURE_RANK = { DRY: 0, LIGHT_RAIN: 1, REAL_RAIN: 2, HEAVY_RAIN: 3 };
 
+  const tr = (key, params, fallback) => (global.GRIP.I18n ? global.GRIP.I18n.t(key, params) : fallback);
+  const trFmt = (num, dec = 1) =>
+    global.GRIP.I18n ? global.GRIP.I18n.fmtNum(num, dec) : Number(num || 0).toFixed(dec).replace('.', ',');
+  const getZoneText = (zoneCfg) => {
+    const id = typeof zoneCfg === 'string' ? zoneCfg : zoneCfg?.id;
+    if (global.GRIP.I18n) return global.GRIP.I18n.tZone(id);
+    const fb = typeof zoneCfg === 'object' ? zoneCfg : WARDROBE_CONFIG.zones.find((z) => z.id === id);
+    return { label: fb?.label || id, singular: fb?.singular || id };
+  };
+  const trBuiltIn = (label) => (global.GRIP.I18n ? global.GRIP.I18n.tBuiltInName(label) : label);
+
   const RAIN_COVER_BY_ZONE = {
     jacket: [
-      { key: 'rain_jacket', label: 'losse regenjas' },
-      { key: 'rain_suit_onepiece', label: 'eendelig regenpak' },
+      { key: 'rain_jacket', i18nKey: 'wardrobeEngine.coverRainJacket', label: 'losse regenjas' },
+      { key: 'rain_suit_onepiece', i18nKey: 'wardrobeEngine.coverRainSuit', label: 'eendelig regenpak' },
     ],
     pants: [
-      { key: 'rain_pants', label: 'losse regenbroek' },
-      { key: 'rain_suit_onepiece', label: 'eendelig regenpak' },
+      { key: 'rain_pants', i18nKey: 'wardrobeEngine.coverRainPants', label: 'losse regenbroek' },
+      { key: 'rain_suit_onepiece', i18nKey: 'wardrobeEngine.coverRainSuit', label: 'eendelig regenpak' },
     ],
-    boots: [{ key: 'rain_overshoes', label: 'regenoverschoenen' }],
-    gloves: [{ key: 'rain_overgloves', label: 'overhandschoenen' }],
+    boots: [{ key: 'rain_overshoes', i18nKey: 'wardrobeEngine.coverOvershoes', label: 'regenoverschoenen' }],
+    gloves: [{ key: 'rain_overgloves', i18nKey: 'wardrobeEngine.coverOvergloves', label: 'overhandschoenen' }],
   };
 
   function getNormalizedWardrobe(profile) {
@@ -50,8 +61,8 @@
     if (!checkpoints || checkpoints.length === 0) {
       return {
         key: 'DRY',
-        label: 'Volledig droog traject',
-        shortLabel: 'Droog',
+        label: tr('wardrobeEngine.expDryLabel', {}, 'Volledig droog traject'),
+        shortLabel: tr('wardrobeEngine.expDryShort', {}, 'Droog'),
         needsWaterproof: false,
         wetCount: 0,
         maxRainMm: 0,
@@ -75,8 +86,8 @@
     if (maxRain15 < THRESHOLDS.RAIN.TRACE_MM && totalRain15 < THRESHOLDS.RAIN.TRACE_MM) {
       return {
         key: 'DRY',
-        label: 'Volledig droog traject',
-        shortLabel: 'Droog',
+        label: tr('wardrobeEngine.expDryLabel', {}, 'Volledig droog traject'),
+        shortLabel: tr('wardrobeEngine.expDryShort', {}, 'Droog'),
         needsWaterproof: false,
         wetCount: 0,
         maxRainMm: maxRain15,
@@ -89,8 +100,12 @@
       const isMereTrace = wetCount === 0;
       return {
         key: 'LIGHT_RAIN',
-        label: isMereTrace ? 'Spatje / lichte motregen (~5 min)' : 'Klein buitje (~5–15 min)',
-        shortLabel: isMereTrace ? 'Spatje / motregen' : 'Klein buitje (5–15m)',
+        label: isMereTrace
+          ? tr('wardrobeEngine.expTraceLabel', {}, 'Spatje / lichte motregen (~5 min)')
+          : tr('wardrobeEngine.expLightLabel', {}, 'Klein buitje (~5–15 min)'),
+        shortLabel: isMereTrace
+          ? tr('wardrobeEngine.expTraceShort', {}, 'Spatje / motregen')
+          : tr('wardrobeEngine.expLightShort', {}, 'Klein buitje (5–15m)'),
         needsWaterproof: false,
         wetCount,
         maxRainMm: maxRain15,
@@ -103,8 +118,8 @@
       const estMinutes = Math.max(15, wetCount * 15);
       return {
         key: 'REAL_RAIN',
-        label: `Echte regen (~${estMinutes} min)`,
-        shortLabel: 'Echte regen',
+        label: tr('wardrobeEngine.expRealLabel', { min: estMinutes }, `Echte regen (~${estMinutes} min)`),
+        shortLabel: tr('wardrobeEngine.expRealShort', {}, 'Echte regen'),
         needsWaterproof: true,
         wetCount,
         maxRainMm: maxRain15,
@@ -116,8 +131,8 @@
     const estMinutes = Math.max(15, wetCount * 15);
     return {
       key: 'HEAVY_RAIN',
-      label: `Zware / langdurige regen (~${estMinutes} min)`,
-      shortLabel: 'Zware / lange regen',
+      label: tr('wardrobeEngine.expHeavyLabel', { min: estMinutes }, `Zware / langdurige regen (~${estMinutes} min)`),
+      shortLabel: tr('wardrobeEngine.expHeavyShort', {}, 'Zware / lange regen'),
       needsWaterproof: true,
       wetCount,
       maxRainMm: maxRain15,
@@ -166,18 +181,18 @@
 
     if (ex.thermal_baselayer && (item.zone === 'jacket' || item.zone === 'pants')) {
       layeredMin -= offsets.baselayerGainC;
-      extraHints.push('thermokleding');
+      extraHints.push(tr('wardrobeEngine.hintThermalBase', {}, 'thermokleding'));
     }
 
     if (ex.heated_vest && item.zone === 'jacket') {
       layeredMin -= offsets.heatedVestGainC;
-      extraHints.push('verwarmd vest');
+      extraHints.push(tr('wardrobeEngine.hintHeatedVest', {}, 'verwarmd vest'));
     }
 
     if (ex.heated_grips && item.zone === 'gloves') {
       const gripGain = item.season === 'summer' ? offsets.heatedGripsSummerGainC : offsets.heatedGripsColdGainC;
       layeredMin -= gripGain;
-      extraHints.push('handvatverwarming');
+      extraHints.push(tr('wardrobeEngine.hintHeatedGrips', {}, 'handvatverwarming'));
     }
 
     return {
@@ -192,7 +207,9 @@
   function findRainCover(zoneId, extras) {
     const options = RAIN_COVER_BY_ZONE[zoneId] || [];
     for (const opt of options) {
-      if (extras?.[opt.key]) return opt;
+      if (extras?.[opt.key]) {
+        return { key: opt.key, label: tr(opt.i18nKey, {}, opt.label) };
+      }
     }
     return null;
   }
@@ -295,64 +312,75 @@
     const { item, rainStatus, usedRainCover, rainCoverLabel, tempStatus, range } = evalRes;
     const isRainy = rainNeed !== 'DRY';
     const isHeavy = rainNeed === 'REAL_RAIN' || rainNeed === 'HEAVY_RAIN';
+    const zoneTxt = getZoneText(zoneCfg);
+    const defaultCover = RAIN_COVER_BY_ZONE[zoneCfg.id]?.[0];
+    const defaultCoverLabel = defaultCover ? tr(defaultCover.i18nKey, {}, defaultCover.label) : tr('wardrobeEngine.hintDefaultCover', {}, 'regenlaag');
 
     const hints = [];
     if (rainStatus === 'soaked') {
       hints.push(
         zoneCfg.id === 'boots'
-          ? 'Gore-Tex laarzen of regenoverschoenen ontbreken (risico op natte sokken).'
-          : `Waterdicht (Gore-Tex) of ${RAIN_COVER_BY_ZONE[zoneCfg.id]?.[0]?.label || 'regenlaag'} ontbreekt.`
+          ? tr('wardrobeEngine.hintSoakedBoots', {}, 'Gore-Tex laarzen of regenoverschoenen ontbreken (risico op natte sokken).')
+          : tr('wardrobeEngine.hintSoakedGeneric', { cover: defaultCoverLabel }, `Waterdicht (Gore-Tex) of ${defaultCoverLabel} ontbreekt.`)
       );
     } else if (rainStatus === 'borderline') {
-      hints.push('Wordt licht vochtig bij een buitje (niet waterdicht).');
+      hints.push(tr('wardrobeEngine.hintBorderline', {}, 'Wordt licht vochtig bij een buitje (niet waterdicht).'));
     }
 
     if (tempStatus === 'too_cold') {
-      hints.push(`Te fris voor ${minTempC.toFixed(0)} °C — winteruitvoering of extra thermolaag ontbreekt.`);
+      hints.push(tr('wardrobeEngine.hintTooCold', { temp: minTempC.toFixed(0) }, `Te fris voor ${minTempC.toFixed(0)} °C — winteruitvoering of extra thermolaag ontbreekt.`));
     } else if (tempStatus === 'too_warm') {
-      hints.push(`Warm bij ${maxTempC.toFixed(0)} °C — luchtiger ${zoneCfg.singular.toLowerCase()} is comfortabeler.`);
+      hints.push(tr('wardrobeEngine.hintTooWarm', { temp: maxTempC.toFixed(0), item: zoneTxt.singular.toLowerCase() }, `Warm bij ${maxTempC.toFixed(0)} °C — luchtiger ${zoneTxt.singular.toLowerCase()} is comfortabeler.`));
     }
 
     const parts = [];
     if (item.rainRating === 'waterproof') {
-      parts.push(isRainy ? 'Gore-Tex houdt je droog' : 'Gore-Tex (waterdicht)');
+      parts.push(isRainy ? tr('wardrobeEngine.partGoretexWet', {}, 'Gore-Tex houdt je droog') : tr('wardrobeEngine.partGoretexDry', {}, 'Gore-Tex (waterdicht)'));
     } else if (usedRainCover) {
-      parts.push(`Droog met ${rainCoverLabel}`);
+      parts.push(tr('wardrobeEngine.partDryWithCover', { cover: rainCoverLabel }, `Droog met ${rainCoverLabel}`));
     } else if (item.rainRating === 'light_shower') {
-      parts.push(rainNeed === 'LIGHT_RAIN' ? 'Kort buitje (5–10m) prima te doen' : isHeavy ? 'Slaat door bij echte regen' : 'Kort buitje oké');
+      parts.push(
+        rainNeed === 'LIGHT_RAIN'
+          ? tr('wardrobeEngine.partLightOk', {}, 'Kort buitje (5–10m) prima te doen')
+          : isHeavy
+            ? tr('wardrobeEngine.partLightSoaks', {}, 'Slaat door bij echte regen')
+            : tr('wardrobeEngine.partLightShortOk', {}, 'Kort buitje oké')
+      );
     } else {
-      parts.push(isRainy ? 'Niet waterdicht' : 'Ademend / regulier');
+      parts.push(isRainy ? tr('wardrobeEngine.partNotWaterproof', {}, 'Niet waterdicht') : tr('wardrobeEngine.partBreathable', {}, 'Ademend / regulier'));
     }
 
     if (tempStatus === 'layered') {
       if (range.usesRemovableThermal && minTempC < range.nativeMin) {
-        parts.push('met thermovoering');
+        parts.push(tr('wardrobeEngine.partWithThermal', {}, 'met thermovoering'));
       } else if (range.extraHints.length) {
-        parts.push(`met ${range.extraHints[0]}`);
+        parts.push(tr('wardrobeEngine.partWithExtra', { extra: range.extraHints[0] }, `met ${range.extraHints[0]}`));
       } else if (item.heated) {
-        parts.push('verwarmd actief');
+        parts.push(tr('wardrobeEngine.partHeatedActive', {}, 'verwarmd actief'));
       }
     } else if (tempStatus === 'ok') {
       if (item.heated && minTempC < 10) {
-        parts.push('verwarmd');
+        parts.push(tr('wardrobeEngine.partHeated', {}, 'verwarmd'));
       } else if (!isRainy) {
-        parts.push(`past bij ${minTempC.toFixed(0)}–${maxTempC.toFixed(0)} °C`);
+        parts.push(tr('wardrobeEngine.partFitsTemp', { min: minTempC.toFixed(0), max: maxTempC.toFixed(0) }, `past bij ${minTempC.toFixed(0)}–${maxTempC.toFixed(0)} °C`));
       }
     }
 
     let shortNote = parts.join(' · ');
     if (rainStatus === 'soaked' && tempStatus === 'too_cold') {
-      shortNote = `Slaat door · te fris voor ${minTempC.toFixed(0)} °C`;
+      shortNote = tr('wardrobeEngine.shortSoakedCold', { temp: minTempC.toFixed(0) }, `Slaat door · te fris voor ${minTempC.toFixed(0)} °C`);
     } else if (rainStatus === 'soaked' && tempStatus === 'too_warm') {
-      shortNote = `Slaat door · warm bij ${maxTempC.toFixed(0)} °C`;
+      shortNote = tr('wardrobeEngine.shortSoakedWarm', { temp: maxTempC.toFixed(0) }, `Slaat door · warm bij ${maxTempC.toFixed(0)} °C`);
     } else if (rainStatus === 'soaked') {
-      shortNote = zoneCfg.id === 'boots' ? 'Risico op natte sokken (niet waterdicht)' : 'Slaat door bij echte regen';
+      shortNote = zoneCfg.id === 'boots'
+        ? tr('wardrobeEngine.shortSoakedBoots', {}, 'Risico op natte sokken (niet waterdicht)')
+        : tr('wardrobeEngine.shortSoakedGeneric', {}, 'Slaat door bij echte regen');
     } else if (rainStatus === 'borderline') {
-      shortNote = 'Wordt licht vochtig bij een buitje';
+      shortNote = tr('wardrobeEngine.shortBorderline', {}, 'Wordt licht vochtig bij een buitje');
     } else if (tempStatus === 'too_cold') {
-      shortNote = `Te fris voor ${minTempC.toFixed(0)} °C`;
+      shortNote = tr('wardrobeEngine.shortTooCold', { temp: minTempC.toFixed(0) }, `Te fris voor ${minTempC.toFixed(0)} °C`);
     } else if (tempStatus === 'too_warm') {
-      shortNote = `Warm bij ${maxTempC.toFixed(0)} °C`;
+      shortNote = tr('wardrobeEngine.shortTooWarm', { temp: maxTempC.toFixed(0) }, `Warm bij ${maxTempC.toFixed(0)} °C`);
     }
 
     return {
@@ -364,6 +392,8 @@
 
   function selectBestItemForZone(zoneId, wardrobe, minTempC, maxTempC, rainNeed) {
     const zoneCfg = WARDROBE_CONFIG.zones.find((z) => z.id === zoneId) || { id: zoneId, emoji: '🧥', singular: zoneId };
+    const zoneTxt = getZoneText(zoneCfg);
+    const zoneSingularLower = zoneTxt.singular.toLowerCase();
     const candidates = wardrobe.items.filter((it) => it.zone === zoneId);
 
     if (candidates.length === 0) {
@@ -378,10 +408,10 @@
           tempStatus: 'missing',
           usedRainCover: false,
           rainCoverLabel: rainCover.label,
-          title: `${zoneCfg.singular}: ontbreekt in kast`,
-          reason: `Wel ${rainCover.label}, maar geen basis-${zoneCfg.singular.toLowerCase()} ingesteld`,
-          shortNote: `Geen basis-${zoneCfg.singular.toLowerCase()} in je kast`,
-          missingHint: `Voeg een ${zoneCfg.singular.toLowerCase()} toe in je Kledingkast.`,
+          title: tr('wardrobeEngine.missingZoneTitle', { zone: zoneTxt.singular }, `${zoneTxt.singular}: ontbreekt in kast`),
+          reason: tr('wardrobeEngine.missingZoneCoverReason', { cover: rainCover.label, item: zoneSingularLower }, `Wel ${rainCover.label}, maar geen basis-${zoneSingularLower} ingesteld`),
+          shortNote: tr('wardrobeEngine.missingZoneBaseShort', { item: zoneSingularLower }, `Geen basis-${zoneSingularLower} in je kast`),
+          missingHint: tr('wardrobeEngine.missingZoneAddHint', { item: zoneSingularLower }, `Voeg een ${zoneSingularLower} toe in je Kledingkast.`),
         };
       }
       return {
@@ -392,10 +422,10 @@
         tempStatus: 'missing',
         usedRainCover: false,
         rainCoverLabel: null,
-        title: `${zoneCfg.singular}: ontbreekt in kast`,
-        reason: `Geen ${zoneCfg.singular.toLowerCase()} in je kledingkast`,
-        shortNote: `Geen ${zoneCfg.singular.toLowerCase()} in je kast`,
-        missingHint: `Voeg een ${zoneCfg.singular.toLowerCase()} toe via Kledingkast.`,
+        title: tr('wardrobeEngine.missingZoneTitle', { zone: zoneTxt.singular }, `${zoneTxt.singular}: ontbreekt in kast`),
+        reason: tr('wardrobeEngine.missingZoneEmptyReason', { item: zoneSingularLower }, `Geen ${zoneSingularLower} in je kledingkast`),
+        shortNote: tr('wardrobeEngine.missingZoneShort', { item: zoneSingularLower }, `Geen ${zoneSingularLower} in je kast`),
+        missingHint: tr('wardrobeEngine.missingZoneAltHint', { item: zoneSingularLower }, `Voeg een ${zoneSingularLower} toe via Kledingkast.`),
       };
     }
 
@@ -426,7 +456,7 @@
       tempStatus: best.tempStatus,
       usedRainCover: best.usedRainCover,
       rainCoverLabel: best.rainCoverLabel,
-      title: `${best.item.label}${titleSuffix}`,
+      title: `${trBuiltIn(best.item.label)}${titleSuffix}`,
       reason: narrative.reason,
       shortNote: narrative.shortNote,
       missingHint: narrative.missingHint,
@@ -471,19 +501,20 @@
 
     for (const zCfg of WARDROBE_CONFIG.zones) {
       const sel = selectBestItemForZone(zCfg.id, wardrobe, minTemp, maxTemp, rainKey);
+      const zName = getZoneText(zCfg).singular;
       zones[zCfg.id] = sel;
       if (!sel.selectedItem) {
-        emptyZones.push(zCfg.singular);
+        emptyZones.push(zName);
       }
       if (sel.rainStatus === 'soaked') {
-        missingRainZones.push(zCfg.singular);
+        missingRainZones.push(zName);
       } else if (sel.rainStatus === 'borderline') {
-        lightRainBorderlineZones.push(zCfg.singular);
+        lightRainBorderlineZones.push(zName);
       }
       if (sel.tempStatus === 'too_cold') {
-        coldMismatchZones.push(zCfg.singular);
+        coldMismatchZones.push(zName);
       } else if (sel.tempStatus === 'too_warm') {
-        warmMismatchZones.push(zCfg.singular);
+        warmMismatchZones.push(zName);
       }
     }
 
@@ -521,51 +552,51 @@
     const { emptyZones, allRainCovered, missingRainZones, lightRainBorderlineZones, coldMismatchZones, warmMismatchZones, zones } = dayEval;
     const anyLayered = Object.values(zones).some((z) => z.usedRainCover);
 
-    let weatherHeadline = 'Droog weer — reguliere kleding volstaat';
+    let weatherHeadline = tr('wardrobeEngine.headDry', {}, 'Droog weer — reguliere kleding volstaat');
     if (key === 'LIGHT_RAIN') {
-      weatherHeadline = `${worstExposure.label} — waterafstotend (kort buitje oké) volstaat`;
+      weatherHeadline = tr('wardrobeEngine.headLight', { exp: worstExposure.label }, `${worstExposure.label} — waterafstotend (kort buitje oké) volstaat`);
     } else if (key === 'REAL_RAIN') {
-      weatherHeadline = `${worstExposure.label} — waterdichte (Gore-Tex) kleding of regenpak nodig`;
+      weatherHeadline = tr('wardrobeEngine.headReal', { exp: worstExposure.label }, `${worstExposure.label} — waterdichte (Gore-Tex) kleding of regenpak nodig`);
     } else if (key === 'HEAVY_RAIN') {
-      weatherHeadline = `${worstExposure.label} — volledig waterdichte (Gore-Tex) uitrusting vereist`;
+      weatherHeadline = tr('wardrobeEngine.headHeavy', { exp: worstExposure.label }, `${worstExposure.label} — volledig waterdichte (Gore-Tex) uitrusting vereist`);
     }
 
     let closetStatus = 'green';
-    let closetVerdict = 'Jouw kledingkast dekt dit volledig.';
+    let closetVerdict = tr('wardrobeEngine.verdictCovered', {}, 'Jouw kledingkast dekt dit volledig.');
 
     if (emptyZones.length > 0) {
       closetStatus = 'red';
-      closetVerdict = `Nog geen kleding ingesteld voor: ${emptyZones.join(', ')}.`;
+      closetVerdict = tr('wardrobeEngine.verdictEmptyZones', { zones: emptyZones.join(', ') }, `Nog geen kleding ingesteld voor: ${emptyZones.join(', ')}.`);
     } else if (key === 'REAL_RAIN' || key === 'HEAVY_RAIN') {
       if (missingRainZones.length > 0) {
         closetStatus = 'red';
-        closetVerdict = `Waterdichte (Gore-Tex) laag ontbreekt voor: ${missingRainZones.join(', ')}.`;
+        closetVerdict = tr('wardrobeEngine.verdictMissingRain', { zones: missingRainZones.join(', ') }, `Waterdichte (Gore-Tex) laag ontbreekt voor: ${missingRainZones.join(', ')}.`);
       } else if (anyLayered) {
         closetStatus = 'yellow';
-        closetVerdict = 'Gedekt door een losse regenlaag mee te nemen.';
+        closetVerdict = tr('wardrobeEngine.verdictLayeredRain', {}, 'Gedekt door een losse regenlaag mee te nemen.');
       } else {
         closetStatus = 'green';
-        closetVerdict = 'Volledig gedekt door jouw Gore-Tex kleding.';
+        closetVerdict = tr('wardrobeEngine.verdictGoretexCovered', {}, 'Volledig gedekt door jouw Gore-Tex kleding.');
       }
     } else if (key === 'LIGHT_RAIN') {
       if (lightRainBorderlineZones.length > 0) {
         closetStatus = 'yellow';
-        closetVerdict = `Let op: wordt licht vochtig (${lightRainBorderlineZones.join(', ')}).`;
+        closetVerdict = tr('wardrobeEngine.verdictBorderlineRain', { zones: lightRainBorderlineZones.join(', ') }, `Let op: wordt licht vochtig (${lightRainBorderlineZones.join(', ')}).`);
       } else if (anyLayered) {
         closetStatus = 'yellow';
-        closetVerdict = 'Droog te houden met losse regenlaag.';
+        closetVerdict = tr('wardrobeEngine.verdictLightCover', {}, 'Droog te houden met losse regenlaag.');
       } else {
         closetStatus = 'green';
-        closetVerdict = 'Jouw kleding kan dit buitje prima aan.';
+        closetVerdict = tr('wardrobeEngine.verdictLightOk', {}, 'Jouw kleding kan dit buitje prima aan.');
       }
     }
 
     if (closetStatus === 'green' && (coldMismatchZones.length > 0 || warmMismatchZones.length > 0)) {
       closetStatus = 'yellow';
       if (coldMismatchZones.length > 0) {
-        closetVerdict = `Temperatuur (${minTemp.toFixed(0)} °C): warmere laag ontbreekt voor ${coldMismatchZones.join(', ')}.`;
+        closetVerdict = tr('wardrobeEngine.verdictTempCold', { temp: minTemp.toFixed(0), zones: coldMismatchZones.join(', ') }, `Temperatuur (${minTemp.toFixed(0)} °C): warmere laag ontbreekt voor ${coldMismatchZones.join(', ')}.`);
       } else {
-        closetVerdict = `Warmte (${maxTemp.toFixed(0)} °C): lichtere kleding mist voor ${warmMismatchZones.join(', ')}.`;
+        closetVerdict = tr('wardrobeEngine.verdictTempWarm', { temp: maxTemp.toFixed(0), zones: warmMismatchZones.join(', ') }, `Warmte (${maxTemp.toFixed(0)} °C): lichtere kleding mist voor ${warmMismatchZones.join(', ')}.`);
       }
     }
 
@@ -599,11 +630,11 @@
     const eNeedsWp = eExp.key === 'REAL_RAIN' || eExp.key === 'HEAVY_RAIN';
     let splitNotice = null;
     if (mExp.key === 'DRY' && eNeedsWp) {
-      splitNotice = 'Heen droog, terug echte regen — trek je Gore-Tex aan of neem je losse regenlaag mee voor de terugrit.';
+      splitNotice = tr('wardrobeEngine.splitMorningDryEveningWet', {}, 'Heen droog, terug echte regen — trek je Gore-Tex aan of neem je losse regenlaag mee.');
     } else if (mNeedsWp && eExp.key === 'DRY') {
-      splitNotice = 'Heen echte regen, terug droog — rijd heen in Gore-Tex of met je regenlaag.';
+      splitNotice = tr('wardrobeEngine.splitMorningWetEveningDry', {}, 'Heen echte regen, terug droog — rijd heen in Gore-Tex of met je regenlaag.');
     } else if (maxTemp - minTemp >= rules.splitTempDiffThresholdC) {
-      splitNotice = `Groot temperatuurverschil (${minTemp.toFixed(0)} °C → ${maxTemp.toFixed(0)} °C) — laagjes of uitneembare thermovoering aangeraden.`;
+      splitNotice = tr('wardrobeEngine.splitTempSwing', { min: minTemp.toFixed(0), max: maxTemp.toFixed(0) }, `Groot temperatuurverschil (${minTemp.toFixed(0)} °C → ${maxTemp.toFixed(0)} °C) — laagjes of uitneembare thermovoering aangeraden.`);
     }
 
     const requirementSummary = buildRequirementSummary(worstExposure, dayEval, minTemp, maxTemp);
@@ -630,23 +661,23 @@
       items.push({
         zoneId: 'extra_pinlock',
         isAccessory: true,
-        shortLabel: 'Pinlock',
+        shortLabel: tr('wardrobeEngine.accPinlockShort', {}, 'Pinlock'),
         emoji: '🪖',
-        title: 'Pinlock anti-condens vizier',
-        reason: 'Voorkomt beslaan tijdens regen en vochtige lucht',
+        title: tr('wardrobeEngine.accPinlockTitle', {}, 'Pinlock anti-condens vizier'),
+        reason: tr('wardrobeEngine.accPinlockReason', {}, 'Voorkomt beslaan tijdens regen en vochtige lucht'),
         status: extras.extra_pinlock ? 'owned' : 'missing',
-        missingHint: extras.extra_pinlock ? null : 'Pinlock aanbevolen bij regen',
+        missingHint: extras.extra_pinlock ? null : tr('wardrobeEngine.accPinlockHint', {}, 'Pinlock aanbevolen bij regen'),
       });
     } else if (hasGlare || maxTemp > rules.sunvisorAdviceMinTempC) {
       items.push({
         zoneId: 'extra_sunvisor',
         isAccessory: true,
-        shortLabel: 'Zonnevizier',
+        shortLabel: tr('wardrobeEngine.accSunShort', {}, 'Zonnevizier'),
         emoji: '🕶️',
-        title: 'Zonnevizier / donker vizier',
-        reason: hasGlare ? 'Laagstaande zon recht in je rijrichting!' : 'Helder weer onderweg',
+        title: tr('wardrobeEngine.accSunTitle', {}, 'Zonnevizier / donker vizier'),
+        reason: hasGlare ? tr('wardrobeEngine.accSunReasonGlare', {}, 'Laagstaande zon recht in je rijrichting!') : tr('wardrobeEngine.accSunReasonBright', {}, 'Helder weer onderweg'),
         status: extras.extra_sunvisor ? 'owned' : 'warn',
-        missingHint: extras.extra_sunvisor ? null : 'Laagstaande zon gedetecteerd',
+        missingHint: extras.extra_sunvisor ? null : tr('wardrobeEngine.accSunHint', {}, 'Laagstaande zon gedetecteerd'),
       });
     }
 
@@ -654,12 +685,12 @@
       items.push({
         zoneId: 'extra_collar',
         isAccessory: true,
-        shortLabel: 'Windkol',
+        shortLabel: tr('wardrobeEngine.accCollarShort', {}, 'Windkol'),
         emoji: '🧣',
-        title: 'Windkol / nekwarmer',
-        reason: `Houdt tocht uit je jas bij ${minTemp.toFixed(1).replace('.', ',')} °C`,
+        title: tr('wardrobeEngine.accCollarTitle', {}, 'Windkol / nekwarmer'),
+        reason: tr('wardrobeEngine.accCollarReason', { temp: trFmt(minTemp, 1) }, `Houdt tocht uit je jas bij ${trFmt(minTemp, 1)} °C`),
         status: extras.extra_collar ? 'owned' : 'warn',
-        missingHint: extras.extra_collar ? null : 'Windkol aangeraden onder 11 °C',
+        missingHint: extras.extra_collar ? null : tr('wardrobeEngine.accCollarHint', { max: rules.collarAdviceMaxTempC }, `Windkol aangeraden onder ${rules.collarAdviceMaxTempC} °C`),
       });
     }
 
@@ -668,10 +699,10 @@
         items.push({
           zoneId: 'thermal_baselayer',
           isAccessory: true,
-          shortLabel: 'Thermokleding',
+          shortLabel: tr('wardrobeEngine.accThermalShort', {}, 'Thermokleding'),
           emoji: '🧶',
-          title: 'Thermokleding / merino onderlaag',
-          reason: `Extra basiswarmte bij ${minTemp.toFixed(1).replace('.', ',')} °C`,
+          title: tr('wardrobeEngine.accThermalTitle', {}, 'Thermokleding / merino onderlaag'),
+          reason: tr('wardrobeEngine.accThermalReason', { temp: trFmt(minTemp, 1) }, `Extra basiswarmte bij ${trFmt(minTemp, 1)} °C`),
           status: 'owned',
           missingHint: null,
         });
@@ -680,10 +711,10 @@
         items.push({
           zoneId: 'heated_grips',
           isAccessory: true,
-          shortLabel: 'Handvatverwarming',
+          shortLabel: tr('wardrobeEngine.accGripsShort', {}, 'Handvatverwarming'),
           emoji: '🔥',
-          title: 'Handvatverwarming aan',
-          reason: 'Verwarmt handpalmen bij koud weer',
+          title: tr('wardrobeEngine.accGripsTitle', {}, 'Handvatverwarming aan'),
+          reason: tr('wardrobeEngine.accGripsReason', {}, 'Verwarmt handpalmen bij koud weer'),
           status: 'owned',
           missingHint: null,
         });
@@ -703,14 +734,14 @@
     const wardrobe = getNormalizedWardrobe({ wardrobe: wardrobeInput });
     const t = wardrobe.tempThresholds;
     const seasonTemps = [
-      { id: 'summer', label: `Zomer (> ${t.midMaxC} °C)`, temp: t.midMaxC + 4 },
-      { id: 'mid', label: `Mid-season (${t.winterMaxC}–${t.midMaxC} °C)`, temp: Math.round((t.winterMaxC + t.midMaxC) / 2) },
-      { id: 'winter', label: `Winter (< ${t.winterMaxC} °C)`, temp: t.winterMaxC - 4 },
+      { id: 'summer', label: tr('wardrobe.seasonSummerLabel', { max: t.midMaxC }, `Zomer (> ${t.midMaxC} °C)`), temp: t.midMaxC + 4 },
+      { id: 'mid', label: tr('wardrobe.seasonMidLabel', { min: t.winterMaxC, max: t.midMaxC }, `Mid-season (${t.winterMaxC}–${t.midMaxC} °C)`), temp: Math.round((t.winterMaxC + t.midMaxC) / 2) },
+      { id: 'winter', label: tr('wardrobe.seasonWinterLabel', { min: t.winterMaxC }, `Winter (< ${t.winterMaxC} °C)`), temp: t.winterMaxC - 4 },
     ];
     const rainModes = [
-      { id: 'DRY', label: 'Droog' },
-      { id: 'LIGHT_RAIN', label: 'Klein buitje' },
-      { id: 'REAL_RAIN', label: 'Echte regen' },
+      { id: 'DRY', label: tr('wardrobe.covDry', {}, '☀️ Droog') },
+      { id: 'LIGHT_RAIN', label: tr('wardrobe.covLight', {}, '🌦️ Klein buitje') },
+      { id: 'REAL_RAIN', label: tr('wardrobe.covReal', {}, '🌧️ Echte regen') },
     ];
 
     const statusRank = { optimal: 3, layered: 2, compromise: 1, missing: 0 };
@@ -729,7 +760,7 @@
             worstStatus = zr.status;
           }
           if (zr.status === 'missing' || zr.status === 'compromise') {
-            missingLabels.push(WARDROBE_CONFIG.zones[i].singular);
+            missingLabels.push(getZoneText(WARDROBE_CONFIG.zones[i]).singular);
           }
         }
         cells[r.id] = {

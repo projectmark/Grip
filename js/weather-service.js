@@ -11,6 +11,7 @@ const L1_CACHE = new Map();
 const INFLIGHT = new Map();
 const GEOCODE_CACHE = new Map();
 const CACHE_TTL_MS = API_CONFIG.cache.weatherTtlMs;
+const tr = (key, params, fallback) => (global.GRIP.I18n ? global.GRIP.I18n.t(key, params) : fallback);
 
   function pruneStaleWeatherCache() {
   const today = getTodayDateString();
@@ -191,10 +192,11 @@ function writeL2Alias(aliasKey, targetKey, timestamp = Date.now(), date = getTod
       if (res.status === 429) {
         const cached = existingL1?.data || readL2Cache(key)?.data;
         if (cached) return { ...cached, _cacheStatus: 'storage' };
-        throw new Error('Open-Meteo limiet (429) — probeer over enkele seconden opnieuw');
+        throw new Error(tr('weatherService.rateLimit', {}, 'Open-Meteo limiet (429) — probeer over enkele seconden opnieuw'));
       }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       responseData = await res.json();
+      responseData._modelKind = 'primary';
       responseData._modelUsed = API_CONFIG.weatherModelLabels.primary;
     } catch (err) {
       if (String(err.message).includes('429')) throw err;
@@ -206,9 +208,10 @@ function writeL2Alias(aliasKey, targetKey, timestamp = Date.now(), date = getTod
       if (!res2.ok) {
         const cached = existingL1?.data || readL2Cache(key)?.data;
         if (cached) return { ...cached, _cacheStatus: 'storage' };
-        throw new Error(`Weerdata ophalen mislukt (${res2.status})`);
+        throw new Error(tr('weatherService.fetchFailed', { status: res2.status }, `Weerdata ophalen mislukt (${res2.status})`));
       }
       responseData = await res2.json();
+      responseData._modelKind = 'fallback';
       responseData._modelUsed = API_CONFIG.weatherModelLabels.fallback;
     }
 
@@ -354,7 +357,7 @@ function writeL2Alias(aliasKey, targetKey, timestamp = Date.now(), date = getTod
     const data = await res.json();
     const remote = (data.results || []).map((r) => ({
       name: r.name,
-      province: r.admin1 || 'Nederland',
+      province: r.admin1 || tr('weatherService.netherlands', {}, 'Nederland'),
       lat: r.latitude,
       lon: r.longitude,
     }));
@@ -381,7 +384,7 @@ function writeL2Alias(aliasKey, targetKey, timestamp = Date.now(), date = getTod
 
   async function detectCurrentCity() {
   if (!navigator.geolocation) {
-    throw new Error('Geolocatie wordt niet ondersteund door deze browser.');
+    throw new Error(tr('weatherService.geoUnsupported', {}, 'Geolocatie wordt niet ondersteund door deze browser.'));
   }
 
   const pos = await new Promise((resolve, reject) => {

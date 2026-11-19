@@ -1,6 +1,6 @@
 # Grip - Ride Or Die
 
-**Grip** (`v2.2.0`) is een serverloze Material Design 3 webapplicatie voor Nederlandse motorrijders. De app combineert woon-werk routeanalyse met 15-minuten KNMI-weerdata, een persoonlijke kledingkast en een brandstofkostenvergelijker. Je opent het project direct vanaf schijf (`file://`) of via GitHub Pages, zonder build-stap of backend.
+**Grip** (`v2.3.0`) is een serverloze Material Design 3 webapplicatie voor Nederlandse motorrijders. De app combineert woon-werk routeanalyse met 15-minuten KNMI-weerdata, een persoonlijke kledingkast en een brandstofkostenvergelijker. Je opent de app rechtstreeks vanaf schijf (`file://`) of via GitHub Pages, zonder build-stap of backend. Standaard opent Grip in het Nederlands; via de topbalk of Instellingen schakel je direct om naar Engels.
 
 ---
 
@@ -40,11 +40,12 @@
 - **Aparte regentolerantie per rit:** stel voor heen- en terugrit onafhankelijk in wat je accepteert: *Alleen droog rijden*, *Klein buitje oké (5–10 min)*, *Echte regen oké met Gore-Tex / regenpak* of *Doorrijder (nat is prima)*.
 - **JSON-back-up:** exporteer en importeer alle profielen en instellingen als `.json`-bestand. Profielen uit schema v2 migreren automatisch naar `schemaVersion: 3`.
 
-### Instellingen, Stuurmodus & Uitleg-pagina
-- **Uitleg & Documentatie:** volwaardige, doorzoekbare documentatiepagina als hoofdtabblad met categoriefilters (*Huidige Score-opbouw*, *Hoe Grip werkt*, *Puntensysteem & Drempels*, *Kledingkast & Regenlogica*, *Databronnen & Cache-status*). Alle drempels in de UI komen rechtstreeks uit [js/config.js](js/config.js).
-- **Dynamisch browsertabblad & vectorlogo:** het tabblad toont de actuele weer-emoji, korte naam `Grip - Ride Or Die`, temperatuur en dagstatus met een live meebewegende vector-favicon.
-- **Thema en interface:** kies uit *Licht*, *Automatisch* (op basis van dag/nacht) of *Donker* en verberg naar wens tussentijdse scores zodat alleen het eindverdict zichtbaar blijft.
-- **Stuur- / Kioskmodus:** compact schermvullend overzicht voor op het stuur of een tweede scherm via de knop in de balk of via URL-hash `#simple`, `#widget` of `#fullscreen`.
+### Instellingen, Stuurmodus, Uitleg en talen
+- **Nederlands en Engels (`nl` standaard / `en`):** wissel direct via de taalknop in de topbalk (`NL` / `EN`) of onder *Instellingen*. Taalwissels vertalen interface, scores, kledingadvies, getalnotatie (`nl-NL` of `en-GB`) en browsertabblad direct in het geheugen zonder extra API-calls. De keuze blijft bewaard in `localStorage` en JSON-back-ups.
+- **Uitleg en documentatie:** volwaardige, doorzoekbare documentatiepagina als hoofdtabblad met categoriefilters (*Huidige score-opbouw*, *Hoe Grip werkt*, *Puntensysteem en drempels*, *Kledingkast en regenlogica*, *Databronnen en cachestatus*). Alle drempels in de UI komen rechtstreeks uit [js/config.js](js/config.js).
+- **Dynamisch browsertabblad en vectorlogo:** het tabblad toont de actuele weer-emoji, korte naam `Grip - Ride Or Die`, temperatuur en dagstatus met een live meebewegende vector-favicon.
+- **Thema en interface:** kies uit *Licht*, *Automatisch* (op basis van dag/nacht) of *Donker* en verberg naar wens tussenscores zodat alleen het eindverdict zichtbaar blijft.
+- **Stuur- en kioskmodus:** compact schermvullend overzicht voor op het stuur of een tweede scherm via de knop in de balk of via URL-hash `#simple`, `#widget` of `#fullscreen`.
 
 ---
 
@@ -107,6 +108,7 @@ Ontbreekt waterdichte kleding bij echte regen of past een kledingstuk niet bij d
 | [css/m3-tokens.css](css/m3-tokens.css) | Material Design 3 kleurtokens voor licht, donker en verdictbanners |
 | [css/styles.css](css/styles.css) | Component-, matrix-, grafiek- en responsive stijlen |
 | [js/config.js](js/config.js) | Centrale configuratie, drempelwaarden, voertuig- en kledingpresets |
+| [js/i18n.js](js/i18n.js) | Tweetalige woordenboekmodule (`nl` standaard / `en`), datum-, getal- en valutaopmaak |
 | [js/state.js](js/state.js) | `StateStore` voor `localStorage`, validatie, JSON-back-up en v2→v3-migratie |
 | [js/wardrobe-engine.js](js/wardrobe-engine.js) | `WardrobeEngine`: neerslagclassificatie, kast-matching en dekkingsmatrix |
 | [js/score-engine.js](js/score-engine.js) | `ScoreEngine`: checkpoint-, rit- en dagscore plus wegdekgrip |

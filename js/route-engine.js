@@ -14,6 +14,7 @@ const ROUTE_INFLIGHT = new Map();
 const DEG_TO_RAD = Math.PI / 180;
 const RAD_TO_DEG = 180 / Math.PI;
 const CLOCK_FMT = new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2-digit' });
+const tr = (key, params, fallback) => (global.GRIP.I18n ? global.GRIP.I18n.t(key, params) : fallback);
 
   function haversineKm(lat1, lon1, lat2, lon2) {
   const R = ROUTE_CONFIG.earthRadiusKm;
@@ -71,7 +72,7 @@ const CLOCK_FMT = new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2
 }
 
   function formatClock(dateObj) {
-  return CLOCK_FMT.format(dateObj);
+  return global.GRIP.I18n ? global.GRIP.I18n.fmtDate(dateObj, 'clock') : CLOCK_FMT.format(dateObj);
 }
 
   function clearRouteCache() {
@@ -138,13 +139,14 @@ function writeRouteL2Cache(cacheKey, data, timestamp = Date.now()) {
   const straightKm = haversineKm(origin.lat, origin.lon, destination.lat, destination.lon);
   if (straightKm < ROUTE_CONFIG.localTripMaxKm) {
     const localRoute = {
+      kind: 'local',
       distanceKm: 0,
       durationMin: 0,
       coordinates: [
         [origin.lon, origin.lat],
         [destination.lon, destination.lat],
       ],
-      source: 'Lokale rit',
+      source: tr('routeEngine.sourceLocal', {}, 'Lokale rit'),
       _cacheStatus: 'local',
     };
     ROUTE_CACHE.set(cacheKey, { timestamp: now, isFallback: false, data: localRoute });
@@ -165,10 +167,11 @@ function writeRouteL2Cache(cacheKey, data, timestamp = Date.now()) {
       if (!route?.geometry?.coordinates?.length) throw new Error('Geen OSRM geometrie');
 
       const result = {
+        kind: 'osrm',
         distanceKm: Math.round((route.distance / 1000) * 10) / 10,
         durationMin: Math.max(ROUTE_CONFIG.minOsrmDurationMin, Math.round(route.duration / 60)),
         coordinates: route.geometry.coordinates,
-        source: 'OSRM (echte wegroute)',
+        source: tr('routeEngine.sourceOsrm', {}, 'OSRM (echte wegroute)'),
       };
       const ts = Date.now();
       ROUTE_CACHE.set(cacheKey, { timestamp: ts, isFallback: false, data: result });
@@ -188,10 +191,11 @@ function writeRouteL2Cache(cacheKey, data, timestamp = Date.now()) {
         ]);
       }
       const fallback = {
+        kind: 'fallback',
         distanceKm: estKm,
         durationMin: estMin,
         coordinates: coords,
-        source: 'Geschatte wegroute (offline fallback)',
+        source: tr('routeEngine.sourceFallback', {}, 'Geschatte wegroute (offline fallback)'),
       };
       ROUTE_CACHE.set(cacheKey, { timestamp: Date.now(), isFallback: true, data: fallback });
       return { ...fallback, _cacheStatus: 'fallback' };
@@ -256,8 +260,8 @@ function samplePolylineAtFraction(coordinates, fraction) {
 }
 
 function findNearestPlaceLabel(lat, lon, index, total, originName, destName) {
-  if (index === 0) return `Vertrek · ${originName}`;
-  if (index === total - 1) return `Aankomst · ${destName}`;
+  if (index === 0) return tr('routeEngine.placeStart', { name: originName }, `Vertrek · ${originName}`);
+  if (index === total - 1) return tr('routeEngine.placeEnd', { name: destName }, `Aankomst · ${destName}`);
 
   let closest = null;
   let minKm = Infinity;
@@ -269,9 +273,9 @@ function findNearestPlaceLabel(lat, lon, index, total, originName, destName) {
     }
   }
   if (closest && minKm <= ROUTE_CONFIG.nearestCityRadiusKm) {
-    return `Nabij ${closest.name}`;
+    return tr('routeEngine.placeNear', { name: closest.name }, `Nabij ${closest.name}`);
   }
-  return `Trajectpunt ${index}`;
+  return tr('routeEngine.placeWaypoint', { idx: index }, `Trajectpunt ${index}`);
 }
 
   function build15MinCheckpoints(routeGeo, origin, destination, departureDate) {
@@ -313,13 +317,15 @@ function findNearestPlaceLabel(lat, lon, index, total, originName, destName) {
   const absDiff = Math.abs(diff);
   const crosswindKmh = Math.abs(gustsKmh * Math.sin(diff * DEG_TO_RAD));
 
-  let directionLabel = 'Mee/tegen';
+  let directionLabel = tr('routeEngine.crosswindMixed', {}, 'Mee/tegen');
   if (absDiff >= ROUTE_CONFIG.crosswindAngleMinDeg && absDiff <= ROUTE_CONFIG.crosswindAngleMaxDeg) {
-    directionLabel = diff > 0 ? 'Zijwind rechts' : 'Zijwind links';
+    directionLabel = diff > 0
+      ? tr('routeEngine.crosswindRight', {}, 'Zijwind rechts')
+      : tr('routeEngine.crosswindLeft', {}, 'Zijwind links');
   } else if (absDiff < ROUTE_CONFIG.crosswindAngleMinDeg) {
-    directionLabel = 'Rugwind';
+    directionLabel = tr('routeEngine.tailwind', {}, 'Rugwind');
   } else {
-    directionLabel = 'Tegenwind';
+    directionLabel = tr('routeEngine.headwind', {}, 'Tegenwind');
   }
 
   return {
@@ -419,6 +425,19 @@ function hydrateCheckpointsWithForecasts(rawCheckpoints, forecastMap) {
   });
 }
 
+  function resolveRouteSourceLabel(routeGeo) {
+  const kind =
+    routeGeo?.kind ||
+    (routeGeo?._cacheStatus === 'local'
+      ? 'local'
+      : routeGeo?._cacheStatus === 'fallback'
+        ? 'fallback'
+        : 'osrm');
+  if (kind === 'local') return tr('routeEngine.sourceLocal', {}, 'Lokale rit');
+  if (kind === 'fallback') return tr('routeEngine.sourceFallback', {}, 'Geschatte wegroute (offline fallback)');
+  return tr('routeEngine.sourceOsrm', {}, 'OSRM (echte wegroute)');
+}
+
   function scoreRouteWithCache({ direction, routeGeo, origin, destination, departureDate, forecastMap }, profile) {
   const rawCheckpoints = build15MinCheckpoints(routeGeo, origin, destination, departureDate);
   const hydratedCheckpoints = hydrateCheckpointsWithForecasts(rawCheckpoints, forecastMap);
@@ -426,7 +445,10 @@ function hydrateCheckpointsWithForecasts(rawCheckpoints, forecastMap) {
   const scoredTrip = scoreCommuteTrip(
     {
       direction,
-      label: direction === 'morning' ? 'Heenrit (naar werk)' : 'Terugrit (naar huis)',
+      label:
+        direction === 'morning'
+          ? tr('routeEngine.tripMorning', {}, 'Heenrit (naar werk)')
+          : tr('routeEngine.tripEvening', {}, 'Terugrit (naar huis)'),
       origin,
       destination,
       departureDate,
@@ -434,7 +456,7 @@ function hydrateCheckpointsWithForecasts(rawCheckpoints, forecastMap) {
       arrivalClock: formatClock(new Date(departureDate.getTime() + routeGeo.durationMin * 60 * 1000)),
       distanceKm: routeGeo.distanceKm,
       durationMin: routeGeo.durationMin,
-      routeSource: routeGeo.source,
+      routeSource: resolveRouteSourceLabel(routeGeo),
       routeCacheStatus: routeGeo._cacheStatus || 'network',
       checkpoints: hydratedCheckpoints,
     },
@@ -500,7 +522,7 @@ function hydrateCheckpointsWithForecasts(rawCheckpoints, forecastMap) {
 
     return {
       shiftMin,
-      label: shiftMin === 0 ? 'Gepland' : shiftMin > 0 ? `+${shiftMin}m` : `${shiftMin}m`,
+      label: shiftMin === 0 ? tr('routeEngine.planned', {}, 'Gepland') : shiftMin > 0 ? `+${shiftMin}m` : `${shiftMin}m`,
       clockTime: formatClock(altDep),
       score: scored.score,
       verdict: scored.verdict,

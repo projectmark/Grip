@@ -16,41 +16,41 @@
 <body>
   <div class="app-shell">
     <!-- M3 Navigation Rail (Desktop / Tablet) -->
-    <aside class="m3-nav-rail" aria-label="Hoofdnavigatie">
-      <button class="brand-fab" id="brand-home-btn" type="button" title="Grip - Ride Or Die" aria-label="Grip - Ride Or Die, terug naar Cockpit">
-        <img src="./assets/grip-logo.svg" alt="Grip logo" class="brand-logo-img" />
+    <aside class="m3-nav-rail" data-i18n-aria="nav.railAria" aria-label="Hoofdnavigatie">
+      <button class="brand-fab" id="brand-home-btn" type="button" data-i18n-title="brand.title" data-i18n-aria="brand.homeAria" title="Grip - Ride Or Die" aria-label="Grip - Ride Or Die, terug naar Cockpit">
+        <img src="./assets/grip-logo.svg" data-i18n-alt="brand.logoAlt" alt="Grip logo" class="brand-logo-img" />
       </button>
 
       <nav class="nav-items" id="rail-nav">
         <button class="nav-item active" type="button" data-nav="cockpit">
           <span class="nav-pill" data-icon="dashboard"></span>
-          <span class="nav-label">Cockpit</span>
+          <span class="nav-label" data-i18n="nav.cockpit">Cockpit</span>
         </button>
         <button class="nav-item" type="button" data-nav="route">
           <span class="nav-pill" data-icon="route"></span>
-          <span class="nav-label">Route 15m</span>
+          <span class="nav-label" data-i18n="nav.route">Route 15m</span>
         </button>
         <button class="nav-item" type="button" data-nav="wardrobe">
           <span class="nav-pill" data-icon="wardrobe"></span>
-          <span class="nav-label">Kledingkast</span>
+          <span class="nav-label" data-i18n="nav.wardrobe">Kledingkast</span>
         </button>
         <button class="nav-item" type="button" data-nav="garage">
           <span class="nav-pill" data-icon="fuel"></span>
-          <span class="nav-label">Garage</span>
+          <span class="nav-label" data-i18n="nav.garage">Garage</span>
         </button>
         <button class="nav-item" type="button" data-nav="profiles">
           <span class="nav-pill" data-icon="person"></span>
-          <span class="nav-label">Profielen</span>
+          <span class="nav-label" data-i18n="nav.profiles">Profielen</span>
         </button>
         <button class="nav-item" type="button" data-nav="guide">
           <span class="nav-pill" data-icon="info"></span>
-          <span class="nav-label">Uitleg</span>
+          <span class="nav-label" data-i18n="nav.guide">Uitleg</span>
         </button>
       </nav>
 
       <div class="rail-footer">
-        <button class="icon-btn" id="btn-simple-rail" type="button" title="Stuur / Kiosk Modus (#simple)" data-icon="speed"></button>
-        <button class="icon-btn" id="btn-settings-rail" type="button" data-nav="settings" title="Instellingen" data-icon="settings"></button>
+        <button class="icon-btn" id="btn-simple-rail" type="button" data-i18n-title="nav.simpleTitle" title="Stuur- / kioskmodus (#simple)" data-icon="speed"></button>
+        <button class="icon-btn" id="btn-settings-rail" type="button" data-nav="settings" data-i18n-title="nav.settingsTitle" title="Instellingen" data-icon="settings"></button>
       </div>
     </aside>
 
@@ -58,33 +58,34 @@
     <div class="main-column">
       <header class="m3-top-bar">
         <div class="top-bar-left">
-          <button class="mobile-brand-btn" id="mobile-brand-home-btn" type="button" title="Grip - Ride Or Die" aria-label="Grip - Ride Or Die, terug naar Cockpit">
-            <img src="./assets/grip-logo.svg" alt="Grip logo" class="brand-logo-img" />
+          <button class="mobile-brand-btn" id="mobile-brand-home-btn" type="button" data-i18n-title="brand.title" data-i18n-aria="brand.homeAria" title="Grip - Ride Or Die" aria-label="Grip - Ride Or Die, terug naar Cockpit">
+            <img src="./assets/grip-logo.svg" data-i18n-alt="brand.logoAlt" alt="Grip logo" class="brand-logo-img" />
           </button>
           <div class="app-title-wrap">
             <h1>
               <span>Grip</span>
-              <span class="app-title-badge">Ride Or Die</span>
+              <span class="app-title-badge" data-i18n="brand.subtitle">Ride Or Die</span>
             </h1>
-            <p class="top-subtitle" id="top-route-subtitle">Route &amp; weersvoorspelling laden...</p>
+            <p class="top-subtitle" id="top-route-subtitle" data-i18n="topbar.loading">Route en weersvoorspelling laden...</p>
           </div>
         </div>
 
         <div class="top-bar-actions">
-          <div class="m3-segmented" role="group" aria-label="Dagkeuze">
-            <button class="m3-seg-btn active" type="button" data-day-mode="today">Vandaag</button>
-            <button class="m3-seg-btn" type="button" data-day-mode="next_workday">Volgende werkdag</button>
+          <div class="m3-segmented" role="group" data-i18n-aria="topbar.dayModeAria" aria-label="Dagkeuze">
+            <button class="m3-seg-btn active" type="button" data-day-mode="today" data-i18n="topbar.today">Vandaag</button>
+            <button class="m3-seg-btn" type="button" data-day-mode="next_workday" data-i18n="topbar.nextWorkday">Volgende werkdag</button>
           </div>
 
-          <button class="m3-chip pill" id="top-profile-pill" type="button" title="Wissel of bewerk actief profiel">
+          <button class="m3-chip pill" id="top-profile-pill" type="button" data-i18n-title="topbar.profileTitle" title="Wissel of bewerk actief profiel">
             <span data-icon-sm="helmet"></span>
             <span id="top-profile-name">Standaard Profiel</span>
           </button>
 
-          <button class="icon-btn tonal" id="btn-refresh-all" type="button" title="Ververs weer-, route- en brandstofdata" data-icon="refresh"></button>
-          <button class="icon-btn tonal" id="btn-simple-top" type="button" title="Stuur / Kiosk Modus" data-icon="speed"></button>
-          <button class="icon-btn tonal" id="btn-settings-top" type="button" data-nav="settings" title="Instellingen" data-icon="settings"></button>
-          <button class="icon-btn tonal" id="btn-score-info-top" type="button" data-nav="guide" title="Uitleg, documentatie &amp; score-opbouw" data-icon="info"></button>
+          <button class="icon-btn tonal lang-toggle-btn mono" id="btn-lang-toggle" type="button" data-i18n-title="topbar.langToggleTitle" data-i18n-aria="topbar.langToggleAria" title="Wissel van taal (Nederlands / English)" aria-label="Taal wisselen, huidige taal Nederlands">NL</button>
+          <button class="icon-btn tonal" id="btn-refresh-all" type="button" data-i18n-title="topbar.refreshTitle" title="Ververs weer-, route- en brandstofdata" data-icon="refresh"></button>
+          <button class="icon-btn tonal" id="btn-simple-top" type="button" data-i18n-title="nav.simpleTitle" title="Stuur- / kioskmodus" data-icon="speed"></button>
+          <button class="icon-btn tonal" id="btn-settings-top" type="button" data-nav="settings" data-i18n-title="nav.settingsTitle" title="Instellingen" data-icon="settings"></button>
+          <button class="icon-btn tonal" id="btn-score-info-top" type="button" data-nav="guide" data-i18n-title="nav.guideTopTitle" title="Uitleg, documentatie en score-opbouw" data-icon="info"></button>
         </div>
       </header>
 
@@ -101,77 +102,77 @@
                 <circle class="score-ring-fg" id="hero-score-ring" cx="56" cy="56" r="48" stroke-dasharray="301.59" stroke-dashoffset="301.59" />
               </svg>
               <span class="score-number mono" id="hero-score-value">--</span>
-              <span class="score-unit">Score</span>
+              <span class="score-unit" data-i18n="cockpit.scoreUnit">Score</span>
             </div>
 
             <div class="hero-main">
               <div class="verdict-eyebrow">
                 <span id="hero-day-label">VANDAAG</span>
               </div>
-              <h2 class="verdict-headline" id="hero-verdict-headline">Weer &amp; Route Analyseren...</h2>
-              <p class="verdict-summary" id="hero-verdict-summary">Moment geduld, we bekijken je woon-werktraject.</p>
+              <h2 class="verdict-headline" id="hero-verdict-headline" data-i18n="cockpit.loadingHeadline">Weer en route analyseren...</h2>
+              <p class="verdict-summary" id="hero-verdict-summary" data-i18n="cockpit.loadingSummary">Moment geduld, we bekijken je woon-werktraject.</p>
 
               <div class="hero-trip-pills" id="hero-trip-pills"></div>
             </div>
 
             <div class="hero-actions">
-              <button class="m3-btn m3-btn-filled" id="btn-open-breakdown" type="button">
-                Score &amp; Info
+              <button class="m3-btn m3-btn-filled" id="btn-open-breakdown" type="button" data-i18n="cockpit.btnScoreInfo">
+                Score en info
               </button>
-              <button class="m3-btn m3-btn-tonal" id="btn-goto-route" type="button">
-                15-min Route bekijken
+              <button class="m3-btn m3-btn-tonal" id="btn-goto-route" type="button" data-i18n="cockpit.btnGotoRoute">
+                15-min route bekijken
               </button>
             </div>
           </article>
 
           <!-- Veiligheidsmatrix (4 live meters) -->
-          <section class="grid-4" id="safety-matrix" aria-label="Veiligheidsmatrix">
+          <section class="grid-4" id="safety-matrix" data-i18n-aria="cockpit.safetyAria" aria-label="Veiligheidsmatrix">
             <article class="metric-tile">
               <div class="metric-tile-top">
-                <span>Zijwind &amp; Stoten</span>
+                <span data-i18n="cockpit.windTitle">Zijwind en stoten</span>
                 <span class="status-badge status-neutral" id="badge-wind">--</span>
               </div>
               <div class="metric-value mono" id="val-wind">-- km/u</div>
               <div class="progress-track slim">
                 <div class="progress-fill" id="bar-wind" style="width: 30%; background: linear-gradient(90deg, #10b981, #38bdf8);"></div>
               </div>
-              <div class="metric-detail" id="detail-wind">Wachten op route...</div>
+              <div class="metric-detail" id="detail-wind" data-i18n="cockpit.windWait">Wachten op route...</div>
             </article>
 
             <article class="metric-tile">
               <div class="metric-tile-top">
-                <span>Wegdek &amp; Grip</span>
+                <span data-i18n="cockpit.gripTitle">Wegdek en grip</span>
                 <span class="status-badge status-neutral" id="badge-grip">--%</span>
               </div>
               <div class="metric-value mono" id="val-grip">--%</div>
               <div class="progress-track slim">
                 <div class="progress-fill" id="bar-grip" style="width: 100%; background: linear-gradient(90deg, #059669, #10b981);"></div>
               </div>
-              <div class="metric-detail" id="detail-grip">Gripstatus</div>
+              <div class="metric-detail" id="detail-grip" data-i18n="cockpit.gripDetailInit">Gripstatus</div>
             </article>
 
             <article class="metric-tile">
               <div class="metric-tile-top">
-                <span>Neerslag &amp; Buien</span>
+                <span data-i18n="cockpit.rainTitle">Neerslag en buien</span>
                 <span class="status-badge status-neutral" id="badge-rain">--</span>
               </div>
               <div class="metric-value mono" id="val-rain">-- mm</div>
               <div class="progress-track slim">
                 <div class="progress-fill" id="bar-rain" style="width: 10%; background: linear-gradient(90deg, #3b82f6, #06b6d4);"></div>
               </div>
-              <div class="metric-detail" id="detail-rain">Corridor-analyse</div>
+              <div class="metric-detail" id="detail-rain" data-i18n="cockpit.rainDetailInit">Corridoranalyse</div>
             </article>
 
             <article class="metric-tile">
               <div class="metric-tile-top">
-                <span>Thermisch &amp; Vizier</span>
+                <span data-i18n="cockpit.tempTitle">Thermisch en vizier</span>
                 <span class="status-badge status-neutral" id="badge-temp">--</span>
               </div>
               <div class="metric-value mono" id="val-temp">-- °C</div>
               <div class="progress-track slim">
                 <div class="progress-fill" id="bar-temp" style="width: 50%; background: linear-gradient(90deg, #06b6d4, #10b981);"></div>
               </div>
-              <div class="metric-detail" id="detail-temp">Gevoelstemp &amp; zonnestand</div>
+              <div class="metric-detail" id="detail-temp" data-i18n="cockpit.tempDetailInit">Gevoelstemp en zonnestand</div>
             </article>
           </section>
 
@@ -180,10 +181,10 @@
             <article class="m3-card elevated">
               <div class="card-header">
                 <div>
-                  <h3 class="card-title">Persoonlijk Uitrustingsadvies</h3>
-                  <p class="card-subtitle" id="gear-subtitle">Afgestemd op jouw kledingkast &amp; ritextremen</p>
+                  <h3 class="card-title" data-i18n="cockpit.gearTitle">Persoonlijk uitrustingsadvies</h3>
+                  <p class="card-subtitle" id="gear-subtitle" data-i18n="cockpit.gearSubtitle">Afgestemd op jouw kledingkast en ritextremen</p>
                 </div>
-                <button class="m3-btn m3-btn-text" id="btn-edit-gear" type="button">Kledingkast</button>
+                <button class="m3-btn m3-btn-text" id="btn-edit-gear" type="button" data-i18n="cockpit.btnWardrobe">Kledingkast</button>
               </div>
               <div id="cockpit-gear-banner"></div>
               <div class="gear-list" id="cockpit-gear-list"></div>
@@ -193,10 +194,10 @@
             <article class="m3-card elevated">
               <div class="card-header">
                 <div>
-                  <h3 class="card-title">Actueel Weer, Rit &amp; Pompkoers</h3>
-                  <p class="card-subtitle" id="live-city-subtitle">Vertrekpunt, heen/terug &amp; pompvergelijker</p>
+                  <h3 class="card-title" data-i18n="cockpit.liveTitle">Actueel weer, rit en pompkoers</h3>
+                  <p class="card-subtitle" id="live-city-subtitle" data-i18n="cockpit.liveSubtitleInit">Vertrekpunt, heen/terug en pompvergelijker</p>
                 </div>
-                <button class="m3-btn m3-btn-text" id="btn-goto-garage" type="button">Garage &amp; Kosten</button>
+                <button class="m3-btn m3-btn-text" id="btn-goto-garage" type="button" data-i18n="cockpit.btnGarage">Garage en kosten</button>
               </div>
               <div id="cockpit-live-fuel-wrap"></div>
             </article>
@@ -207,7 +208,7 @@
             <div class="card-header">
               <h3 class="card-title">
                 <svg class="icon-svg-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
-                <span>Uurlijkse Trend (Komende 24 Uur)</span>
+                <span data-i18n="cockpit.hourlyTitle">Uurlijkse trend (komende 24 uur)</span>
               </h3>
               <a class="m3-btn m3-btn-text" href="https://www.buienradar.nl/nederland/neerslag/buienradar" target="_blank" rel="noopener noreferrer">
                 Buienradar ↗
@@ -220,8 +221,8 @@
           <article class="m3-card">
             <div class="card-header">
               <div>
-                <h3 class="card-title">7-Daagse Vooruitblik</h3>
-                <p class="card-subtitle">Dagelijkse motorindicatie voor jouw vertreklocatie</p>
+                <h3 class="card-title" data-i18n="cockpit.dailyTitle">7-daagse vooruitblik</h3>
+                <p class="card-subtitle" data-i18n="cockpit.dailySubtitle">Dagelijkse motorindicatie voor jouw vertreklocatie</p>
               </div>
             </div>
             <div class="timeline-list" id="daily-forecast-list"></div>
@@ -235,50 +236,50 @@
           <article class="m3-card elevated">
             <div class="card-header">
               <div>
-                <h3 class="card-title">Woon-Werk Traject &amp; Rijtijden</h3>
-                <p class="card-subtitle">Stel thuis, werk, vertrektijden en werkdagen in</p>
+                <h3 class="card-title" data-i18n="route.title">Woon-werktraject en rijtijden</h3>
+                <p class="card-subtitle" data-i18n="route.subtitle">Stel thuis, werk, vertrektijden en werkdagen in</p>
               </div>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <select class="m3-select" id="route-preset-select" style="width:auto; min-width:210px;" aria-label="Snelle woon-werk corridors">
-                  <option value="">Kies snel een NL corridor...</option>
+                <select class="m3-select" id="route-preset-select" style="width:auto; min-width:210px;" data-i18n-aria="route.presetAria" aria-label="Snelle woon-werkcorridors">
+                  <option value="" data-i18n="route.presetPlaceholder">Kies snel een NL corridor...</option>
                 </select>
-                <button class="m3-btn m3-btn-tonal" id="btn-swap-route" type="button">⇄ Wissel A/B</button>
+                <button class="m3-btn m3-btn-tonal" id="btn-swap-route" type="button" data-i18n="route.swapBtn">⇄ Wissel A/B</button>
               </div>
             </div>
 
             <div class="route-controls-grid">
               <div class="m3-field">
-                <label for="input-origin">Vertrek (Thuis)</label>
+                <label for="input-origin" data-i18n="route.originLabel">Vertrek (Thuis)</label>
                 <div style="display:flex; gap:6px;">
-                  <input class="m3-input" id="input-origin" type="text" placeholder="Bijv. Utrecht" autocomplete="off" />
-                  <button class="icon-btn tonal" id="btn-gps-origin" type="button" title="Gebruik huidige GPS-locatie" data-icon="gps" style="height:44px; width:44px; flex-shrink:0;"></button>
+                  <input class="m3-input" id="input-origin" type="text" data-i18n-placeholder="route.originPlaceholder" placeholder="Bijv. Utrecht" autocomplete="off" />
+                  <button class="icon-btn tonal" id="btn-gps-origin" type="button" data-i18n-title="route.gpsTitle" title="Gebruik huidige GPS-locatie" data-icon="gps" style="height:44px; width:44px; flex-shrink:0;"></button>
                 </div>
                 <div class="city-dropdown" id="dropdown-origin"></div>
               </div>
 
               <div class="m3-field">
-                <label for="input-destination">Bestemming (Werk)</label>
-                <input class="m3-input" id="input-destination" type="text" placeholder="Bijv. Amersfoort" autocomplete="off" />
+                <label for="input-destination" data-i18n="route.destLabel">Bestemming (Werk)</label>
+                <input class="m3-input" id="input-destination" type="text" data-i18n-placeholder="route.destPlaceholder" placeholder="Bijv. Amersfoort" autocomplete="off" />
                 <div class="city-dropdown" id="dropdown-destination"></div>
               </div>
 
               <div class="m3-field">
-                <label for="input-morning-time">Heenrit vertrek</label>
+                <label for="input-morning-time" data-i18n="route.morningTimeLabel">Heenrit vertrek</label>
                 <input class="m3-input mono" id="input-morning-time" type="time" />
               </div>
 
               <div class="m3-field">
-                <label for="input-evening-time">Terugrit vertrek</label>
+                <label for="input-evening-time" data-i18n="route.eveningTimeLabel">Terugrit vertrek</label>
                 <input class="m3-input mono" id="input-evening-time" type="time" />
               </div>
             </div>
 
             <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
               <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                <span class="card-subtitle" style="font-weight:600;">Werkdagen:</span>
+                <span class="card-subtitle" style="font-weight:600;" data-i18n="route.workdaysLabel">Werkdagen:</span>
                 <div id="workdays-chips" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
               </div>
-              <span class="status-badge status-neutral" id="route-meta-badge">Route wordt berekend...</span>
+              <span class="status-badge status-neutral" id="route-meta-badge" data-i18n="route.calculatingBadge">Route wordt berekend...</span>
             </div>
           </article>
 
@@ -286,17 +287,17 @@
           <article class="m3-card">
             <div class="card-header">
               <div>
-                <h3 class="card-title">15-Minuten Route Checkpoints</h3>
-                <p class="card-subtitle" id="route-checkpoints-subtitle">Weerscontrole per 15 minuten rijden</p>
+                <h3 class="card-title" data-i18n="route.checkpointsTitle">15-minuten route checkpoints</h3>
+                <p class="card-subtitle" id="route-checkpoints-subtitle" data-i18n="route.checkpointsSubtitleDefault">Weerscontrole per 15 minuten rijden</p>
               </div>
-              <div class="m3-segmented" id="trip-direction-seg" role="group" aria-label="Ritrichting">
-                <button class="m3-seg-btn active" type="button" data-trip-tab="morning">Heenrit (ochtend)</button>
-                <button class="m3-seg-btn" type="button" data-trip-tab="evening">Terugrit (avond)</button>
+              <div class="m3-segmented" id="trip-direction-seg" role="group" data-i18n-aria="route.tripDirAria" aria-label="Ritrichting">
+                <button class="m3-seg-btn active" type="button" data-trip-tab="morning" data-i18n="route.tabMorning">Heenrit (ochtend)</button>
+                <button class="m3-seg-btn" type="button" data-trip-tab="evening" data-i18n="route.tabEvening">Terugrit (avond)</button>
               </div>
             </div>
 
             <div>
-              <p class="card-subtitle" style="margin-bottom:8px; font-weight:600;">Uitwijkvensters (klik op een tijdstip om je vertrektijd direct aan te passen):</p>
+              <p class="card-subtitle" style="margin-bottom:8px; font-weight:600;" data-i18n="route.alternativesHelp">Uitwijkvensters (klik op een tijdstip om je vertrektijd direct aan te passen):</p>
               <div class="alternatives-row" id="route-alternatives-row"></div>
             </div>
 
@@ -306,10 +307,10 @@
           <!-- Roadmap note (explicitly deferred map) -->
           <aside class="roadmap-banner">
             <div>
-              <strong>Roadmap v2.1 — Interactieve Routekaart</strong>
-              <p style="font-size:0.86rem; opacity:0.9;">Een interactieve kaartweergave staat gepland voor een toekomstige update.</p>
+              <strong data-i18n="route.roadmapTitle">Roadmap — interactieve routekaart</strong>
+              <p style="font-size:0.86rem; opacity:0.9;" data-i18n="route.roadmapBody">Een interactieve kaartweergave staat gepland voor een toekomstige update.</p>
             </div>
-            <span class="status-badge status-neutral">Gepland voor later</span>
+            <span class="status-badge status-neutral" data-i18n="route.roadmapBadge">Gepland voor later</span>
           </aside>
         </section>
 
@@ -321,39 +322,39 @@
           <article class="m3-card elevated">
             <div class="card-header">
               <div>
-                <h3 class="card-title">Mijn Kledingkast</h3>
-                <p class="card-subtitle">Leg per seizoen vast welke reguliere en waterdichte (Gore-Tex) motorkleding je bezit</p>
+                <h3 class="card-title" data-i18n="wardrobe.title">Mijn kledingkast</h3>
+                <p class="card-subtitle" data-i18n="wardrobe.subtitle">Leg per seizoen vast welke reguliere en waterdichte (Gore-Tex) motorkleding je bezit</p>
               </div>
-              <button class="m3-btn m3-btn-filled" id="btn-wardrobe-add-item" type="button">+ Eigen kledingstuk</button>
+              <button class="m3-btn m3-btn-filled" id="btn-wardrobe-add-item" type="button" data-i18n="wardrobe.addCustomBtn">+ Eigen kledingstuk</button>
             </div>
 
             <div>
-              <p class="card-subtitle" style="margin-bottom:8px; font-weight:600;">Snelle startpresets (past direct jouw inventaris aan):</p>
+              <p class="card-subtitle" style="margin-bottom:8px; font-weight:600;" data-i18n="wardrobe.presetsHint">Snelle startpresets (past direct jouw inventaris aan):</p>
               <div class="gear-toggle-grid" id="wardrobe-presets-row"></div>
             </div>
 
             <div class="wardrobe-coverage-section">
-              <p class="card-subtitle" style="margin-bottom:8px; font-weight:600;">Wat kan jouw kast aan? (Live dekking per seizoen en neerslag)</p>
+              <p class="card-subtitle" style="margin-bottom:8px; font-weight:600;" data-i18n="wardrobe.coverageHint">Wat kan jouw kast aan? (Live dekking per seizoen en neerslag)</p>
               <div class="wardrobe-coverage-grid" id="wardrobe-coverage-wrap"></div>
             </div>
 
             <div class="grid-2" style="padding-top:8px; border-top:1px solid var(--md-sys-color-outline-variant);">
               <div class="m3-slider-row">
                 <div class="m3-slider-header">
-                  <span>Wintergrens (alles onder deze temperatuur)</span>
+                  <span data-i18n="wardrobe.winterMaxLabel">Wintergrens (alles onder deze temperatuur)</span>
                   <span class="mono" id="label-winter-max">&lt; 9 °C = Winter</span>
                 </div>
                 <input class="m3-range" id="slider-winter-max" type="range" min="2" max="14" step="1" />
-                <p class="card-subtitle">Standaard is onder 9 °C winterkleding (of mid-season met uitneembare thermovoering).</p>
+                <p class="card-subtitle" data-i18n="wardrobe.winterMaxHelp">Standaard geldt onder 9 °C winterkleding (of mid-season met uitneembare thermovoering).</p>
               </div>
 
               <div class="m3-slider-row">
                 <div class="m3-slider-header">
-                  <span>Mid-season tot en met (daarboven zomer)</span>
+                  <span data-i18n="wardrobe.midMaxLabel">Mid-season tot en met (daarboven zomer)</span>
                   <span class="mono" id="label-mid-max">9 – 18 °C · &gt; 18 °C zomer</span>
                 </div>
                 <input class="m3-range" id="slider-mid-max" type="range" min="14" max="26" step="1" />
-                <p class="card-subtitle">Standaard is 9 t/m 18 °C mid-season en boven 18 °C zomerkleding.</p>
+                <p class="card-subtitle" data-i18n="wardrobe.midMaxHelp">Standaard geldt 9 t/m 18 °C mid-season en boven 18 °C zomerkleding.</p>
               </div>
             </div>
           </article>
@@ -362,8 +363,8 @@
           <article class="m3-card">
             <div class="card-header">
               <div>
-                <h3 class="card-title">Kleding per onderdeel (Regulier vs. Waterdicht / Gore-Tex)</h3>
-                <p class="card-subtitle">Klik op + Toevoegen in elk vakje, wissel direct tussen alleen droog en kort buitje, of bewerk een kledingstuk voor eigen naam &amp; temperatuur</p>
+                <h3 class="card-title" data-i18n="wardrobe.zonesTitle">Kleding per onderdeel (regulier vs. waterdicht / Gore-Tex)</h3>
+                <p class="card-subtitle" data-i18n="wardrobe.zonesSubtitle">Klik op + Toevoegen in elk vakje, wissel tussen alleen droog en kort buitje, of bewerk eigen naam en temperatuur</p>
               </div>
             </div>
             <div class="wardrobe-zones-stack" id="wardrobe-zones-wrap"></div>
@@ -373,8 +374,8 @@
           <article class="m3-card">
             <div class="card-header">
               <div>
-                <h3 class="card-title">Losse regenoverkleding, warmtelagen &amp; helm-extra's</h3>
-                <p class="card-subtitle">Losse regenlagen houden reguliere kleding droog bij echte regen; warmtelagen verlagen de comfortabele koudegrens</p>
+                <h3 class="card-title" data-i18n="wardrobe.extrasTitle">Losse regenoverkleding, warmtelagen en helm-extra's</h3>
+                <p class="card-subtitle" data-i18n="wardrobe.extrasSubtitle">Losse regenlagen houden reguliere kleding droog bij echte regen; warmtelagen verlagen de koudegrens</p>
               </div>
             </div>
             <div class="wardrobe-extras-groups" id="wardrobe-extras-wrap"></div>
@@ -389,14 +390,14 @@
           <article class="m3-card elevated">
             <div class="card-header">
               <div>
-                <h3 class="card-title">Actuele Nederlandse Brandstofkoers</h3>
-                <p class="card-subtitle" id="fuel-source-subtitle">Onbemande pompen vergeleken</p>
+                <h3 class="card-title" data-i18n="garage.pricesTitle">Actuele Nederlandse brandstofkoers</h3>
+                <p class="card-subtitle" id="fuel-source-subtitle" data-i18n="garage.pricesSubtitleInit">Onbemande pompen vergeleken</p>
               </div>
-              <div class="m3-segmented" id="pump-mode-seg" role="group" aria-label="Pompmodus">
-                <button class="m3-seg-btn active" type="button" data-pump-mode="unmanned">Onbemand</button>
-                <button class="m3-seg-btn" type="button" data-pump-mode="cbs">CBS Gemiddelde</button>
-                <button class="m3-seg-btn" type="button" data-pump-mode="highway">Snelweg</button>
-                <button class="m3-seg-btn" type="button" data-pump-mode="manual">Handmatig</button>
+              <div class="m3-segmented" id="pump-mode-seg" role="group" data-i18n-aria="garage.pumpModeAria" aria-label="Pompmodus">
+                <button class="m3-seg-btn active" type="button" data-pump-mode="unmanned" data-i18n="garage.modeUnmanned">Onbemand</button>
+                <button class="m3-seg-btn" type="button" data-pump-mode="cbs" data-i18n="garage.modeCbs">CBS gemiddelde</button>
+                <button class="m3-seg-btn" type="button" data-pump-mode="highway" data-i18n="garage.modeHighway">Snelweg</button>
+                <button class="m3-seg-btn" type="button" data-pump-mode="manual" data-i18n="garage.modeManual">Handmatig</button>
               </div>
             </div>
 
@@ -415,22 +416,22 @@
           <article class="m3-card">
             <div class="card-header">
               <div>
-                <h3 class="card-title">Volle Tank &amp; Woon-Werk Kostenvergelijking</h3>
-                <p class="card-subtitle" id="fuel-comparison-subtitle">Gebaseerd op jouw exacte woon-werkafstand</p>
+                <h3 class="card-title" data-i18n="garage.compTitle">Volle tank en woon-werk kostenvergelijking</h3>
+                <p class="card-subtitle" id="fuel-comparison-subtitle" data-i18n="garage.compSubtitleInit">Gebaseerd op jouw exacte woon-werkafstand</p>
               </div>
             </div>
 
             <div class="grid-2" style="margin-bottom:4px;">
               <div class="m3-slider-row">
                 <div class="m3-slider-header">
-                  <span>Werkdagen naar locatie per week</span>
-                  <span class="mono" id="label-workdays-week">4 dagen</span>
+                  <span data-i18n="garage.workdaysLabel">Werkdagen naar locatie per week</span>
+                  <span class="mono" id="label-workdays-week">4 dagen/wk</span>
                 </div>
                 <input class="m3-range" id="slider-workdays-week" type="range" min="1" max="6" step="1" />
               </div>
               <div class="m3-slider-row">
                 <div class="m3-slider-header">
-                  <span>Aandeel ritten op de motor</span>
+                  <span data-i18n="garage.motoShareLabel">Aandeel ritten op de motor</span>
                   <span class="mono" id="label-moto-share">75%</span>
                 </div>
                 <input class="m3-range" id="slider-moto-share" type="range" min="10" max="100" step="5" />
@@ -444,12 +445,12 @@
           <article class="m3-card">
             <div class="card-header">
               <div>
-                <h3 class="card-title">Brandstofprijstrend Nederland</h3>
-                <p class="card-subtitle">Historische ontwikkeling Euro 95 (E10), Super Plus 98 (E5) &amp; Diesel</p>
+                <h3 class="card-title" data-i18n="garage.chartTitle">Brandstofprijstrend Nederland</h3>
+                <p class="card-subtitle" data-i18n="garage.chartSubtitle">Historische ontwikkeling Euro 95 (E10), Super Plus 98 (E5) en Diesel</p>
               </div>
               <div class="m3-segmented" id="fuel-range-seg">
-                <button class="m3-seg-btn active" type="button" data-fuel-range="30">30 dagen</button>
-                <button class="m3-seg-btn" type="button" data-fuel-range="90">90 dagen</button>
+                <button class="m3-seg-btn active" type="button" data-fuel-range="30" data-i18n="garage.days30">30 dagen</button>
+                <button class="m3-seg-btn" type="button" data-fuel-range="90" data-i18n="garage.days90">90 dagen</button>
               </div>
             </div>
             <div class="fuel-svg-wrap" id="fuel-trend-chart"></div>
@@ -457,21 +458,21 @@
         </section>
 
         <!-- ================================================================
-             VIEW 4: PROFIELEN, KLEDINGKAST & BACKUP
+             VIEW 5: PROFIELEN, KLEDINGKAST & BACKUP
              ================================================================ -->
         <section class="view-panel" id="view-profiles" data-view="profiles">
           <!-- Profielen & Backup -->
           <article class="m3-card elevated">
             <div class="card-header">
               <div>
-                <h3 class="card-title">Persoonlijke Profielen &amp; Lokale Back-up</h3>
-                <p class="card-subtitle">Profielen voor woon-werk, weekend of winter · lokaal opgeslagen</p>
+                <h3 class="card-title" data-i18n="profiles.title">Persoonlijke profielen en lokale back-up</h3>
+                <p class="card-subtitle" data-i18n="profiles.subtitle">Profielen voor woon-werk, weekend of winter · lokaal opgeslagen</p>
               </div>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <button class="m3-btn m3-btn-filled" id="btn-new-profile" type="button">+ Nieuw profiel</button>
-                <button class="m3-btn m3-btn-tonal" id="btn-export-backup" type="button">Backup Exporteren (.json)</button>
+                <button class="m3-btn m3-btn-filled" id="btn-new-profile" type="button" data-i18n="profiles.newBtn">+ Nieuw profiel</button>
+                <button class="m3-btn m3-btn-tonal" id="btn-export-backup" type="button" data-i18n="profiles.exportBtn">Back-up exporteren (.json)</button>
                 <label class="m3-btn m3-btn-outlined" for="input-import-backup" style="cursor:pointer;">
-                  Backup Importeren
+                  <span data-i18n="profiles.importBtn">Back-up importeren</span>
                   <input id="input-import-backup" type="file" accept=".json,application/json" hidden />
                 </label>
               </div>
@@ -481,12 +482,12 @@
 
             <div class="grid-2" style="padding-top:8px; border-top:1px solid var(--md-sys-color-outline-variant);">
               <div class="m3-field">
-                <label for="input-profile-name">Naam actief profiel</label>
-                <input class="m3-input" id="input-profile-name" type="text" maxlength="60" placeholder="Bijv. Woon-Werk of Weekend Tour" />
+                <label for="input-profile-name" data-i18n="profiles.nameLabel">Naam actief profiel</label>
+                <input class="m3-input" id="input-profile-name" type="text" maxlength="60" data-i18n-placeholder="profiles.namePlaceholder" placeholder="Bijv. Woon-werk of Weekendtour" />
               </div>
               <div class="m3-field">
-                <label for="input-profile-tag">Rijder label / notitie</label>
-                <input class="m3-input" id="input-profile-tag" type="text" maxlength="60" placeholder="Bijv. Dagelijkse forens" />
+                <label for="input-profile-tag" data-i18n="profiles.tagLabel">Rijderlabel of notitie</label>
+                <input class="m3-input" id="input-profile-tag" type="text" maxlength="60" data-i18n-placeholder="profiles.tagPlaceholder" placeholder="Bijv. Dagelijkse forens" />
               </div>
             </div>
           </article>
@@ -495,10 +496,10 @@
           <article class="m3-card" id="profile-wardrobe-summary-card">
             <div class="card-header">
               <div>
-                <h3 class="card-title">Mijn Kledingkast (gekoppeld aan profiel)</h3>
-                <p class="card-subtitle">Elk profiel heeft zijn eigen kledingkast met reguliere en Gore-Tex motorkleding</p>
+                <h3 class="card-title" data-i18n="profiles.wardrobeCardTitle">Mijn kledingkast (gekoppeld aan profiel)</h3>
+                <p class="card-subtitle" data-i18n="profiles.wardrobeCardSubtitle">Elk profiel heeft een eigen kledingkast met reguliere en Gore-Tex motorkleding</p>
               </div>
-              <button class="m3-btn m3-btn-tonal" id="btn-profiles-open-wardrobe" type="button">Kledingkast openen →</button>
+              <button class="m3-btn m3-btn-tonal" id="btn-profiles-open-wardrobe" type="button" data-i18n="profiles.openWardrobeBtn">Kledingkast openen →</button>
             </div>
             <div id="profile-wardrobe-summary"></div>
           </article>
@@ -507,18 +508,18 @@
           <article class="m3-card">
             <div class="card-header">
               <div>
-                <h3 class="card-title">Regentolerantie (Ochtend vs. Avond) &amp; Limieten</h3>
-                <p class="card-subtitle">Kies apart of je 's ochtends droog op werk wilt aankomen en of een natte rit 's avonds naar huis wel oké is</p>
+                <h3 class="card-title" data-i18n="profiles.tolTitle">Regentolerantie (ochtend vs. avond) en limieten</h3>
+                <p class="card-subtitle" data-i18n="profiles.tolSubtitle">Kies apart of je 's ochtends droog wilt aankomen en of een natte terugrit 's avonds oké is</p>
               </div>
             </div>
 
             <div class="grid-2" id="trip-tolerance-split">
               <div class="m3-card filled" style="padding:16px; gap:10px;">
-                <strong>🌅 Heenrit (Ochtend naar werk)</strong>
+                <strong data-i18n="profiles.morningTolTitle">🌅 Heenrit (ochtend naar werk)</strong>
                 <div class="tolerance-stack" id="morning-tolerance-list"></div>
               </div>
               <div class="m3-card filled" style="padding:16px; gap:10px;">
-                <strong>🌆 Terugrit (Avond naar huis)</strong>
+                <strong data-i18n="profiles.eveningTolTitle">🌆 Terugrit (avond naar huis)</strong>
                 <div class="tolerance-stack" id="evening-tolerance-list"></div>
               </div>
             </div>
@@ -526,108 +527,121 @@
             <div class="grid-2" style="margin-top:8px;">
               <div class="m3-slider-row">
                 <div class="m3-slider-header">
-                  <span>Persoonlijke minimumtemperatuur</span>
+                  <span data-i18n="profiles.minTempLabel">Persoonlijke minimumtemperatuur</span>
                   <span class="mono" id="label-min-temp">8 °C</span>
                 </div>
                 <input class="m3-range" id="slider-min-temp" type="range" min="0" max="18" step="1" />
-                <p class="card-subtitle">Onder deze temperatuur krijg je koude-aftrek (tenzij verwarmde handschoenen ≥ 3 °C).</p>
+                <p class="card-subtitle" data-i18n="profiles.minTempHelp">Onder deze temperatuur krijg je koude-aftrek (tenzij verwarmde handschoenen ≥ 3 °C).</p>
               </div>
 
               <div class="m3-slider-row">
                 <div class="m3-slider-header">
-                  <span>Maximale comfort-windstoten</span>
+                  <span data-i18n="profiles.maxGustsLabel">Maximale comfortwindstoten</span>
                   <span class="mono" id="label-max-gusts">55 km/u</span>
                 </div>
                 <input class="m3-range" id="slider-max-gusts" type="range" min="35" max="80" step="5" />
-                <p class="card-subtitle">Boven 75 km/u geldt altijd een Instant No-Go (stormstoten).</p>
+                <p class="card-subtitle" data-i18n="profiles.maxGustsHelp">Boven 75 km/u geldt altijd een Instant No-Go (stormstoten).</p>
               </div>
             </div>
           </article>
         </section>
 
         <!-- ================================================================
-             VIEW 5: INSTELLINGEN
+             VIEW 6: INSTELLINGEN
              ================================================================ -->
         <section class="view-panel" id="view-settings" data-view="settings">
           <article class="m3-card elevated">
             <div class="card-header">
               <div>
-                <h3 class="card-title">Uiterlijk &amp; Thema</h3>
-                <p class="card-subtitle">Kies tussen licht, donker of automatisch op basis van daglicht</p>
+                <h3 class="card-title" data-i18n="settings.appearanceTitle">Uiterlijk, taal en thema</h3>
+                <p class="card-subtitle" data-i18n="settings.appearanceSubtitle">Kies de interfacetaal en schakel tussen licht, donker of automatisch thema</p>
               </div>
             </div>
 
-            <div class="m3-segmented" id="settings-theme-seg" role="group" aria-label="Themakeuze" style="align-self:flex-start;">
-              <button class="m3-seg-btn active" type="button" data-theme-choice="light">☀️ Licht</button>
-              <button class="m3-seg-btn" type="button" data-theme-choice="auto">🌓 Automatisch</button>
-              <button class="m3-seg-btn" type="button" data-theme-choice="dark">🌙 Donker</button>
+            <div class="settings-appearance-grid">
+              <div class="settings-appearance-col">
+                <span class="settings-group-label" data-i18n="settings.themeLabel">Kleurthema</span>
+                <div class="m3-segmented" id="settings-theme-seg" role="group" data-i18n-aria="settings.themeAria" aria-label="Themakeuze" style="align-self:flex-start;">
+                  <button class="m3-seg-btn active" type="button" data-theme-choice="light" data-i18n="settings.themeLight">☀️ Licht</button>
+                  <button class="m3-seg-btn" type="button" data-theme-choice="auto" data-i18n="settings.themeAuto">🌓 Automatisch</button>
+                  <button class="m3-seg-btn" type="button" data-theme-choice="dark" data-i18n="settings.themeDark">🌙 Donker</button>
+                </div>
+              </div>
+
+              <div class="settings-appearance-col">
+                <span class="settings-group-label" data-i18n="settings.langLabel">Taal / Language</span>
+                <div class="m3-segmented" id="settings-lang-seg" role="group" data-i18n-aria="settings.langAria" aria-label="Taalkeuze" style="align-self:flex-start;">
+                  <button class="m3-seg-btn active" type="button" data-lang-choice="nl">🇳🇱 Nederlands</button>
+                  <button class="m3-seg-btn" type="button" data-lang-choice="en">🇬🇧 English</button>
+                </div>
+              </div>
             </div>
           </article>
 
           <article class="m3-card elevated">
             <div class="card-header">
               <div>
-                <h3 class="card-title">Weergave &amp; Rust in de interface</h3>
-                <p class="card-subtitle">Bepaal hoeveel detail je in één oogopslag wilt zien</p>
+                <h3 class="card-title" data-i18n="settings.displayTitle">Weergave en rust in de interface</h3>
+                <p class="card-subtitle" data-i18n="settings.displaySubtitle">Bepaal hoeveel detail je in één oogopslag wilt zien</p>
               </div>
             </div>
 
             <label class="settings-switch-row" for="toggle-hide-intermediate-scores">
               <div>
-                <strong>Alleen eindscore tonen (puntensysteem verbergen)</strong>
-                <p class="card-subtitle">Verbergt tussentijdse punten bij de heen-/terugrit, weekdagen, uitwijkvensters en 15-minuten checkpoints zodat de app rustig oogt.</p>
+                <strong data-i18n="settings.hideScoresTitle">Alleen eindscore tonen (puntensysteem verbergen)</strong>
+                <p class="card-subtitle" data-i18n="settings.hideScoresDesc">Verbergt tussentijdse punten bij heen-/terugrit, weekdagen, uitwijkvensters en 15-minuten checkpoints zodat de app rustig oogt.</p>
               </div>
               <input class="m3-switch" id="toggle-hide-intermediate-scores" type="checkbox" checked />
             </label>
 
             <div style="display:flex; gap:10px; flex-wrap:wrap; padding-top:4px;">
-              <button class="m3-btn m3-btn-tonal" id="btn-settings-simple" type="button">Stuur / Kioskmodus openen</button>
-              <button class="m3-btn m3-btn-outlined" id="btn-settings-score-info" type="button">Bekijk puntensysteem &amp; drempelwaarden</button>
+              <button class="m3-btn m3-btn-tonal" id="btn-settings-simple" type="button" data-i18n="settings.openSimpleBtn">Stuur- / kioskmodus openen</button>
+              <button class="m3-btn m3-btn-outlined" id="btn-settings-score-info" type="button" data-i18n="settings.openPointSystemBtn">Bekijk puntensysteem en drempelwaarden</button>
             </div>
           </article>
 
           <article class="m3-card">
             <div class="card-header">
               <div>
-                <h3 class="card-title">Gegevens &amp; Cache</h3>
-                <p class="card-subtitle">Vernieuw opgeslagen weer- en brandstofgegevens of beheer je profielback-ups</p>
+                <h3 class="card-title" data-i18n="settings.dataTitle">Gegevens en cache</h3>
+                <p class="card-subtitle" data-i18n="settings.dataSubtitle">Vernieuw opgeslagen weer- en brandstofgegevens of beheer je profielback-ups</p>
               </div>
             </div>
             <div style="display:flex; gap:10px; flex-wrap:wrap;">
-              <button class="m3-btn m3-btn-outlined" id="btn-clear-cache" type="button">Cache wissen &amp; opnieuw laden</button>
-              <button class="m3-btn m3-btn-outlined" id="btn-reset-defaults" type="button">Reset naar anonieme standaardwaarden</button>
-              <button class="m3-btn m3-btn-tonal" id="btn-settings-profiles" type="button">Naar Profielen &amp; Back-up</button>
+              <button class="m3-btn m3-btn-outlined" id="btn-clear-cache" type="button" data-i18n="settings.clearCacheBtn">Cache wissen en opnieuw laden</button>
+              <button class="m3-btn m3-btn-outlined" id="btn-reset-defaults" type="button" data-i18n="settings.resetBtn">Reset naar anonieme standaardwaarden</button>
+              <button class="m3-btn m3-btn-tonal" id="btn-settings-profiles" type="button" data-i18n="settings.profilesBtn">Naar profielen en back-up</button>
             </div>
           </article>
         </section>
 
         <!-- ================================================================
-             VIEW 6: UITLEG, SCORE-OPBOUW & DOCUMENTATIE
+             VIEW 7: UITLEG, SCORE-OPBOUW & DOCUMENTATIE
              ================================================================ -->
         <section class="view-panel" id="view-guide" data-view="guide">
           <article class="m3-card elevated">
             <div class="card-header">
               <div>
-                <h3 class="card-title">Uitleg, Score-opbouw &amp; Documentatie</h3>
-                <p class="card-subtitle">Doorzoek alle score-regels, kledingkastlogica, drempelwaarden en live databronstatus</p>
+                <h3 class="card-title" data-i18n="guide.title">Uitleg, score-opbouw en documentatie</h3>
+                <p class="card-subtitle" data-i18n="guide.subtitle">Doorzoek alle score-regels, kledingkastlogica, drempelwaarden en live databronstatus</p>
               </div>
-              <span class="status-badge status-neutral mono" id="guide-search-count">5 secties</span>
+              <span class="status-badge status-neutral mono" id="guide-search-count" data-i18n="guide.countInitial">5 secties</span>
             </div>
 
             <div class="guide-search-bar">
               <div class="guide-search-input-wrap">
-                <input class="m3-input" id="input-guide-search" type="search" placeholder="Zoek op onderwerp, bijv. Gore-Tex, zijwind, Instant No-Go, OSRM, natte sokken..." aria-label="Zoek in uitleg en documentatie" autocomplete="off" />
-                <button class="m3-btn m3-btn-text" id="btn-guide-search-clear" type="button" hidden>Wissen</button>
+                <input class="m3-input" id="input-guide-search" type="search" data-i18n-placeholder="guide.searchPlaceholder" data-i18n-aria="guide.searchAria" placeholder="Zoek op onderwerp, bijv. Gore-Tex, zijwind, Instant No-Go, OSRM, natte sokken..." aria-label="Zoek in uitleg en documentatie" autocomplete="off" />
+                <button class="m3-btn m3-btn-text" id="btn-guide-search-clear" type="button" data-i18n="guide.clearSearch" hidden>Wissen</button>
               </div>
             </div>
 
-            <div class="guide-filter-pills" id="guide-category-bar" role="tablist" aria-label="Documentatiecategorieën">
-              <button class="m3-chip selected" type="button" role="tab" aria-selected="true" data-guide-category="all">Alles tonen</button>
-              <button class="m3-chip" type="button" role="tab" aria-selected="false" data-guide-category="breakdown">📊 Huidige Score-opbouw</button>
-              <button class="m3-chip" type="button" role="tab" aria-selected="false" data-guide-category="how_it_works">🧭 Hoe Grip werkt</button>
-              <button class="m3-chip" type="button" role="tab" aria-selected="false" data-guide-category="point_system">⚖️ Puntensysteem &amp; Drempels</button>
-              <button class="m3-chip" type="button" role="tab" aria-selected="false" data-guide-category="wardrobe_guide">🧥 Kledingkast &amp; Regenlogica</button>
-              <button class="m3-chip" type="button" role="tab" aria-selected="false" data-guide-category="sources">🛰️ Databronnen &amp; Cache-status</button>
+            <div class="guide-filter-pills" id="guide-category-bar" role="tablist" data-i18n-aria="guide.catAria" aria-label="Documentatiecategorieën">
+              <button class="m3-chip selected" type="button" role="tab" aria-selected="true" data-guide-category="all" data-i18n="guide.catAll">Alles tonen</button>
+              <button class="m3-chip" type="button" role="tab" aria-selected="false" data-guide-category="breakdown" data-i18n="guide.catBreakdown">📊 Huidige score-opbouw</button>
+              <button class="m3-chip" type="button" role="tab" aria-selected="false" data-guide-category="how_it_works" data-i18n="guide.catHowItWorks">🧭 Hoe Grip werkt</button>
+              <button class="m3-chip" type="button" role="tab" aria-selected="false" data-guide-category="point_system" data-i18n="guide.catPointSystem">⚖️ Puntensysteem en drempels</button>
+              <button class="m3-chip" type="button" role="tab" aria-selected="false" data-guide-category="wardrobe_guide" data-i18n="guide.catWardrobe">🧥 Kledingkast en regenlogica</button>
+              <button class="m3-chip" type="button" role="tab" aria-selected="false" data-guide-category="sources" data-i18n="guide.catSources">🛰️ Databronnen en cachestatus</button>
             </div>
           </article>
 
@@ -638,39 +652,39 @@
   </div>
 
   <!-- M3 Mobile Bottom Navigation Bar -->
-  <nav class="m3-bottom-nav" id="mobile-nav" aria-label="Mobiele navigatie">
+  <nav class="m3-bottom-nav" id="mobile-nav" data-i18n-aria="nav.mobileAria" aria-label="Mobiele navigatie">
     <button class="nav-item active" type="button" data-nav="cockpit">
       <span class="nav-pill" data-icon="dashboard"></span>
-      <span class="nav-label">Cockpit</span>
+      <span class="nav-label" data-i18n="nav.cockpit">Cockpit</span>
     </button>
     <button class="nav-item" type="button" data-nav="route">
       <span class="nav-pill" data-icon="route"></span>
-      <span class="nav-label">Route 15m</span>
+      <span class="nav-label" data-i18n="nav.route">Route 15m</span>
     </button>
     <button class="nav-item" type="button" data-nav="wardrobe">
       <span class="nav-pill" data-icon="wardrobe"></span>
-      <span class="nav-label">Kledingkast</span>
+      <span class="nav-label" data-i18n="nav.wardrobe">Kledingkast</span>
     </button>
     <button class="nav-item" type="button" data-nav="garage">
       <span class="nav-pill" data-icon="fuel"></span>
-      <span class="nav-label">Garage</span>
+      <span class="nav-label" data-i18n="nav.garage">Garage</span>
     </button>
     <button class="nav-item" type="button" data-nav="profiles">
       <span class="nav-pill" data-icon="person"></span>
-      <span class="nav-label">Profielen</span>
+      <span class="nav-label" data-i18n="nav.profiles">Profielen</span>
     </button>
   </nav>
 
   <!-- Simple / Stuur Kiosk Modus Overlay (#simple) -->
-  <section class="simple-overlay" id="simple-overlay" aria-label="Stuur Kiosk Modus">
+  <section class="simple-overlay" id="simple-overlay" data-i18n-aria="simple.ariaLabel" aria-label="Stuur- en kioskmodus">
     <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
       <div>
-        <strong style="font-size:1.2rem;">Grip - Ride Or Die · Stuurmodus</strong>
+        <strong style="font-size:1.2rem;" data-i18n="simple.title">Grip - Ride Or Die · Stuurmodus</strong>
         <span class="card-subtitle" id="simple-route-label" style="margin-left:8px;">--</span>
       </div>
       <div style="display:flex; gap:8px;">
-        <button class="m3-btn m3-btn-tonal" id="btn-simple-day-toggle" type="button">Vandaag / Werkdag</button>
-        <button class="m3-btn m3-btn-filled" id="btn-exit-simple" type="button">Sluit Stuurmodus</button>
+        <button class="m3-btn m3-btn-tonal" id="btn-simple-day-toggle" type="button" data-i18n="simple.dayToggleBtn">Vandaag / Werkdag</button>
+        <button class="m3-btn m3-btn-filled" id="btn-exit-simple" type="button" data-i18n="simple.exitBtn">Sluit stuurmodus</button>
       </div>
     </div>
 
@@ -682,16 +696,16 @@
     <form class="dialog-inner" id="wardrobe-item-form">
       <div class="dialog-header">
         <div>
-          <h3 id="wardrobe-dialog-title" style="font-size:1.15rem; font-weight:800;">Kledingstuk bewerken</h3>
-          <p class="card-subtitle">Stel type, seizoen, waterdichtheid en optioneel een eigen temperatuurbereik in</p>
+          <h3 id="wardrobe-dialog-title" style="font-size:1.15rem; font-weight:800;" data-i18n="wardrobeDialog.titleEdit">Kledingstuk bewerken</h3>
+          <p class="card-subtitle" data-i18n="wardrobeDialog.subtitle">Stel type, seizoen, waterdichtheid en optioneel een eigen temperatuurbereik in</p>
         </div>
-        <button class="icon-btn" id="btn-close-wardrobe-dialog" type="button" aria-label="Sluiten" data-icon="close"></button>
+        <button class="icon-btn" id="btn-close-wardrobe-dialog" type="button" data-i18n-aria="wardrobeDialog.closeAria" aria-label="Sluiten" data-icon="close"></button>
       </div>
       <div class="dialog-body">
         <input type="hidden" id="wardrobe-item-id" />
         <div class="grid-2">
           <div class="m3-field">
-            <label for="wardrobe-item-zone">Onderdeel</label>
+            <label for="wardrobe-item-zone" data-i18n="wardrobeDialog.zoneLabel">Onderdeel</label>
             <select class="m3-select" id="wardrobe-item-zone">
               <option value="jacket">🧥 Motorjas</option>
               <option value="pants">👖 Motorbroek</option>
@@ -700,14 +714,14 @@
             </select>
           </div>
           <div class="m3-field">
-            <label for="wardrobe-item-label">Naam / merk (optioneel)</label>
-            <input class="m3-input" id="wardrobe-item-label" type="text" maxlength="60" placeholder="Bijv. Rev'it Poseidon Gore-Tex" />
+            <label for="wardrobe-item-label" data-i18n="wardrobeDialog.nameLabel">Naam of merk (optioneel)</label>
+            <input class="m3-input" id="wardrobe-item-label" type="text" maxlength="60" data-i18n-placeholder="wardrobeDialog.namePlaceholder" placeholder="Bijv. Rev'it Poseidon Gore-Tex" />
           </div>
         </div>
 
         <div class="grid-2">
           <div class="m3-field">
-            <label for="wardrobe-item-season">Seizoen</label>
+            <label for="wardrobe-item-season" data-i18n="wardrobeDialog.seasonLabel">Seizoen</label>
             <select class="m3-select" id="wardrobe-item-season">
               <option value="summer">☀️ Zomer</option>
               <option value="mid">🍂 Mid-season</option>
@@ -715,7 +729,7 @@
             </select>
           </div>
           <div class="m3-field">
-            <label for="wardrobe-item-rain">Regenbescherming</label>
+            <label for="wardrobe-item-rain" data-i18n="wardrobeDialog.rainLabel">Regenbescherming</label>
             <select class="m3-select" id="wardrobe-item-rain">
               <option value="none">Alleen droog (niet waterdicht)</option>
               <option value="light_shower">Regulier · Kort buitje oké (5–10m)</option>
@@ -727,30 +741,30 @@
         <div class="wardrobe-dialog-flags" id="wardrobe-item-flags">
           <label class="wardrobe-check-row" id="wrap-flag-thermal">
             <input type="checkbox" id="wardrobe-item-thermal" />
-            <span><strong>Uitneembare thermovoering</strong> — werkt ook 1 seizoen kouder (bijv. mid-season in winter)</span>
+            <span><strong data-i18n="wardrobeDialog.thermalTitle">Uitneembare thermovoering</strong> — <span data-i18n="wardrobeDialog.thermalDesc">werkt ook 1 seizoen kouder (bijv. mid-season in winter)</span></span>
           </label>
           <label class="wardrobe-check-row" id="wrap-flag-heated">
             <input type="checkbox" id="wardrobe-item-heated" />
-            <span><strong>🔥 Verwarmd</strong> — elektrisch verwarmd (compenseert kou onder minimumtemperatuur)</span>
+            <span><strong data-i18n="wardrobeDialog.heatedTitle">🔥 Verwarmd</strong> — <span data-i18n="wardrobeDialog.heatedDesc">elektrisch verwarmd (compenseert kou onder minimumtemperatuur)</span></span>
           </label>
         </div>
 
         <div class="grid-2">
           <div class="m3-field">
-            <label for="wardrobe-item-min-temp">Eigen min. temperatuur (°C, optioneel)</label>
-            <input class="m3-input mono" id="wardrobe-item-min-temp" type="number" min="-10" max="35" step="1" placeholder="Automatisch volgens seizoen" />
+            <label for="wardrobe-item-min-temp" data-i18n="wardrobeDialog.minTempLabel">Eigen min. temperatuur (°C, optioneel)</label>
+            <input class="m3-input mono" id="wardrobe-item-min-temp" type="number" min="-10" max="35" step="1" data-i18n-placeholder="wardrobeDialog.tempPlaceholder" placeholder="Automatisch volgens seizoen" />
           </div>
           <div class="m3-field">
-            <label for="wardrobe-item-max-temp">Eigen max. temperatuur (°C, optioneel)</label>
-            <input class="m3-input mono" id="wardrobe-item-max-temp" type="number" min="0" max="45" step="1" placeholder="Automatisch volgens seizoen" />
+            <label for="wardrobe-item-max-temp" data-i18n="wardrobeDialog.maxTempLabel">Eigen max. temperatuur (°C, optioneel)</label>
+            <input class="m3-input mono" id="wardrobe-item-max-temp" type="number" min="0" max="45" step="1" data-i18n-placeholder="wardrobeDialog.tempPlaceholder" placeholder="Automatisch volgens seizoen" />
           </div>
         </div>
       </div>
       <div class="dialog-footer" style="justify-content:space-between;">
-        <button class="m3-btn m3-btn-danger" id="btn-wardrobe-item-delete" type="button" hidden>Verwijderen</button>
+        <button class="m3-btn m3-btn-danger" id="btn-wardrobe-item-delete" type="button" data-i18n="wardrobeDialog.deleteBtn" hidden>Verwijderen</button>
         <div style="display:flex; gap:8px; margin-left:auto;">
-          <button class="m3-btn m3-btn-text" id="btn-wardrobe-item-cancel" type="button">Annuleren</button>
-          <button class="m3-btn m3-btn-filled" id="btn-wardrobe-item-save" type="submit">Opslaan</button>
+          <button class="m3-btn m3-btn-text" id="btn-wardrobe-item-cancel" type="button" data-i18n="wardrobeDialog.cancelBtn">Annuleren</button>
+          <button class="m3-btn m3-btn-filled" id="btn-wardrobe-item-save" type="submit" data-i18n="wardrobeDialog.saveBtn">Opslaan</button>
         </div>
       </div>
     </form>
@@ -759,6 +773,7 @@
   <div class="m3-snackbar" id="m3-snackbar" role="status" aria-live="polite"></div>
 
   <script defer src="./js/config.js"></script>
+  <script defer src="./js/i18n.js"></script>
   <script defer src="./js/state.js"></script>
   <script defer src="./js/wardrobe-engine.js"></script>
   <script defer src="./js/score-engine.js"></script>

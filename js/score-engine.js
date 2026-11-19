@@ -24,8 +24,16 @@
 
   const DEFAULT_PROFILE_REF = createDefaultProfile();
 
+  const tr = (key, params, fallback) => (global.GRIP.I18n ? global.GRIP.I18n.t(key, params) : fallback);
+  const trFmt = (num, dec = 1) =>
+    global.GRIP.I18n ? global.GRIP.I18n.fmtNum(num, dec) : Number(num || 0).toFixed(dec).replace('.', ',');
+
   function getWmoInfo(code) {
-  return WMO_CODES[code] || { label: 'Wisselend weer', emoji: '🌤️' };
+  const base = WMO_CODES[code];
+  return {
+    label: global.GRIP.I18n ? global.GRIP.I18n.tWmo(code) : base?.label || 'Wisselend weer',
+    emoji: base?.emoji || '🌤️',
+  };
 }
 
   function kmhToBeaufort(kmh) {
@@ -38,14 +46,16 @@
   function getTripToleranceInfo(profile, direction = 'morning') {
   const prefs = profile?.preferences || {};
   const tolId = direction === 'evening' ? prefs.eveningRainTolerance : prefs.morningRainTolerance;
-  if (tolId && TRIP_RAIN_TOLERANCES[tolId]) {
-    return TRIP_RAIN_TOLERANCES[tolId];
-  }
   const defKey =
     direction === 'evening'
       ? DEFAULT_PROFILE_REF.preferences.eveningRainTolerance
       : DEFAULT_PROFILE_REF.preferences.morningRainTolerance;
-  return TRIP_RAIN_TOLERANCES[defKey];
+  const base = tolId && TRIP_RAIN_TOLERANCES[tolId] ? TRIP_RAIN_TOLERANCES[tolId] : TRIP_RAIN_TOLERANCES[defKey];
+  if (global.GRIP.I18n) {
+    const loc = global.GRIP.I18n.tTolerance(base.id);
+    return { ...base, label: loc.label, desc: loc.desc };
+  }
+  return base;
 }
 
   function computeGrip(slot) {
@@ -56,25 +66,26 @@
   const month = dateObj.getMonth();
   const isAutumn = month >= THRESHOLDS.SEASON.AUTUMN_START_MONTH && month <= THRESHOLDS.SEASON.AUTUMN_END_MONTH;
 
+  let levelKey = 'dry';
   if (temp <= THRESHOLDS.TEMP.FREEZING || WINTER_CODES.has(slot.wmoCode)) {
-    return GRIP_LEVELS.freezing;
+    levelKey = 'freezing';
+  } else if (temp <= THRESHOLDS.TEMP.COMPOUND_COLD_WET && rainMm >= THRESHOLDS.RAIN.TRACE_MM) {
+    levelKey = 'coldWet';
+  } else if (rainMm > THRESHOLDS.RAIN.SEVERE_MM) {
+    levelKey = 'heavyRain';
+  } else if (isAutumn && (rainMm >= THRESHOLDS.RAIN.TRACE_MM || gusts >= THRESHOLDS.WIND.MODERATE_GUSTS) && rainMm > 0) {
+    levelKey = 'autumnLeaves';
+  } else if (rainMm > THRESHOLDS.RAIN.DAMP_MM) {
+    levelKey = 'damp';
+  } else if (rainMm >= THRESHOLDS.RAIN.TRACE_MM) {
+    levelKey = 'trace';
   }
-  if (temp <= THRESHOLDS.TEMP.COMPOUND_COLD_WET && rainMm >= THRESHOLDS.RAIN.TRACE_MM) {
-    return GRIP_LEVELS.coldWet;
-  }
-  if (rainMm > THRESHOLDS.RAIN.SEVERE_MM) {
-    return GRIP_LEVELS.heavyRain;
-  }
-  if (isAutumn && (rainMm >= THRESHOLDS.RAIN.TRACE_MM || gusts >= THRESHOLDS.WIND.MODERATE_GUSTS) && rainMm > 0) {
-    return GRIP_LEVELS.autumnLeaves;
-  }
-  if (rainMm > THRESHOLDS.RAIN.DAMP_MM) {
-    return GRIP_LEVELS.damp;
-  }
-  if (rainMm >= THRESHOLDS.RAIN.TRACE_MM) {
-    return GRIP_LEVELS.trace;
-  }
-  return GRIP_LEVELS.dry;
+  const base = GRIP_LEVELS[levelKey];
+  return {
+    ...base,
+    key: levelKey,
+    label: global.GRIP.I18n ? global.GRIP.I18n.tGrip(levelKey) : base.label,
+  };
 }
 
   function scoreSlot(slot, profile, contextLabel = '', options = {}) {
@@ -126,8 +137,8 @@
       'surface_hazard',
       DEDUCTION_RULES.INSTANT_NOGO.freezing,
       true,
-      'IJzel, vorst of sneeuw',
-      `${temp.toFixed(1).replace('.', ',')} °C (${getWmoInfo(wmoCode).label}) — direct levensgevaar voor motorrijders.`
+      tr('scoreEngine.freezeTitle', {}, 'IJzel, vorst of sneeuw'),
+      tr('scoreEngine.freezeDesc', { temp: trFmt(temp, 1), wmo: getWmoInfo(wmoCode).label }, `${trFmt(temp, 1)} °C (${getWmoInfo(wmoCode).label}) — direct levensgevaar voor motorrijders.`)
     );
   }
 
@@ -136,8 +147,8 @@
       'storm',
       DEDUCTION_RULES.INSTANT_NOGO.thunder,
       true,
-      'Onweer of hagel',
-      `WMO-code ${wmoCode}: ${getWmoInfo(wmoCode).label}.`
+      tr('scoreEngine.thunderTitle', {}, 'Onweer of hagel'),
+      tr('scoreEngine.thunderDesc', { code: wmoCode, wmo: getWmoInfo(wmoCode).label }, `WMO-code ${wmoCode}: ${getWmoInfo(wmoCode).label}.`)
     );
   }
 
@@ -146,8 +157,8 @@
       'wind',
       DEDUCTION_RULES.INSTANT_NOGO.stormGusts,
       true,
-      'Stormstoten (> 75 km/u)',
-      `Windstoten tot ${Math.round(gustsKmh)} km/u (Bft ${kmhToBeaufort(gustsKmh)}).`
+      tr('scoreEngine.stormTitle', { limit: THRESHOLDS.WIND.DANGEROUS_GUSTS }, 'Stormstoten (> 75 km/u)'),
+      tr('scoreEngine.stormDesc', { gusts: Math.round(gustsKmh), bft: kmhToBeaufort(gustsKmh) }, `Windstoten tot ${Math.round(gustsKmh)} km/u (Bft ${kmhToBeaufort(gustsKmh)}).`)
     );
   }
 
@@ -157,8 +168,8 @@
       'precipitation',
       pts,
       true,
-      'Wolkbreuk / stortregen',
-      `${rainMm.toFixed(1).replace('.', ',')} mm neerslag — zeer slecht zicht en aquaplaning.`
+      tr('scoreEngine.cloudburstTitle', {}, 'Wolkbreuk / stortregen'),
+      tr('scoreEngine.cloudburstDesc', { rain: trFmt(rainMm, 1) }, `${trFmt(rainMm, 1)} mm neerslag — slecht zicht en aquaplaning.`)
     );
   }
 
@@ -181,18 +192,18 @@
       const pts = DEDUCTION_RULES.RAIN_TIERS[tierKey][tolerance] ?? 0;
       if (pts < 0) {
         const labels = {
-          severe: 'Zware regenval',
-          moderate: 'Matige bui',
-          light: 'Lichte regen / motregen',
-          trace: 'Spatje neerslag / vochtig wegdek',
-          probOnly: 'Hoge regenkans (> 65%)',
+          severe: tr('scoreEngine.rainSevere', {}, 'Zware regenval'),
+          moderate: tr('scoreEngine.rainModerate', {}, 'Matige bui'),
+          light: tr('scoreEngine.rainLight', {}, 'Lichte regen / motregen'),
+          trace: tr('scoreEngine.rainTrace', {}, 'Spatje neerslag / vochtig wegdek'),
+          probOnly: tr('scoreEngine.rainProbOnly', { pct: THRESHOLDS.RAIN.PROB_ONLY_PERCENT }, 'Hoge regenkans (> 65%)'),
         };
         addDeduction(
           'precipitation',
           pts,
           false,
           labels[tierKey],
-          `${rainMm.toFixed(2).replace('.', ',')} mm (${Math.round(rainProb)}% kans) bij '${tolInfo.label}'.`
+          tr('scoreEngine.rainDesc', { rain: trFmt(rainMm, 2), pct: Math.round(rainProb), tol: tolInfo.label }, `${trFmt(rainMm, 2)} mm (${Math.round(rainProb)}% kans) bij '${tolInfo.label}'.`)
         );
       }
     }
@@ -206,16 +217,16 @@
         'gear_soak',
         wRules.waterproofOkMissingPenalty,
         false,
-        'Waterdichte kleding ontbreekt',
-        `Echte regen: Gore-Tex of regenlaag ontbreekt voor ${slotWardrobe.missingRainZones.join(', ')}.`
+        tr('scoreEngine.wpMissingTitle', {}, 'Waterdichte kleding ontbreekt'),
+        tr('scoreEngine.wpMissingDesc', { zones: slotWardrobe.missingRainZones.join(', ') }, `Echte regen: Gore-Tex of regenlaag ontbreekt voor ${slotWardrobe.missingRainZones.join(', ')}.`)
       );
     } else if (rainMm > THRESHOLDS.RAIN.LIGHT_MM && slotWardrobe.missingRainZones.length > 0) {
       addDeduction(
         'precipitation',
         DEDUCTION_RULES.COMPOUND.noRainProtection,
         false,
-        'Regenbescherming onvolledig',
-        `Geen waterdichte laag voor ${slotWardrobe.missingRainZones.join(', ')}.`
+        tr('scoreEngine.rainIncompleteTitle', {}, 'Regenbescherming onvolledig'),
+        tr('scoreEngine.rainIncompleteDesc', { zones: slotWardrobe.missingRainZones.join(', ') }, `Geen waterdichte laag voor ${slotWardrobe.missingRainZones.join(', ')}.`)
       );
     }
     if (!isFreezing && slotWardrobe.coldMismatchZones.length > 0) {
@@ -231,8 +242,8 @@
           'temperature',
           coldGearPts,
           false,
-          'Kleding te fris voor temperatuur',
-          `Geen geschikte koudebescherming voor ${slotWardrobe.coldMismatchZones.join(', ')}.`
+          tr('scoreEngine.gearTooColdTitle', {}, 'Kleding te fris voor temperatuur'),
+          tr('scoreEngine.gearTooColdDesc', { zones: slotWardrobe.coldMismatchZones.join(', ') }, `Geen geschikte koudebescherming voor ${slotWardrobe.coldMismatchZones.join(', ')}.`)
         );
       }
     }
@@ -240,38 +251,40 @@
 
   // 3. Wind gusts (mutually exclusive when <= 75 km/u)
   if (gustsKmh <= THRESHOLDS.WIND.DANGEROUS_GUSTS) {
-    const crossInfo = slot.crosswindKmh != null ? ` (waarvan ~${Math.round(slot.crosswindKmh)} km/u zijwind)` : '';
+    const crossInfo = slot.crosswindKmh != null
+      ? tr('scoreEngine.crossInfo', { kmh: Math.round(slot.crosswindKmh) }, ` (waarvan ~${Math.round(slot.crosswindKmh)} km/u zijwind)`)
+      : '';
     if (gustsKmh > userMaxGusts + 10) {
       addDeduction(
         'wind',
         DEDUCTION_RULES.WIND_TIERS.overUserPlus10,
         false,
-        'Flink over persoonlijke windlimiet',
-        `Windstoten ${Math.round(gustsKmh)} km/u vs. limiet ${userMaxGusts} km/u${crossInfo}.`
+        tr('scoreEngine.windOverPlus10', {}, 'Flink over persoonlijke windlimiet'),
+        tr('scoreEngine.windUserDesc', { gusts: Math.round(gustsKmh), limit: userMaxGusts, cross: crossInfo }, `Windstoten ${Math.round(gustsKmh)} km/u vs. limiet ${userMaxGusts} km/u${crossInfo}.`)
       );
     } else if (gustsKmh > userMaxGusts) {
       addDeduction(
         'wind',
         DEDUCTION_RULES.WIND_TIERS.overUser,
         false,
-        'Boven persoonlijke windlimiet',
-        `Windstoten ${Math.round(gustsKmh)} km/u vs. limiet ${userMaxGusts} km/u${crossInfo}.`
+        tr('scoreEngine.windOverUser', {}, 'Boven persoonlijke windlimiet'),
+        tr('scoreEngine.windUserDesc', { gusts: Math.round(gustsKmh), limit: userMaxGusts, cross: crossInfo }, `Windstoten ${Math.round(gustsKmh)} km/u vs. limiet ${userMaxGusts} km/u${crossInfo}.`)
       );
     } else if (gustsKmh > THRESHOLDS.WIND.STRONG_GUSTS) {
       addDeduction(
         'wind',
         DEDUCTION_RULES.WIND_TIERS.over50,
         false,
-        'Felle windstoten (> 50 km/u)',
-        `Windstoten ${Math.round(gustsKmh)} km/u${crossInfo}.`
+        tr('scoreEngine.windStrong', { limit: THRESHOLDS.WIND.STRONG_GUSTS }, `Felle windstoten (> ${THRESHOLDS.WIND.STRONG_GUSTS} km/u)`),
+        tr('scoreEngine.windValDesc', { gusts: Math.round(gustsKmh), cross: crossInfo }, `Windstoten ${Math.round(gustsKmh)} km/u${crossInfo}.`)
       );
     } else if (gustsKmh > THRESHOLDS.WIND.MODERATE_GUSTS) {
       addDeduction(
         'wind',
         DEDUCTION_RULES.WIND_TIERS.over40,
         false,
-        'Matige windstoten (> 40 km/u)',
-        `Windstoten ${Math.round(gustsKmh)} km/u${crossInfo}.`
+        tr('scoreEngine.windMod', { limit: THRESHOLDS.WIND.MODERATE_GUSTS }, `Matige windstoten (> ${THRESHOLDS.WIND.MODERATE_GUSTS} km/u)`),
+        tr('scoreEngine.windValDesc', { gusts: Math.round(gustsKmh), cross: crossInfo }, `Windstoten ${Math.round(gustsKmh)} km/u${crossInfo}.`)
       );
     }
   }
@@ -284,8 +297,8 @@
         'cold_wet',
         DEDUCTION_RULES.COMPOUND.coldWet,
         false,
-        'Koud & nat wegdek (≤ 7 °C)',
-        `${temp.toFixed(1).replace('.', ',')} °C met nat asfalt — verminderde bandengrip.`
+        tr('scoreEngine.coldWetTitle', { limit: THRESHOLDS.TEMP.COMPOUND_COLD_WET }, `Koud en nat wegdek (≤ ${THRESHOLDS.TEMP.COMPOUND_COLD_WET} °C)`),
+        tr('scoreEngine.coldWetDesc', { temp: trFmt(temp, 1) }, `${trFmt(temp, 1)} °C met nat asfalt — verminderde bandengrip.`)
       );
     }
 
@@ -296,8 +309,8 @@
         'seasonal',
         DEDUCTION_RULES.COMPOUND.autumnLeaves,
         false,
-        'Herfstbladerdek & gladheid',
-        'Sept–dec + neerslag of wind: let op natte bladeren in bochten.'
+        tr('scoreEngine.autumnTitle', {}, 'Herfstbladerdek en gladheid'),
+        tr('scoreEngine.autumnDesc', {}, 'Sept–dec + neerslag of wind: let op natte bladeren in bochten.')
       );
     }
 
@@ -307,24 +320,24 @@
           'temperature',
           DEDUCTION_RULES.COMPOUND.coldHeatedGloves,
           false,
-          'Kou gecompenseerd door verwarmde handschoenen',
-          `${temp.toFixed(1).replace('.', ',')} °C (< ${minTemp} °C), maar verwarmde handschoenen actief.`
+          tr('scoreEngine.coldGlovesTitle', {}, 'Kou gecompenseerd door verwarmde handschoenen'),
+          tr('scoreEngine.coldGlovesDesc', { temp: trFmt(temp, 1), min: minTemp }, `${trFmt(temp, 1)} °C (< ${minTemp} °C), maar verwarmde handschoenen actief.`)
         );
       } else if (hasHeatedGrips && temp >= THRESHOLDS.TEMP.COLD_RISK) {
         addDeduction(
           'temperature',
           DEDUCTION_RULES.COMPOUND.coldHeatedGrips,
           false,
-          'Kou deels gecompenseerd door handvatverwarming',
-          `${temp.toFixed(1).replace('.', ',')} °C (< ${minTemp} °C), handvatverwarming actief.`
+          tr('scoreEngine.coldGripsTitle', {}, 'Kou deels gecompenseerd door handvatverwarming'),
+          tr('scoreEngine.coldGripsDesc', { temp: trFmt(temp, 1), min: minTemp }, `${trFmt(temp, 1)} °C (< ${minTemp} °C), handvatverwarming actief.`)
         );
       } else {
         addDeduction(
           'temperature',
           DEDUCTION_RULES.COMPOUND.coldNoHeatedGloves,
           false,
-          'Onder persoonlijke minimumtemperatuur',
-          `${temp.toFixed(1).replace('.', ',')} °C (jouw ondergrens: ${minTemp} °C).`
+          tr('scoreEngine.coldNoneTitle', {}, 'Onder persoonlijke minimumtemperatuur'),
+          tr('scoreEngine.coldNoneDesc', { temp: trFmt(temp, 1), min: minTemp }, `${trFmt(temp, 1)} °C (jouw ondergrens: ${minTemp} °C).`)
         );
       }
     } else if (temp >= minTemp && temp < THRESHOLDS.TEMP.FRESH_UPPER && !isColdWet) {
@@ -332,8 +345,8 @@
         'temperature',
         DEDUCTION_RULES.COMPOUND.fresh,
         false,
-        'Fris rijweer (< 8 °C)',
-        `${temp.toFixed(1).replace('.', ',')} °C — kleed je warm aan.`
+        tr('scoreEngine.freshTitle', { limit: THRESHOLDS.TEMP.FRESH_UPPER }, `Fris rijweer (< ${THRESHOLDS.TEMP.FRESH_UPPER} °C)`),
+        tr('scoreEngine.freshDesc', { temp: trFmt(temp, 1) }, `${trFmt(temp, 1)} °C — kleed je warm aan.`)
       );
     }
 
@@ -345,8 +358,10 @@
         'temperature',
         heatPts,
         false,
-        'Extreme hitte (> 31 °C)',
-        `${temp.toFixed(1).replace('.', ',')} °C${hasMeshJacket ? ' (verlicht door doorwaaijas)' : ' — oververhittingsrisico in motorpak'}.`
+        tr('scoreEngine.heatTitle', { limit: THRESHOLDS.TEMP.EXTREME_HEAT }, `Extreme hitte (> ${THRESHOLDS.TEMP.EXTREME_HEAT} °C)`),
+        hasMeshJacket
+          ? tr('scoreEngine.heatDescMesh', { temp: trFmt(temp, 1) }, `${trFmt(temp, 1)} °C (verlicht door doorwaaijas)`)
+          : tr('scoreEngine.heatDescClosed', { temp: trFmt(temp, 1) }, `${trFmt(temp, 1)} °C — oververhittingsrisico in motorpak`)
       );
     }
   }
@@ -441,8 +456,8 @@
         maxRainProb: 0,
         maxGustsKmh: 0,
         maxCrosswindKmh: 0,
-        minGripPercent: 100,
-        gripLabel: 'Optimaal droog',
+        minGripPercent: GRIP_LEVELS.dry.percent,
+        gripLabel: global.GRIP.I18n ? global.GRIP.I18n.tGrip('dry') : GRIP_LEVELS.dry.label,
         hasSolarGlare: false,
       },
     };
@@ -521,8 +536,8 @@
       addTripDeduction(
         'precipitation',
         wRules.strictDryPenalty,
-        'Voorkeur: Alleen droog rijden',
-        `Neerslag onderweg (${rainExposure.label}).`
+        tr('scoreEngine.strictDryTitle', {}, 'Voorkeur: Alleen droog rijden'),
+        tr('scoreEngine.strictDryDesc', { exp: rainExposure.label }, `Neerslag onderweg (${rainExposure.label}).`)
       );
       tripVerdict = 'red';
     }
@@ -536,8 +551,8 @@
       addTripDeduction(
         'precipitation',
         wRules.lightRainOkRealRainPenalty,
-        'Echte regen overschrijdt limiet',
-        `Past niet bij jouw voorkeur '${tolInfo.label}' (${rainExposure.label}).`
+        tr('scoreEngine.realRainExceedsTitle', {}, 'Echte regen overschrijdt limiet'),
+        tr('scoreEngine.realRainExceedsDesc', { tol: tolInfo.label, exp: rainExposure.label }, `Past niet bij jouw voorkeur '${tolInfo.label}' (${rainExposure.label}).`)
       );
     }
   } else if (tolInfo.id === 'waterproof_ok' && isRealOrHeavyRain) {
@@ -547,8 +562,8 @@
       addTripDeduction(
         'precipitation',
         wRules.waterproofOkMissingPenalty,
-        'Waterdichte kleding ontbreekt',
-        `Echte regen: Gore-Tex of regenlaag ontbreekt voor ${wardrobeEval.missingRainZones.join(', ')}.`
+        tr('scoreEngine.wpMissingTitle', {}, 'Waterdichte kleding ontbreekt'),
+        tr('scoreEngine.wpMissingDesc', { zones: wardrobeEval.missingRainZones.join(', ') }, `Echte regen: Gore-Tex of regenlaag ontbreekt voor ${wardrobeEval.missingRainZones.join(', ')}.`)
       );
     }
   }
@@ -562,15 +577,16 @@
 
     for (const zCfg of WARDROBE_CONFIG.zones) {
       const zEval = wardrobeEval.zones[zCfg.id];
+      const zName = global.GRIP.I18n ? global.GRIP.I18n.tZone(zCfg.id).singular : zCfg.singular;
       if (zEval.rainStatus === targetStatus) {
         const rawPts = soakTable[zCfg.id] || 0;
         const pts = Math.round(rawPts * penaltyFactor);
         if (pts < 0) {
           const title = isLight
-            ? `${zCfg.singular} wordt vochtig`
+            ? tr('scoreEngine.soakLightTitle', { item: zName }, `${zName} wordt vochtig`)
             : zCfg.id === 'boots'
-              ? 'Risico op natte sokken!'
-              : `${zCfg.singular} slaat door`;
+              ? tr('scoreEngine.soakBootsTitle', {}, 'Risico op natte sokken!')
+              : tr('scoreEngine.soakGenericTitle', { item: zName }, `${zName} slaat door`);
           addTripDeduction('gear_soak', pts, title, zEval.missingHint || zEval.reason);
         }
       }
@@ -586,12 +602,13 @@
 
     for (const zCfg of WARDROBE_CONFIG.zones) {
       const zEval = wardrobeEval.zones[zCfg.id];
+      const zName = global.GRIP.I18n ? global.GRIP.I18n.tZone(zCfg.id).singular : zCfg.singular;
       if (zEval.tempStatus === 'too_cold') {
         coldPts += wRules.wrongSeasonCold[zCfg.id] || 0;
-        coldZones.push(zCfg.singular);
+        coldZones.push(zName);
       } else if (zEval.tempStatus === 'too_warm') {
         hotPts += wRules.wrongSeasonHot[zCfg.id] || 0;
-        hotZones.push(zCfg.singular);
+        hotZones.push(zName);
       }
     }
 
@@ -600,8 +617,8 @@
       addTripDeduction(
         'temperature',
         coldPts,
-        'Kleding te koud voor rit',
-        `Winterkleding of thermolaag ontbreekt voor ${coldZones.join(', ')} (${minTemp.toFixed(1).replace('.', ',')} °C).`
+        tr('scoreEngine.tripColdTitle', {}, 'Kleding te koud voor rit'),
+        tr('scoreEngine.tripColdDesc', { zones: coldZones.join(', '), temp: trFmt(minTemp, 1) }, `Winterkleding of thermolaag ontbreekt voor ${coldZones.join(', ')} (${trFmt(minTemp, 1)} °C).`)
       );
     }
 
@@ -610,8 +627,8 @@
       addTripDeduction(
         'temperature',
         hotPts,
-        'Kleding te warm voor rit',
-        `Luchtiger alternatief ontbreekt voor ${hotZones.join(', ')} (${maxTemp.toFixed(1).replace('.', ',')} °C).`
+        tr('scoreEngine.tripWarmTitle', {}, 'Kleding te warm voor rit'),
+        tr('scoreEngine.tripWarmDesc', { zones: hotZones.join(', '), temp: trFmt(maxTemp, 1) }, `Luchtiger alternatief ontbreekt voor ${hotZones.join(', ')} (${trFmt(maxTemp, 1)} °C).`)
       );
     }
   }
@@ -678,10 +695,14 @@
   }
 
   const weakestTrip = morningTrip.score <= eveningTrip.score ? morningTrip : eveningTrip;
-  const verdictMeta = { ...VERDICT_META[verdict] };
+  const verdictMeta = { ...(global.GRIP.I18n ? global.GRIP.I18n.tVerdict(verdict) : VERDICT_META[verdict]) };
 
   if (morningTrip.verdict !== eveningTrip.verdict) {
-    verdictMeta.subline = `Heen (${morningTrip.toleranceInfo.label}) en terug (${eveningTrip.toleranceInfo.label}) wijken onderling af — open Score & Info voor details.`;
+    verdictMeta.subline = tr(
+      'scoreEngine.splitSubline',
+      { m: morningTrip.toleranceInfo.label, e: eveningTrip.toleranceInfo.label },
+      `Heen (${morningTrip.toleranceInfo.label}) en terug (${eveningTrip.toleranceInfo.label}) wijken af — open Uitleg voor details.`
+    );
   }
 
   const gearAdvice = WardrobeEngine.evaluateWardrobeForDay(morningTrip, eveningTrip, profile);

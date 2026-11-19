@@ -49,6 +49,9 @@
     pruneStaleWeatherCache,
     searchDutchCities,
   } = global.GRIP.WeatherService;
+  const I18n = global.GRIP.I18n;
+  const tr = (keyPath, params, fallback) => (I18n ? I18n.t(keyPath, params) : fallback ?? keyPath);
+  const displayName = (rawName) => (I18n ? I18n.tBuiltInName(rawName) : String(rawName || ''));
 
 let activeTripTab = 'morning';
 let activeGuideCategory = 'all';
@@ -84,6 +87,30 @@ function syncViewUI() {
   });
 
   document.body.classList.toggle('mode-simple', Boolean(simpleMode));
+}
+
+function switchLanguage(nextLang, showToast = true) {
+  const normalized = I18n ? I18n.setLanguage(nextLang) : nextLang;
+  store.updateSettings({ language: normalized });
+  I18n?.applyStaticTranslations();
+  syncStaticBoundsFromConfig();
+
+  if (latestContext) {
+    recalculateScoresWithoutRefetch(false);
+  } else {
+    document.querySelectorAll('#settings-lang-seg [data-lang-choice]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.langChoice === normalized);
+    });
+    const langBtn = document.getElementById('btn-lang-toggle');
+    if (langBtn) {
+      langBtn.textContent = String(normalized).toUpperCase();
+      langBtn.setAttribute('aria-label', tr('topbar.langToggleAria', {}, 'Taal wisselen'));
+    }
+  }
+
+  if (showToast) {
+    showSnackbar(tr('msg.langChanged', {}, 'Taal ingesteld op Nederlands'));
+  }
 }
 
 function handleHashNavigation() {
@@ -159,8 +186,8 @@ async function refreshAll(forceRefresh = false, animate = true) {
 
     renderAllViews();
   } catch (err) {
-    console.error('Fout tijdens laden van Grip data:', err);
-    showSnackbar(`Kon niet alle live data laden: ${err.message}`);
+    console.error(tr('msg.loadError', {}, 'Fout tijdens laden van Grip-data:'), err);
+    showSnackbar(tr('msg.liveError', { err: err.message }, `Kon niet alle live data laden: ${err.message}`));
   } finally {
     refreshBtn?.classList.remove('is-spinning');
   }
@@ -272,12 +299,30 @@ function setupEventListeners() {
       store.updateActiveProfile((p) => {
         p.route[timeKey] = shiftClockTime(p.route[timeKey], shift);
       });
-      showSnackbar(`${dir === 'evening' ? 'Terugrit' : 'Heenrit'} vertrektijd aangepast (${shift > 0 ? '+' : ''}${shift} min)`);
+      const dirLabel = dir === 'evening' ? tr('cockpit.dirEvening', {}, 'Terugrit') : tr('cockpit.dirMorning', {}, 'Heenrit');
+      const shiftStr = `${shift > 0 ? '+' : ''}${shift}`;
+      showSnackbar(tr('msg.timeShifted', { dir: dirLabel, shift: shiftStr }, `${dirLabel} vertrektijd aangepast (${shiftStr} min)`));
       recalculateScoresWithoutRefetch(false);
       return;
     }
     if (e.target.closest('[data-cockpit-goto-garage]')) {
       setActiveView('garage');
+    }
+  });
+
+  // Language toggle (topbar & settings)
+  document.getElementById('btn-lang-toggle')?.addEventListener('click', () => {
+    const cur = I18n ? I18n.getLanguage() : store.state.settings.language;
+    switchLanguage(cur === 'en' ? 'nl' : 'en', true);
+  });
+
+  document.getElementById('settings-lang-seg')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-lang-choice]');
+    if (!btn) return;
+    const next = btn.dataset.langChoice;
+    const cur = I18n ? I18n.getLanguage() : store.state.settings.language;
+    if (next && next !== cur) {
+      switchLanguage(next, true);
     }
   });
 
@@ -299,7 +344,13 @@ function setupEventListeners() {
     const isDay = latestContext?.originForecast?.current?.is_day !== 0;
     applyTheme(next, isDay);
     if (latestContext) renderSettingsView(latestContext);
-    showSnackbar(`Thema: ${next === 'auto' ? 'Automatisch (dag/nacht)' : next === 'dark' ? 'Donker' : 'Licht'}`);
+    const themeName =
+      next === 'auto'
+        ? tr('msg.themeAutoName', {}, 'Automatisch (dag/nacht)')
+        : next === 'dark'
+          ? tr('msg.themeDarkName', {}, 'Donker')
+          : tr('msg.themeLightName', {}, 'Licht');
+    showSnackbar(tr('msg.themeChanged', { theme: themeName }, `Thema: ${themeName}`));
   });
 
   document.getElementById('toggle-hide-intermediate-scores').addEventListener('change', (e) => {
@@ -309,29 +360,36 @@ function setupEventListeners() {
       latestContext.animate = false;
       renderAllViews();
     }
-    showSnackbar(e.target.checked ? 'Alleen eindscore zichtbaar' : 'Volledig puntensysteem zichtbaar');
+    showSnackbar(
+      e.target.checked
+        ? tr('msg.scoresHidden', {}, 'Alleen eindscore zichtbaar')
+        : tr('msg.scoresVisible', {}, 'Volledig puntensysteem zichtbaar')
+    );
   });
 
   document.getElementById('btn-settings-profiles').addEventListener('click', () => setActiveView('profiles'));
 
   document.getElementById('btn-clear-cache').addEventListener('click', () => {
     clearAllApiCaches();
-    showSnackbar('Cache gewist — verse gegevens worden opgehaald...');
+    showSnackbar(tr('msg.cacheCleared', {}, 'Cache gewist — verse gegevens worden opgehaald...'));
     refreshAll(true, true);
   });
 
   document.getElementById('btn-reset-defaults').addEventListener('click', () => {
     clearAllApiCaches();
     const nextState = store.resetToDefaults();
+    I18n?.setLanguage(nextState.settings.language);
+    I18n?.applyStaticTranslations();
+    syncStaticBoundsFromConfig();
     applyTheme(nextState.settings.theme, true);
     syncViewUI();
-    showSnackbar('Standaardwaarden hersteld (anoniem profiel)');
+    showSnackbar(tr('msg.resetDone', {}, 'Standaardwaarden hersteld (anoniem profiel)'));
     refreshAll(true, true);
   });
 
   // Refresh button
   document.getElementById('btn-refresh-all').addEventListener('click', () => {
-    showSnackbar('Live KNMI, route & CBS data verversen...');
+    showSnackbar(tr('msg.refreshing', {}, 'Live KNMI-, route- en CBS-data verversen...'));
     refreshAll(true, true);
   });
 
@@ -406,7 +464,7 @@ function setupEventListeners() {
         renderGuideView(latestContext, { category: activeGuideCategory, query: guideSearchQuery });
       }
     } else if (action === 'refresh') {
-      showSnackbar('Live KNMI, route & CBS data verversen...');
+      showSnackbar(tr('msg.refreshing', {}, 'Live KNMI-, route- en CBS-data verversen...'));
       refreshAll(true, true);
     }
   });
@@ -427,15 +485,15 @@ function setupEventListeners() {
 
   document.getElementById('btn-gps-origin').addEventListener('click', async () => {
     try {
-      showSnackbar('GPS-locatie ophalen...');
+      showSnackbar(tr('msg.gpsFetching', {}, 'GPS-locatie ophalen...'));
       const city = await detectCurrentCity();
       store.updateActiveProfile((p) => {
         p.route.origin = city;
       });
-      showSnackbar(`Vertrekpunt ingesteld op ${city.name}`);
+      showSnackbar(tr('msg.gpsSet', { city: city.name }, `Vertrekpunt ingesteld op ${city.name}`));
       scheduleRefresh(20);
     } catch (err) {
-      showSnackbar(`GPS niet beschikbaar: ${err.message}`);
+      showSnackbar(tr('msg.gpsError', { err: err.message }, `GPS niet beschikbaar: ${err.message}`));
     }
   });
 
@@ -509,7 +567,8 @@ function setupEventListeners() {
     store.updateActiveProfile((p) => {
       p.route[timeKey] = shiftClockTime(p.route[timeKey], shift);
     });
-    showSnackbar(`Vertrektijd aangepast (${shift > 0 ? '+' : ''}${shift} min)`);
+    const shiftStr = `${shift > 0 ? '+' : ''}${shift}`;
+    showSnackbar(tr('msg.altTimeShifted', { shift: shiftStr }, `Vertrektijd aangepast (${shiftStr} min)`));
     recalculateScoresWithoutRefetch(false);
   });
 
@@ -625,7 +684,7 @@ function setupEventListeners() {
       e.stopPropagation();
       const ok = store.deleteProfile(delBtn.dataset.deleteProfile);
       if (ok) {
-        showSnackbar('Profiel verwijderd');
+        showSnackbar(tr('msg.profileDeleted', {}, 'Profiel verwijderd'));
         scheduleRefresh(20);
       }
       return;
@@ -633,7 +692,7 @@ function setupEventListeners() {
     const card = e.target.closest('[data-select-profile]');
     if (card) {
       store.setActiveProfile(card.dataset.selectProfile);
-      showSnackbar(`Profiel geactiveerd: ${store.getActiveProfile().name}`);
+      showSnackbar(tr('msg.profileActivated', { name: displayName(store.getActiveProfile().name) }, `Profiel geactiveerd: ${store.getActiveProfile().name}`));
       scheduleRefresh(20);
     }
   });
@@ -641,7 +700,7 @@ function setupEventListeners() {
   document.getElementById('btn-new-profile').addEventListener('click', () => {
     const count = store.state.profiles.length + 1;
     store.createProfile(`Motorprofiel ${count}`, true);
-    showSnackbar('Nieuw persoonlijk profiel aangemaakt');
+    showSnackbar(tr('msg.profileCreated', {}, 'Nieuw persoonlijk profiel aangemaakt'));
     scheduleRefresh(20);
   });
 
@@ -651,7 +710,7 @@ function setupEventListeners() {
     });
     if (latestContext) {
       latestContext.profile = store.getActiveProfile();
-      document.getElementById('top-profile-name').textContent = latestContext.profile.name;
+      document.getElementById('top-profile-name').textContent = displayName(latestContext.profile.name);
       renderProfilesView(latestContext);
     }
   });
@@ -691,7 +750,8 @@ function setupEventListeners() {
     store.updateActiveProfile((p) => {
       p.wardrobe = createWardrobeFromPreset(presetId, p.wardrobe?.tempThresholds);
     });
-    showSnackbar(`Kledingkast geladen: ${preset.label}`);
+    const presetLabel = I18n ? I18n.tPreset(presetId).label : preset.label;
+    showSnackbar(tr('msg.presetLoaded', { label: presetLabel }, `Kledingkast geladen: ${preset.label}`));
     syncWardrobeImmediate();
   });
 
@@ -718,8 +778,16 @@ function setupEventListeners() {
     if (updated) {
       document.getElementById('slider-winter-max').value = String(updated.winterMaxC);
       document.getElementById('slider-mid-max').value = String(updated.midMaxC);
-      document.getElementById('label-winter-max').textContent = `< ${updated.winterMaxC} °C = Winter`;
-      document.getElementById('label-mid-max').textContent = `${updated.winterMaxC} – ${updated.midMaxC} °C · > ${updated.midMaxC} °C zomer`;
+      document.getElementById('label-winter-max').textContent = tr(
+        'wardrobe.winterMaxValue',
+        { t: updated.winterMaxC },
+        `< ${updated.winterMaxC} °C = Winter`
+      );
+      document.getElementById('label-mid-max').textContent = tr(
+        'wardrobe.midMaxValue',
+        { w: updated.winterMaxC, m: updated.midMaxC },
+        `${updated.winterMaxC} – ${updated.midMaxC} °C · > ${updated.midMaxC} °C zomer`
+      );
     }
     recalculateScoresWithoutRefetch(false);
   };
@@ -742,7 +810,9 @@ function setupEventListeners() {
       const [zone, season, kind] = quickBtn.dataset.wardrobeQuickAdd.split(':');
       const active = store.getActiveProfile();
       if (active.wardrobe.items.length >= VALIDATION_BOUNDS.maxWardrobeItems) {
-        showSnackbar(`Maximaal ${VALIDATION_BOUNDS.maxWardrobeItems} kledingstukken bereikt.`);
+        showSnackbar(
+          tr('msg.maxItems', { max: VALIDATION_BOUNDS.maxWardrobeItems }, `Maximaal ${VALIDATION_BOUNDS.maxWardrobeItems} kledingstukken bereikt.`)
+        );
         return;
       }
       const isWp = kind === 'waterproof';
@@ -790,7 +860,7 @@ function setupEventListeners() {
       store.updateActiveProfile((p) => {
         p.wardrobe.items = p.wardrobe.items.filter((x) => x.id !== itemId);
       });
-      showSnackbar('Kledingstuk verwijderd');
+      showSnackbar(tr('msg.itemDeleted', {}, 'Kledingstuk verwijderd'));
       syncWardrobeImmediate();
       return;
     }
@@ -841,7 +911,9 @@ function setupEventListeners() {
     const active = store.getActiveProfile();
     const isNew = !itemId;
     if (isNew && active.wardrobe.items.length >= VALIDATION_BOUNDS.maxWardrobeItems) {
-      showSnackbar(`Maximaal ${VALIDATION_BOUNDS.maxWardrobeItems} kledingstukken bereikt.`);
+      showSnackbar(
+        tr('msg.maxItems', { max: VALIDATION_BOUNDS.maxWardrobeItems }, `Maximaal ${VALIDATION_BOUNDS.maxWardrobeItems} kledingstukken bereikt.`)
+      );
       return;
     }
 
@@ -868,7 +940,7 @@ function setupEventListeners() {
     });
 
     wardrobeDialog.close();
-    showSnackbar(isNew ? 'Kledingstuk toegevoegd' : 'Kledingstuk bijgewerkt');
+    showSnackbar(isNew ? tr('msg.itemAdded', {}, 'Kledingstuk toegevoegd') : tr('msg.itemUpdated', {}, 'Kledingstuk bijgewerkt'));
     syncWardrobeImmediate();
   });
 
@@ -879,7 +951,7 @@ function setupEventListeners() {
       p.wardrobe.items = p.wardrobe.items.filter((x) => x.id !== itemId);
     });
     wardrobeDialog.close();
-    showSnackbar('Kledingstuk verwijderd');
+    showSnackbar(tr('msg.itemDeleted', {}, 'Kledingstuk verwijderd'));
     syncWardrobeImmediate();
   });
 
@@ -927,7 +999,7 @@ function setupEventListeners() {
     a.download = `grip-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    showSnackbar('Back-up JSON gedownload');
+    showSnackbar(tr('msg.backupExported', {}, 'Back-up JSON gedownload'));
   });
 
   document.getElementById('input-import-backup').addEventListener('change', async (e) => {
@@ -936,10 +1008,17 @@ function setupEventListeners() {
     try {
       const text = await file.text();
       const count = store.importBackupJson(text);
-      showSnackbar(`Back-up hersteld (${count} profiel${count === 1 ? '' : 'en'})`);
+      const nextLang = store.state.settings.language;
+      I18n?.setLanguage(nextLang);
+      I18n?.applyStaticTranslations();
+      syncStaticBoundsFromConfig();
+      applyTheme(store.state.settings.theme, true);
+      const lang = I18n ? I18n.getLanguage() : nextLang;
+      const plural = lang === 'en' ? (count === 1 ? '' : 's') : count === 1 ? '' : 'en';
+      showSnackbar(tr('msg.backupImported', { count, plural }, `Back-up hersteld (${count} profiel${count === 1 ? '' : 'en'})`));
       scheduleRefresh(20);
     } catch (err) {
-      showSnackbar(`Import mislukt: ${err.message}`);
+      showSnackbar(tr('msg.importFailed', { err: err.message }, `Import mislukt: ${err.message}`));
     } finally {
       e.target.value = '';
     }
@@ -1015,6 +1094,8 @@ function init() {
   }
   pruneStaleWeatherCache();
   injectStaticIcons();
+  I18n?.setLanguage(store.state.settings.language);
+  I18n?.applyStaticTranslations();
   syncStaticBoundsFromConfig();
   applyTheme(store.state.settings.theme, true);
   handleHashNavigation();

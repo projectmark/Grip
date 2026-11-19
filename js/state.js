@@ -17,6 +17,7 @@
   const base = { ...DEFAULT_SETTINGS };
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return base;
   return {
+    language: VALIDATION_BOUNDS.validLanguages.includes(raw.language) ? raw.language : base.language,
     theme: VALIDATION_BOUNDS.validThemes.includes(raw.theme) ? raw.theme : base.theme,
     activeView: VALIDATION_BOUNDS.validViews.includes(raw.activeView) ? raw.activeView : base.activeView,
     dayMode: VALIDATION_BOUNDS.validDayModes.includes(raw.dayMode) ? raw.dayMode : base.dayMode,

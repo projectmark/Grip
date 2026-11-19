@@ -55,102 +55,116 @@ const ICONS = {
     '<svg class="icon-svg-sm" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a9 9 0 0 0-9 9v3c0 2.21 1.79 4 4 4h11a3 3 0 0 0 3-3v-4a9 9 0 0 0-9-9zm6 10h-7v-3h7.74c.17.64.26 1.31.26 2v1z"/></svg>',
 };
 
-const NUM_FORMATTERS = new Map();
-const EUR_FORMATTERS = new Map();
-const DAY_LONG_FMT = new Intl.DateTimeFormat('nl-NL', { weekday: 'long', day: 'numeric', month: 'short' });
-const DAY_SHORT_FMT = new Intl.DateTimeFormat('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' });
-const CLOCK_FMT_SIMPLE = new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2-digit' });
-const CHART_DATE_SHORT = new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'short' });
-const CHART_DATE_LONG = new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' });
-const FUEL_SERIES_META = Object.values(FUEL_TYPES_META);
-const visibleFuelSeries = new Set(FUEL_SERIES_META.map((m) => m.key));
-let heroScoreRaf = null;
+  const getI18n = () => global.GRIP?.I18n || null;
+  const tr = (keyPath, params, fallback) => {
+    const i18n = getI18n();
+    return i18n ? i18n.t(keyPath, params) : fallback ?? keyPath;
+  };
+  const displayName = (rawName) => {
+    const i18n = getI18n();
+    return i18n ? i18n.tBuiltInName(rawName) : String(rawName || '');
+  };
+  const FUEL_SERIES_META = Object.values(FUEL_TYPES_META);
+  const visibleFuelSeries = new Set(FUEL_SERIES_META.map((m) => m.key));
+  let heroScoreRaf = null;
 
   function syncStaticBoundsFromConfig() {
-  const applyRange = (id, b) => {
-    const el = document.getElementById(id);
-    if (!el || !b) return;
-    if (b.min !== undefined) el.min = String(b.min);
-    if (b.max !== undefined) el.max = String(b.max);
-    if (b.step !== undefined) el.step = String(b.step);
-  };
-  const wt = VALIDATION_BOUNDS.wardrobeTemp;
-  applyRange('slider-winter-max', { min: wt.winterMaxMin, max: wt.winterMaxMax, step: 1 });
-  applyRange('slider-mid-max', { min: wt.midMaxMin, max: wt.midMaxMax, step: 1 });
-  applyRange('slider-workdays-week', VALIDATION_BOUNDS.workdaysPerWeek);
-  applyRange('slider-moto-share', VALIDATION_BOUNDS.motoShareSlider);
-  applyRange('slider-min-temp', VALIDATION_BOUNDS.minTemp);
-  applyRange('slider-max-gusts', VALIDATION_BOUNDS.maxGusts);
-  applyRange('wardrobe-item-min-temp', { min: wt.itemMin, max: wt.itemMinUpper, step: 1 });
-  applyRange('wardrobe-item-max-temp', { min: wt.itemMaxLower, max: wt.itemMax, step: 1 });
+    const applyRange = (id, b) => {
+      const el = document.getElementById(id);
+      if (!el || !b) return;
+      if (b.min !== undefined) el.min = String(b.min);
+      if (b.max !== undefined) el.max = String(b.max);
+      if (b.step !== undefined) el.step = String(b.step);
+    };
+    const wt = VALIDATION_BOUNDS.wardrobeTemp;
+    applyRange('slider-winter-max', { min: wt.winterMaxMin, max: wt.winterMaxMax, step: 1 });
+    applyRange('slider-mid-max', { min: wt.midMaxMin, max: wt.midMaxMax, step: 1 });
+    applyRange('slider-workdays-week', VALIDATION_BOUNDS.workdaysPerWeek);
+    applyRange('slider-moto-share', VALIDATION_BOUNDS.motoShareSlider);
+    applyRange('slider-min-temp', VALIDATION_BOUNDS.minTemp);
+    applyRange('slider-max-gusts', VALIDATION_BOUNDS.maxGusts);
+    applyRange('wardrobe-item-min-temp', { min: wt.itemMin, max: wt.itemMinUpper, step: 1 });
+    applyRange('wardrobe-item-max-temp', { min: wt.itemMaxLower, max: wt.itemMax, step: 1 });
 
-  ['input-profile-name', 'input-profile-tag', 'wardrobe-item-label'].forEach((id) => {
-    const el = document.getElementById(id);
-    if (el) el.maxLength = VALIDATION_BOUNDS.maxStringLength;
-  });
+    ['input-profile-name', 'input-profile-tag', 'wardrobe-item-label'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.maxLength = VALIDATION_BOUNDS.maxStringLength;
+    });
 
-  const zoneSel = document.getElementById('wardrobe-item-zone');
-  if (zoneSel) {
-    zoneSel.innerHTML = WARDROBE_CONFIG.zones
-      .map((z) => `<option value="${escapeHtml(z.id)}">${z.emoji} ${escapeHtml(z.singular)}</option>`)
-      .join('');
+    const i18n = getI18n();
+    const zoneSel = document.getElementById('wardrobe-item-zone');
+    if (zoneSel) {
+      const prev = zoneSel.value;
+      zoneSel.innerHTML = WARDROBE_CONFIG.zones
+        .map((z) => {
+          const zLoc = i18n ? i18n.tZone(z.id) : z;
+          return `<option value="${escapeHtml(z.id)}">${z.emoji} ${escapeHtml(zLoc.singular)}</option>`;
+        })
+        .join('');
+      if (prev) zoneSel.value = prev;
+    }
+    const seasonSel = document.getElementById('wardrobe-item-season');
+    if (seasonSel) {
+      const prev = seasonSel.value;
+      seasonSel.innerHTML = WARDROBE_CONFIG.seasons
+        .map((s) => {
+          const sLoc = i18n ? i18n.tSeason(s.id) : s.label;
+          return `<option value="${escapeHtml(s.id)}">${s.emoji} ${escapeHtml(sLoc)}</option>`;
+        })
+        .join('');
+      if (prev) seasonSel.value = prev;
+    }
+    const rainSel = document.getElementById('wardrobe-item-rain');
+    if (rainSel) {
+      const prev = rainSel.value;
+      rainSel.innerHTML = Object.values(WARDROBE_CONFIG.rainRatings)
+        .map((r) => {
+          const rLoc = i18n ? i18n.tRainRating(r.id) : r;
+          return `<option value="${escapeHtml(r.id)}">${escapeHtml(rLoc.label)}</option>`;
+        })
+        .join('');
+      if (prev) rainSel.value = prev;
+    }
   }
-  const seasonSel = document.getElementById('wardrobe-item-season');
-  if (seasonSel) {
-    seasonSel.innerHTML = WARDROBE_CONFIG.seasons
-      .map((s) => `<option value="${escapeHtml(s.id)}">${s.emoji} ${escapeHtml(s.label)}</option>`)
-      .join('');
-  }
-  const rainSel = document.getElementById('wardrobe-item-rain');
-  if (rainSel) {
-    rainSel.innerHTML = Object.values(WARDROBE_CONFIG.rainRatings)
-      .map((r) => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.label)}</option>`)
-      .join('');
-  }
-}
 
   function toggleFuelSeries(key) {
-  if (!FUEL_SERIES_META.some((m) => m.key === key)) return false;
-  if (visibleFuelSeries.has(key)) {
-    if (visibleFuelSeries.size <= 1) return false;
-    visibleFuelSeries.delete(key);
-  } else {
-    visibleFuelSeries.add(key);
+    if (!FUEL_SERIES_META.some((m) => m.key === key)) return false;
+    if (visibleFuelSeries.has(key)) {
+      if (visibleFuelSeries.size <= 1) return false;
+      visibleFuelSeries.delete(key);
+    } else {
+      visibleFuelSeries.add(key);
+    }
+    return true;
   }
-  return true;
-}
 
   function escapeHtml(str) {
-  return String(str ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
 
   function fmtNum(num, decimals = 1) {
-  let fmt = NUM_FORMATTERS.get(decimals);
-  if (!fmt) {
-    fmt = new Intl.NumberFormat('nl-NL', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
-    NUM_FORMATTERS.set(decimals, fmt);
+    const i18n = getI18n();
+    if (i18n) return i18n.fmtNum(num, decimals);
+    return Number(num || 0).toFixed(decimals);
   }
-  return fmt.format(Number(num || 0));
-}
 
   function fmtEur(num, decimals = 2) {
-  let fmt = EUR_FORMATTERS.get(decimals);
-  if (!fmt) {
-    fmt = new Intl.NumberFormat('nl-NL', {
-      style: 'currency',
-      currency: 'EUR',
-      minimumFractionDigits: decimals,
-      maximumFractionDigits: decimals,
-    });
-    EUR_FORMATTERS.set(decimals, fmt);
+    const i18n = getI18n();
+    if (i18n) return i18n.fmtEur(num, decimals);
+    return `€ ${Number(num || 0).toFixed(decimals)}`;
   }
-  return fmt.format(Number(num || 0));
-}
+
+  function fmtDate(dateObj, style = 'dayLong') {
+    const i18n = getI18n();
+    if (i18n) return i18n.fmtDate(dateObj, style);
+    const dt = dateObj instanceof Date ? dateObj : new Date(dateObj);
+    return Number.isNaN(dt.getTime()) ? String(dateObj || '') : dt.toLocaleDateString('nl-NL');
+  }
 
 function triggerBarFill(el, animate = true) {
   if (!el) return;
@@ -233,7 +247,8 @@ function badgeClass(verdict) {
 }
 
 function verdictLabel(verdict) {
-  return VERDICT_META[verdict]?.shortLabel || '--';
+  const i18n = getI18n();
+  return (i18n ? i18n.tVerdict(verdict)?.shortLabel : VERDICT_META[verdict]?.shortLabel) || '--';
 }
 
   function renderMiniFuelSparkline(series, currentModePrice) {
@@ -262,13 +277,16 @@ function verdictLabel(verdict) {
   const arrow = delta < -0.004 ? '↓' : delta > 0.004 ? '↑' : '→';
   const deltaTxt =
     Math.abs(delta) < 0.005
-      ? '14d: stabiel'
+      ? tr('cockpit.sparklineStable', {}, '14d: stabiel')
       : `14d: ${arrow} ${delta > 0 ? '+' : '-'}${fmtEur(Math.abs(delta), 2)}`;
 
+  const sparkLabel = tr('cockpit.sparklineLabel', { price: fmtEur(currentModePrice, 3) }, `Prijstrend Euro 95 (${fmtEur(currentModePrice, 3)}/L)`);
+  const sparkTitle = tr('cockpit.sparklineTitle', {}, 'Open Garage en brandstofprijstrend');
+
   return `
-    <button class="cockpit-sparkline-row" type="button" data-cockpit-goto-garage="true" title="Open Garage & brandstofprijstrend">
+    <button class="cockpit-sparkline-row" type="button" data-cockpit-goto-garage="true" title="${escapeHtml(sparkTitle)}">
       <div class="cockpit-sparkline-meta">
-        <span style="font-size:0.75rem; color:var(--md-sys-color-on-surface-variant); font-weight:600;">Prijstrend Euro 95 (${fmtEur(currentModePrice, 3)}/L)</span>
+        <span style="font-size:0.75rem; color:var(--md-sys-color-on-surface-variant); font-weight:600;">${escapeHtml(sparkLabel)}</span>
         <span class="fuel-delta-badge ${deltaCls} mono">${deltaTxt}</span>
       </div>
       <svg class="mini-sparkline-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
@@ -363,10 +381,13 @@ function updateBrowserTab(ctx) {
   const tempPart = hasTemp ? `${Math.round(Number(rawTemp))}°C · ` : '';
 
   const verdict = dayScore?.verdict || 'neutral';
-  const verdictShort = VERDICT_META[verdict]?.shortLabel || 'Motorweer';
+  const i18n = getI18n();
+  const verdictShort =
+    (i18n ? i18n.tVerdict(verdict)?.shortLabel : VERDICT_META[verdict]?.shortLabel) ||
+    tr('tab.fallbackVerdict', {}, 'Motorweer');
   const emoji = getTabWeatherEmoji(wmoCode, isDay);
 
-  document.title = `${emoji} Grip - Ride Or Die 🏍️ ${tempPart}${verdictShort}`;
+  document.title = tr('tab.dynamicTitle', { emoji, tempPart, verdict: verdictShort }, `${emoji} Grip - Ride Or Die 🏍️ ${tempPart}${verdictShort}`);
 
   const variant = getWeatherFaviconVariant(wmoCode, isDay);
   if (variant !== lastFaviconVariant) {
@@ -386,49 +407,67 @@ function updateBrowserTab(ctx) {
   updateBrowserTab(ctx);
 
   // Top subtitle & profile pill
-  const dateLabel = DAY_LONG_FMT.format(targetDate);
+  const dateLabel = fmtDate(targetDate, 'dayLong');
 
-  document.getElementById('top-route-subtitle').textContent =
-    `${profile.route.origin.name} → ${profile.route.destination.name} · ${morningTrip.distanceKm} km (${morningTrip.durationMin} min) · ${dateLabel}`;
-  document.getElementById('top-profile-name').textContent = profile.name;
+  document.getElementById('top-route-subtitle').textContent = tr(
+    'topbar.routeSummary',
+    {
+      origin: profile.route.origin.name,
+      dest: profile.route.destination.name,
+      km: morningTrip.distanceKm,
+      min: morningTrip.durationMin,
+      date: dateLabel,
+    },
+    `${profile.route.origin.name} → ${profile.route.destination.name} · ${morningTrip.distanceKm} km (${morningTrip.durationMin} min) · ${dateLabel}`
+  );
+  document.getElementById('top-profile-name').textContent = displayName(profile.name);
 
   // Hero Ring & Animated Counter
   animateHeroScore(score, animate);
-  document.getElementById('hero-day-label').textContent =
-    `${dayMode === 'next_workday' ? 'VOLGENDE WERKDAG' : 'VANDAAG'} · ${dateLabel.toUpperCase()}`;
+  const dayWord = dayMode === 'next_workday' ? tr('cockpit.dayNextWorkday', {}, 'VOLGENDE WERKDAG') : tr('cockpit.dayToday', {}, 'VANDAAG');
+  document.getElementById('hero-day-label').textContent = `${dayWord} · ${dateLabel.toUpperCase()}`;
   document.getElementById('hero-verdict-headline').textContent = verdictMeta.headline;
 
   const wp = weakestTrip?.weakestCheckpoint;
-  const weakestDirLabel = weakestTrip.direction === 'morning' ? 'Heenrit' : 'Terugrit';
+  const weakestDirLabel =
+    weakestTrip.direction === 'morning' ? tr('cockpit.dirMorning', {}, 'Heenrit') : tr('cockpit.dirEvening', {}, 'Terugrit');
   const summaryText =
     wp && score < 80
-      ? `Aandachtspunt: ${weakestDirLabel} rond ${wp.clockTime} (${wp.areaLabel}).`
+      ? tr(
+          'cockpit.weakestSummary',
+          { dir: weakestDirLabel, time: wp.clockTime, area: wp.areaLabel },
+          `Aandachtspunt: ${weakestDirLabel} rond ${wp.clockTime} (${wp.areaLabel}).`
+        )
       : verdictMeta.subline;
   document.getElementById('hero-verdict-summary').textContent = summaryText;
 
   const hidePoints = Boolean(ctx.state?.settings?.hideIntermediateScores);
+  const formatScorePill = (trip) =>
+    hidePoints ? verdictLabel(trip.verdict) : tr('cockpit.scorePts', { score: trip.score }, `${trip.score} pt`);
 
   document.getElementById('hero-trip-pills').innerHTML = `
     <span class="trip-pill">
-      <span>🌅 Heen ${escapeHtml(morningTrip.departureClock)}</span>
-      <span class="status-badge ${badgeClass(morningTrip.verdict)} mono">${hidePoints ? verdictLabel(morningTrip.verdict) : `${morningTrip.score} pt`}</span>
+      <span>🌅 ${escapeHtml(tr('cockpit.tripMorning', {}, 'Heen'))} ${escapeHtml(morningTrip.departureClock)}</span>
+      <span class="status-badge ${badgeClass(morningTrip.verdict)} mono">${escapeHtml(formatScorePill(morningTrip))}</span>
     </span>
     <span class="trip-pill">
-      <span>🌆 Terug ${escapeHtml(eveningTrip.departureClock)}</span>
-      <span class="status-badge ${badgeClass(eveningTrip.verdict)} mono">${hidePoints ? verdictLabel(eveningTrip.verdict) : `${eveningTrip.score} pt`}</span>
+      <span>🌆 ${escapeHtml(tr('cockpit.tripEvening', {}, 'Terug'))} ${escapeHtml(eveningTrip.departureClock)}</span>
+      <span class="status-badge ${badgeClass(eveningTrip.verdict)} mono">${escapeHtml(formatScorePill(eveningTrip))}</span>
     </span>
     <span class="trip-pill">
-      <span>🏍️ ${escapeHtml(profile.garage.motorcycle.name)}</span>
-      <span class="mono">${fmtEur(fuelComparison.moto.roundTripCost)}/dag</span>
+      <span>🏍️ ${escapeHtml(displayName(profile.garage.motorcycle.name))}</span>
+      <span class="mono">${escapeHtml(tr('cockpit.perDay', { eur: fmtEur(fuelComparison.moto.roundTripCost) }, `${fmtEur(fuelComparison.moto.roundTripCost)}/dag`))}</span>
     </span>
   `;
 
   // Veiligheidsmatrix (4 meters)
+  const kmhUnit = tr('cockpit.unitKmh', {}, 'km/u');
+  const kmUnit = tr('cockpit.unitKm', {}, 'km');
   const maxGusts = Math.max(morningTrip.summary.maxGustsKmh, eveningTrip.summary.maxGustsKmh);
   const maxCross = Math.max(morningTrip.summary.maxCrosswindKmh, eveningTrip.summary.maxCrosswindKmh);
   const bft = kmhToBeaufort(maxGusts);
   const windLevel = maxGusts > THRESHOLDS.WIND.DANGEROUS_GUSTS ? 'red' : maxGusts > profile.preferences.maxGusts ? 'yellow' : 'green';
-  document.getElementById('val-wind').textContent = `${Math.round(maxGusts)} km/u`;
+  document.getElementById('val-wind').textContent = `${Math.round(maxGusts)} ${kmhUnit}`;
   document.getElementById('badge-wind').className = `status-badge ${badgeClass(windLevel)}`;
   document.getElementById('badge-wind').textContent = `Bft ${bft}`;
   const barWind = document.getElementById('bar-wind');
@@ -442,7 +481,11 @@ function updateBrowserTab(ctx) {
           : 'linear-gradient(90deg, #10b981, #06b6d4)';
     triggerBarFill(barWind, animate);
   }
-  document.getElementById('detail-wind').textContent = `Max. zijwind ~${Math.round(maxCross)} km/u`;
+  document.getElementById('detail-wind').textContent = tr(
+    'cockpit.windDetail',
+    { kmh: Math.round(maxCross) },
+    `Max. zijwind ~${Math.round(maxCross)} km/u`
+  );
 
   const minGrip = Math.min(morningTrip.summary.minGripPercent, eveningTrip.summary.minGripPercent);
   const gripLevel = minGrip <= GRIP_LEVELS.freezing.percent ? 'red' : minGrip < 80 ? 'yellow' : 'green';
@@ -451,7 +494,12 @@ function updateBrowserTab(ctx) {
     : eveningTrip.summary.gripLabel;
   document.getElementById('val-grip').textContent = `${minGrip}%`;
   document.getElementById('badge-grip').className = `status-badge ${badgeClass(gripLevel)}`;
-  document.getElementById('badge-grip').textContent = minGrip >= 85 ? 'Goed' : minGrip >= 55 ? 'Let op' : 'Glad';
+  document.getElementById('badge-grip').textContent =
+    minGrip >= 85
+      ? tr('cockpit.gripGood', {}, 'Goed')
+      : minGrip >= 55
+        ? tr('cockpit.gripCaution', {}, 'Let op')
+        : tr('cockpit.gripSlip', {}, 'Glad');
   const barGrip = document.getElementById('bar-grip');
   barGrip.style.width = `${minGrip}%`;
   barGrip.style.background =
@@ -468,7 +516,11 @@ function updateBrowserTab(ctx) {
   const rainLevel = maxRain > THRESHOLDS.RAIN.CLOUDBURST_MM ? 'red' : maxRain >= THRESHOLDS.RAIN.LIGHT_MM ? 'yellow' : 'green';
   document.getElementById('val-rain').textContent = `${fmtNum(maxRain, 1)} mm`;
   document.getElementById('badge-rain').className = `status-badge ${rainLevel === 'green' ? 'status-blue' : badgeClass(rainLevel)}`;
-  document.getElementById('badge-rain').textContent = `${Math.round(maxRainProb)}% kans`;
+  document.getElementById('badge-rain').textContent = tr(
+    'cockpit.rainProbBadge',
+    { pct: Math.round(maxRainProb) },
+    `${Math.round(maxRainProb)}% kans`
+  );
   const barRain = document.getElementById('bar-rain');
   if (barRain) {
     barRain.style.width = `${Math.min(100, Math.max(8, Math.round(maxRainProb)))}%`;
@@ -478,8 +530,11 @@ function updateBrowserTab(ctx) {
         : 'linear-gradient(90deg, #3b82f6, #06b6d4)';
     triggerBarFill(barRain, animate);
   }
-  const scenInfo = CORRIDOR_SCENARIO_LABELS[weakestTrip.corridorScenario] || CORRIDOR_SCENARIO_LABELS.FULLY_DRY;
-  document.getElementById('detail-rain').textContent = scenInfo.label;
+  const i18nInst = getI18n();
+  const scenText = i18nInst
+    ? i18nInst.tCorridorScenario(weakestTrip.corridorScenario)
+    : (CORRIDOR_SCENARIO_LABELS[weakestTrip.corridorScenario] || CORRIDOR_SCENARIO_LABELS.FULLY_DRY).label;
+  document.getElementById('detail-rain').textContent = scenText;
 
   const minT = Math.min(morningTrip.summary.minTemp, eveningTrip.summary.minTemp);
   const maxT = Math.max(morningTrip.summary.maxTemp, eveningTrip.summary.maxTemp);
@@ -488,7 +543,9 @@ function updateBrowserTab(ctx) {
   const tempLevel = minT <= THRESHOLDS.TEMP.FREEZING ? 'red' : minT < profile.preferences.minTemp ? 'yellow' : 'green';
   document.getElementById('val-temp').textContent = `${fmtNum(minT, 1)} – ${fmtNum(maxT, 1)} °C`;
   document.getElementById('badge-temp').className = `status-badge ${badgeClass(tempLevel)}`;
-  document.getElementById('badge-temp').textContent = hasGlare ? '☀️ Laagstaande zon' : `Gevoel ${fmtNum(minApp, 0)}°`;
+  document.getElementById('badge-temp').textContent = hasGlare
+    ? tr('cockpit.tempSolarBadge', {}, '☀️ Laagstaande zon')
+    : tr('cockpit.tempApparentBadge', { temp: fmtNum(minApp, 0) }, `Gevoel ${fmtNum(minApp, 0)}°`);
   const barTemp = document.getElementById('bar-temp');
   if (barTemp) {
     barTemp.style.width = `${Math.min(100, Math.max(12, Math.round(((minT - UI_CONFIG.tempGaugeMinC) / UI_CONFIG.tempGaugeSpanC) * 100)))}%`;
@@ -501,8 +558,8 @@ function updateBrowserTab(ctx) {
     triggerBarFill(barTemp, animate);
   }
   document.getElementById('detail-temp').textContent = hasGlare
-    ? '☀️ Laagstaande zon op route'
-    : `Gevoelstemp tot ${fmtNum(minApp, 1)} °C`;
+    ? tr('cockpit.tempSolarDetail', {}, '☀️ Laagstaande zon op route')
+    : tr('cockpit.tempApparentDetail', { temp: fmtNum(minApp, 1) }, `Gevoelstemp tot ${fmtNum(minApp, 1)} °C`);
 
   // Gear advice banner + compact 4-zone rows + accessory chips
   const req = gearAdvice?.requirementSummary;
@@ -513,12 +570,17 @@ function updateBrowserTab(ctx) {
   const bannerEl = document.getElementById('cockpit-gear-banner');
   if (bannerEl) {
     if (req) {
-      const closetBadgeLabel = req.closetStatus === 'green' ? 'Gedekt' : req.closetStatus === 'yellow' ? 'Let op' : 'Ontbreekt';
+      const closetBadgeLabel =
+        req.closetStatus === 'green'
+          ? tr('cockpit.closetCovered', {}, 'Gedekt')
+          : req.closetStatus === 'yellow'
+            ? tr('cockpit.closetCaution', {}, 'Let op')
+            : tr('cockpit.closetMissing', {}, 'Ontbreekt');
       bannerEl.innerHTML = `
         <div class="gear-requirement-banner ${escapeHtml(req.closetStatus)}">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
             <strong style="font-size:0.88rem;">${escapeHtml(req.weatherHeadline)}</strong>
-            <span class="status-badge ${badgeClass(req.closetStatus)}">${closetBadgeLabel}</span>
+            <span class="status-badge ${badgeClass(req.closetStatus)}">${escapeHtml(closetBadgeLabel)}</span>
           </div>
           <div style="font-size:0.8rem; color:var(--md-sys-color-on-surface-variant);">${escapeHtml(req.closetVerdict)}</div>
           ${
@@ -534,10 +596,10 @@ function updateBrowserTab(ctx) {
   }
 
   const rowBadgeMap = {
-    owned: '<span class="status-badge status-green">✓ Gedekt</span>',
-    layered: '<span class="status-badge status-blue">Met laag</span>',
-    warn: '<span class="status-badge status-yellow">Compromis</span>',
-    missing: '<span class="status-badge status-red">Ontbreekt</span>',
+    owned: `<span class="status-badge status-green">${escapeHtml(tr('cockpit.gearBadgeOwned', {}, '✓ Gedekt'))}</span>`,
+    layered: `<span class="status-badge status-blue">${escapeHtml(tr('cockpit.gearBadgeLayered', {}, 'Met laag'))}</span>`,
+    warn: `<span class="status-badge status-yellow">${escapeHtml(tr('cockpit.gearBadgeWarn', {}, 'Compromis'))}</span>`,
+    missing: `<span class="status-badge status-red">${escapeHtml(tr('cockpit.gearBadgeMissing', {}, 'Ontbreekt'))}</span>`,
   };
 
   document.getElementById('cockpit-gear-list').innerHTML = mainGear
@@ -558,13 +620,13 @@ function updateBrowserTab(ctx) {
   if (extrasEl) {
     if (extraGear.length > 0) {
       extrasEl.innerHTML = `
-        <span class="gear-extras-label">Extra's onderweg:</span>
+        <span class="gear-extras-label">${escapeHtml(tr('cockpit.extrasLabel', {}, "Extra's onderweg:"))}</span>
         <div class="gear-extras-chips">
           ${extraGear
             .map((g) => {
               const label = g.shortLabel || g.title;
-              const suffix = g.status === 'owned' ? ' ✓' : ' · aanbevolen';
-              return `<span class="gear-extra-chip ${g.status || 'owned'}" title="${escapeHtml(g.missingHint || g.reason)}">${g.emoji} ${escapeHtml(label)}${suffix}</span>`;
+              const suffix = g.status === 'owned' ? ' ✓' : ` · ${tr('cockpit.extraRecommended', {}, 'aanbevolen')}`;
+              return `<span class="gear-extra-chip ${g.status || 'owned'}" title="${escapeHtml(g.missingHint || g.reason)}">${g.emoji} ${escapeHtml(label)}${escapeHtml(suffix)}</span>`;
             })
             .join('')}
         </div>
@@ -580,17 +642,22 @@ function updateBrowserTab(ctx) {
   const curHourVis = originForecast?.hourly?.visibility?.[0];
   const curTempVal = cur.temperature_2m ?? minT;
   const curAppVal = cur.apparent_temperature ?? minApp;
-  document.getElementById('live-city-subtitle').textContent = `${profile.route.origin.name} nu · ${effectivePrices.modeLabel}`;
+  document.getElementById('live-city-subtitle').textContent = tr(
+    'cockpit.liveSubtitle',
+    { city: profile.route.origin.name, mode: effectivePrices.modeLabel },
+    `${profile.route.origin.name} nu · ${effectivePrices.modeLabel}`
+  );
 
+  const dryShort = tr('wardrobeEngine.expDryShort', {}, 'Droog');
   const renderLegMini = (dirLabel, emoji, trip) => `
     <div class="commute-leg-card">
       <div class="commute-leg-top">
-        <span>${emoji} ${dirLabel} <span class="mono">${escapeHtml(trip.departureClock)}</span></span>
-        <span class="status-badge ${badgeClass(trip.verdict)} mono">${hidePoints ? verdictLabel(trip.verdict) : `${trip.score} pt`}</span>
+        <span>${emoji} ${escapeHtml(dirLabel)} <span class="mono">${escapeHtml(trip.departureClock)}</span></span>
+        <span class="status-badge ${badgeClass(trip.verdict)} mono">${escapeHtml(formatScorePill(trip))}</span>
       </div>
       <div class="commute-leg-detail">
         <strong class="mono">${fmtNum(trip.summary.minTemp, 0)}–${fmtNum(trip.summary.maxTemp, 0)} °C</strong>
-        <span>· ${escapeHtml(trip.rainExposure?.shortLabel || 'Droog')}${trip.summary.maxRainMm >= 0.1 ? ` (${fmtNum(trip.summary.maxRainMm, 1)} mm)` : ''}</span>
+        <span>· ${escapeHtml(trip.rainExposure?.shortLabel || dryShort)}${trip.summary.maxRainMm >= 0.1 ? ` (${fmtNum(trip.summary.maxRainMm, 1)} mm)` : ''}</span>
       </div>
     </div>
   `;
@@ -608,8 +675,25 @@ function updateBrowserTab(ctx) {
 
   const motoCheaper = fuelComparison.dailyDiff >= 0;
   const savingsText = motoCheaper
-    ? `Motor ${fmtEur(fuelComparison.dailyDiff, 2)}/dag goedkoper`
-    : `Auto ${fmtEur(Math.abs(fuelComparison.dailyDiff), 2)}/dag goedkoper`;
+    ? tr('cockpit.motoCheaper', { eur: fmtEur(fuelComparison.dailyDiff, 2) }, `Motor ${fmtEur(fuelComparison.dailyDiff, 2)}/dag goedkoper`)
+    : tr('cockpit.carCheaper', { eur: fmtEur(Math.abs(fuelComparison.dailyDiff), 2) }, `Auto ${fmtEur(Math.abs(fuelComparison.dailyDiff), 2)}/dag goedkoper`);
+
+  const altTipHtml = bestAltEntry
+    ? `<button class="cockpit-alt-tip" type="button" data-cockpit-apply-alt="${bestAltEntry.dir}:${Number(bestAltEntry.alt.shiftMin)}">
+         <span>💡 ${escapeHtml(
+           tr(
+             'cockpit.altTip',
+             {
+               dir: bestAltEntry.dir === 'morning' ? tr('cockpit.altDirMorning', {}, 'heen') : tr('cockpit.altDirEvening', {}, 'terug'),
+               time: bestAltEntry.alt.clockTime,
+               label: bestAltEntry.alt.label,
+             },
+             `Tip: vertrek ${bestAltEntry.dir === 'morning' ? 'heen' : 'terug'} om ${bestAltEntry.alt.clockTime} (${bestAltEntry.alt.label}) voor een betere rit`
+           )
+         )}</span>
+         <span style="font-weight:800;">${escapeHtml(tr('cockpit.applyAlt', {}, 'Pas aan →'))}</span>
+       </button>`
+    : '';
 
   document.getElementById('cockpit-live-fuel-wrap').innerHTML = `
     <div class="live-weather-hero">
@@ -618,52 +702,45 @@ function updateBrowserTab(ctx) {
         <div>
           <div class="m3-display-kpi mono">${fmtNum(curTempVal, 1)} °C</div>
           <div style="font-size:0.78rem; color:var(--md-sys-color-on-surface-variant);">
-            ${escapeHtml(curWmo.label)} · Gevoel <strong class="mono">${fmtNum(curAppVal, 0)} °C</strong>
+            ${escapeHtml(curWmo.label)} · ${escapeHtml(tr('cockpit.feelsLikeInline', {}, 'Gevoel'))} <strong class="mono">${fmtNum(curAppVal, 0)} °C</strong>
           </div>
         </div>
       </div>
       <div class="live-specs-strip">
         <div class="live-spec-item">
-          <span class="live-spec-label">Wind / Stoot</span>
-          <strong class="mono">${Math.round(cur.wind_speed_10m ?? WEATHER_DEFAULTS.fallbackCurrentWindKmh)} / ${Math.round(cur.wind_gusts_10m ?? WEATHER_DEFAULTS.fallbackCurrentGustsKmh)} km/u</strong>
+          <span class="live-spec-label">${escapeHtml(tr('cockpit.windGustLabel', {}, 'Wind / stoot'))}</span>
+          <strong class="mono">${Math.round(cur.wind_speed_10m ?? WEATHER_DEFAULTS.fallbackCurrentWindKmh)} / ${Math.round(cur.wind_gusts_10m ?? WEATHER_DEFAULTS.fallbackCurrentGustsKmh)} ${escapeHtml(kmhUnit)}</strong>
         </div>
         <div class="live-spec-item">
-          <span class="live-spec-label">Zicht / Druk</span>
-          <strong class="mono">${curHourVis ? Math.round(curHourVis / 1000) : '>10'} km · ${Math.round(cur.surface_pressure ?? WEATHER_DEFAULTS.fallbackPressureHpa)} hPa</strong>
+          <span class="live-spec-label">${escapeHtml(tr('cockpit.visPressureLabel', {}, 'Zicht / druk'))}</span>
+          <strong class="mono">${curHourVis ? Math.round(curHourVis / 1000) : '>10'} ${escapeHtml(kmUnit)} · ${Math.round(cur.surface_pressure ?? WEATHER_DEFAULTS.fallbackPressureHpa)} hPa</strong>
         </div>
       </div>
     </div>
 
     <div class="commute-compare-panel">
       <div class="commute-leg-grid">
-        ${renderLegMini('Heen', '🌅', morningTrip)}
-        ${renderLegMini('Terug', '🌆', eveningTrip)}
+        ${renderLegMini(tr('cockpit.tripMorning', {}, 'Heen'), '🌅', morningTrip)}
+        ${renderLegMini(tr('cockpit.tripEvening', {}, 'Terug'), '🌆', eveningTrip)}
       </div>
-      ${
-        bestAltEntry
-          ? `<button class="cockpit-alt-tip" type="button" data-cockpit-apply-alt="${bestAltEntry.dir}:${Number(bestAltEntry.alt.shiftMin)}">
-               <span>💡 Tip: vertrek ${bestAltEntry.dir === 'morning' ? 'heen' : 'terug'} om <strong class="mono">${escapeHtml(bestAltEntry.alt.clockTime)}</strong> (${escapeHtml(bestAltEntry.alt.label)}) voor een betere rit</span>
-               <span style="font-weight:800;">Pas aan →</span>
-             </button>`
-          : ''
-      }
+      ${altTipHtml}
     </div>
 
     <div class="cockpit-fuel-panel">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
         <span style="font-weight:700; font-size:0.86rem;">⛽ ${escapeHtml(effectivePrices.modeLabel)}</span>
-        <span class="status-badge ${motoCheaper ? 'status-green' : 'status-yellow'} mono">${savingsText}</span>
+        <span class="status-badge ${motoCheaper ? 'status-green' : 'status-yellow'} mono">${escapeHtml(savingsText)}</span>
       </div>
       <div class="cockpit-fuel-grid">
         <div class="cockpit-vehicle-box">
-          <div class="cockpit-vehicle-name">🏍️ ${escapeHtml(fuelComparison.moto.name)}</div>
-          <strong class="mono">Volle tank ${fmtEur(fuelComparison.moto.fullTankCost)}</strong>
-          <div class="cockpit-vehicle-sub">Dagretour <span class="mono">${fmtEur(fuelComparison.moto.roundTripCost)}</span> · ~${fuelComparison.moto.rangeKm} km</div>
+          <div class="cockpit-vehicle-name">🏍️ ${escapeHtml(displayName(fuelComparison.moto.name))}</div>
+          <strong class="mono">${escapeHtml(tr('cockpit.fullTankLabel', { price: fmtEur(fuelComparison.moto.fullTankCost) }, `Volle tank ${fmtEur(fuelComparison.moto.fullTankCost)}`))}</strong>
+          <div class="cockpit-vehicle-sub">${escapeHtml(tr('cockpit.roundTripLabel', {}, 'Dagretour'))} <span class="mono">${fmtEur(fuelComparison.moto.roundTripCost)}</span> · ~${fuelComparison.moto.rangeKm} ${escapeHtml(kmUnit)}</div>
         </div>
         <div class="cockpit-vehicle-box">
-          <div class="cockpit-vehicle-name">🚗 ${escapeHtml(fuelComparison.car.name)}</div>
-          <strong class="mono">Volle tank ${fmtEur(fuelComparison.car.fullTankCost)}</strong>
-          <div class="cockpit-vehicle-sub">Dagretour <span class="mono">${fmtEur(fuelComparison.car.roundTripCost)}</span> · ~${fuelComparison.car.rangeKm} km</div>
+          <div class="cockpit-vehicle-name">🚗 ${escapeHtml(displayName(fuelComparison.car.name))}</div>
+          <strong class="mono">${escapeHtml(tr('cockpit.fullTankLabel', { price: fmtEur(fuelComparison.car.fullTankCost) }, `Volle tank ${fmtEur(fuelComparison.car.fullTankCost)}`))}</strong>
+          <div class="cockpit-vehicle-sub">${escapeHtml(tr('cockpit.roundTripLabel', {}, 'Dagretour'))} <span class="mono">${fmtEur(fuelComparison.car.roundTripCost)}</span> · ~${fuelComparison.car.rangeKm} ${escapeHtml(kmUnit)}</div>
         </div>
       </div>
       ${renderMiniFuelSparkline(fuelData?.series, effectivePrices.euro95)}
@@ -678,7 +755,7 @@ function renderHourlyStrip(forecast, profile, animate = true) {
   const container = document.getElementById('hourly-strip');
   const h = forecast?.hourly;
   if (!h?.time?.length) {
-    container.innerHTML = '<p class="card-subtitle">Geen uurdata beschikbaar.</p>';
+    container.innerHTML = `<p class="card-subtitle">${escapeHtml(tr('cockpit.noHourlyData', {}, 'Geen uurdata beschikbaar.'))}</p>`;
     return;
   }
 
@@ -705,9 +782,10 @@ function renderHourlyStrip(forecast, profile, animate = true) {
 
     let topBadge = '';
     if (isNow) {
-      topBadge = '<span class="hour-badge-top nu">NU</span>';
+      topBadge = `<span class="hour-badge-top nu">${escapeHtml(tr('cockpit.hourlyNow', {}, 'NU'))}</span>`;
     } else if (isCommute) {
-      topBadge = `<span class="hour-badge-top commute">${hr === morningH ? 'HEEN' : 'TERUG'}</span>`;
+      const badgeLabel = hr === morningH ? tr('cockpit.hourlyMorning', {}, 'HEEN') : tr('cockpit.hourlyEvening', {}, 'TERUG');
+      topBadge = `<span class="hour-badge-top commute">${escapeHtml(badgeLabel)}</span>`;
     }
 
     let precipHtml = '';
@@ -736,7 +814,7 @@ function renderDailyForecast(forecast, profile, animate = true, hidePoints = tru
   const container = document.getElementById('daily-forecast-list');
   const d = forecast?.daily;
   if (!d?.time?.length) {
-    container.innerHTML = '<p class="card-subtitle">Geen 7-daagse data beschikbaar.</p>';
+    container.innerHTML = `<p class="card-subtitle">${escapeHtml(tr('cockpit.noDailyData', {}, 'Geen 7-daagse data beschikbaar.'))}</p>`;
     return;
   }
 
@@ -750,7 +828,12 @@ function renderDailyForecast(forecast, profile, animate = true, hidePoints = tru
   container.innerHTML = d.time
     .map((dateStr, i) => {
       const dt = new Date(dateStr + 'T12:00:00');
-      const dayName = i === 0 ? 'Vandaag' : i === 1 ? 'Morgen' : DAY_SHORT_FMT.format(dt);
+      const dayName =
+        i === 0
+          ? tr('cockpit.todayShort', {}, 'Vandaag')
+          : i === 1
+            ? tr('cockpit.tomorrowShort', {}, 'Morgen')
+            : fmtDate(dt, 'dayShort');
       const wmo = getWmoInfo(d.weather_code?.[i] ?? 1);
       const tMin = mins[i];
       const tMax = maxs[i];
@@ -788,7 +871,7 @@ function renderDailyForecast(forecast, profile, animate = true, hidePoints = tru
           <span class="daily-rain status-badge ${rain >= 0.1 ? 'status-blue' : 'status-neutral'} mono">
             ${rain >= 0.1 ? `💧 ${fmtNum(rain, 1)} mm` : '☀️ 0%'}
           </span>
-          ${hidePoints ? '' : `<span class="status-badge ${badgeClass(estEval.verdict)} mono">${estEval.score} pt</span>`}
+          ${hidePoints ? '' : `<span class="status-badge ${badgeClass(estEval.verdict)} mono">${escapeHtml(tr('cockpit.scorePts', { score: estEval.score }, `${estEval.score} pt`))}</span>`}
         </div>
       `;
     })
@@ -807,25 +890,32 @@ function renderDailyForecast(forecast, profile, animate = true, hidePoints = tru
   document.getElementById('input-morning-time').value = route.morningTime;
   document.getElementById('input-evening-time').value = route.eveningTime;
 
-  // Corridor preset select populate once
+  // Corridor preset select populate once & localize placeholder
   const presetSel = document.getElementById('route-preset-select');
-  if (presetSel.options.length <= 1) {
-    for (const p of COMMUTE_PRESETS) {
-      const opt = document.createElement('option');
-      opt.value = p.id;
-      opt.textContent = p.label;
-      presetSel.appendChild(opt);
+  if (presetSel) {
+    if (presetSel.options.length > 0) {
+      presetSel.options[0].textContent = tr('route.presetPlaceholder', {}, 'Kies snel een NL corridor...');
+    }
+    if (presetSel.options.length <= 1) {
+      for (const p of COMMUTE_PRESETS) {
+        const opt = document.createElement('option');
+        opt.value = p.id;
+        opt.textContent = p.label;
+        presetSel.appendChild(opt);
+      }
     }
   }
 
   // Workdays chips
+  const i18nInst = getI18n();
   document.getElementById('workdays-chips').innerHTML = WORKDAY_OPTIONS
-    .map(
-      (item) => `
+    .map((item) => {
+      const wLabel = i18nInst ? i18nInst.tWorkday(item.d) : item.label;
+      return `
       <button class="m3-chip ${route.workdays.includes(item.d) ? 'selected' : ''}" type="button" data-workday="${item.d}">
-        ${item.label}
-      </button>`
-    )
+        ${escapeHtml(wLabel)}
+      </button>`;
+    })
     .join('');
 
   // Direction Segmented
@@ -834,24 +924,36 @@ function renderDailyForecast(forecast, profile, animate = true, hidePoints = tru
   });
 
   const trip = activeTripTab === 'evening' ? dayScore.eveningTrip : dayScore.morningTrip;
-  document.getElementById('route-meta-badge').textContent =
-    `${fmtNum(trip.distanceKm, 1)} km · ~${trip.durationMin} min · ${trip.checkpoints.length} punten`;
+  document.getElementById('route-meta-badge').textContent = tr(
+    'route.metaBadge',
+    { km: fmtNum(trip.distanceKm, 1), min: trip.durationMin, count: trip.checkpoints.length },
+    `${fmtNum(trip.distanceKm, 1)} km · ~${trip.durationMin} min · ${trip.checkpoints.length} punten`
+  );
   document.getElementById('route-checkpoints-subtitle').textContent =
     `${trip.origin.name} → ${trip.destination.name} · ${trip.departureClock} → ${trip.arrivalClock}`;
 
   const hidePoints = Boolean(ctx.state?.settings?.hideIntermediateScores);
+  const kmhUnit = tr('cockpit.unitKmh', {}, 'km/u');
 
   // Alternatives row
   document.getElementById('route-alternatives-row').innerHTML = (trip.alternatives || [])
-    .map(
-      (alt) => `
+    .map((alt) => {
+      const altTitle = tr(
+        'route.altTitle',
+        { time: alt.clockTime, mm: fmtNum(alt.maxRainMm, 1) },
+        `Klik om vertrektijd aan te passen naar ${alt.clockTime} (${fmtNum(alt.maxRainMm, 1)} mm)`
+      );
+      const scoreBadge = hidePoints
+        ? verdictLabel(alt.verdict)
+        : tr('cockpit.scorePts', { score: alt.score }, `${alt.score} pt`);
+      return `
       <button class="alt-chip ${alt.shiftMin === 0 ? 'current' : ''} ${alt.bestAlternative ? 'recommended' : ''}"
-              type="button" data-alt-shift="${Number(alt.shiftMin)}" title="Klik om vertrektijd aan te passen naar ${escapeHtml(alt.clockTime)} (${fmtNum(alt.maxRainMm, 1)} mm)">
+              type="button" data-alt-shift="${Number(alt.shiftMin)}" title="${escapeHtml(altTitle)}">
         <span style="font-weight:700;">${escapeHtml(alt.label)} · ${escapeHtml(alt.clockTime)}</span>
-        <span class="mono" style="font-weight:800;">${hidePoints ? verdictLabel(alt.verdict) : `${alt.score} pt`}</span>
-        ${alt.bestAlternative ? '<span style="font-size:0.68rem; font-weight:800;">★ Beste optie</span>' : ''}
-      </button>`
-    )
+        <span class="mono" style="font-weight:800;">${escapeHtml(scoreBadge)}</span>
+        ${alt.bestAlternative ? `<span style="font-size:0.68rem; font-weight:800;">${escapeHtml(tr('route.bestAltBadge', {}, '★ Beste optie'))}</span>` : ''}
+      </button>`;
+    })
     .join('');
 
   // 15-Minute Checkpoint Cards
@@ -863,14 +965,18 @@ function renderDailyForecast(forecast, profile, animate = true, hidePoints = tru
       const w = cp.weather;
       const wmo = getWmoInfo(w.wmoCode);
       const isWeakest = cp.index === weakestIdx;
-      const tag = cp.isStart ? 'Start' : cp.isEnd ? 'Aankomst' : `+${cp.offsetMin} min`;
+      const tag = cp.isStart
+        ? tr('route.cpStart', {}, 'Start')
+        : cp.isEnd
+          ? tr('route.cpEnd', {}, 'Aankomst')
+          : tr('route.cpOffset', { min: cp.offsetMin }, `+${cp.offsetMin} min`);
 
       return `
         <article class="checkpoint-card ${isWeakest ? 'weakest' : ''} ${animateRoute ? 'anim-stagger' : ''}" style="--stagger-idx:${idx};">
           <div class="checkpoint-time-col">
             <span class="checkpoint-clock mono">${escapeHtml(cp.clockTime)}</span>
             <span class="checkpoint-offset">${escapeHtml(tag)} · ${fmtNum(cp.kmAtPoint, 1)} km</span>
-            ${isWeakest ? '<span class="status-badge status-neutral" style="margin-top:4px; font-size:0.68rem;">Zwakste punt</span>' : ''}
+            ${isWeakest ? `<span class="status-badge status-neutral" style="margin-top:4px; font-size:0.68rem;">${escapeHtml(tr('route.cpWeakest', {}, 'Zwakste punt'))}</span>` : ''}
           </div>
 
           <div style="display:flex; flex-direction:column; gap:8px;">
@@ -885,18 +991,18 @@ function renderDailyForecast(forecast, profile, animate = true, hidePoints = tru
               <span class="cp-stat mono">🌡️ ${fmtNum(w.temp, 1)}°</span>
               <span class="cp-stat mono">🌧️ ${fmtNum(w.rainMm, 1)} mm</span>
               <span class="cp-stat">
-                <span class="wind-arrow" style="transform: rotate(${w.windDirDeg}deg);" title="Windrichting ${Math.round(w.windDirDeg)}°">↓</span>
-                <span class="mono">${Math.round(w.gustsKmh)} km/u</span>
-                <span style="color:var(--md-sys-color-on-surface-variant);">(zij ${cp.crosswindKmh})</span>
+                <span class="wind-arrow" style="transform: rotate(${w.windDirDeg}deg);" title="${escapeHtml(tr('route.windDirTitle', { deg: Math.round(w.windDirDeg) }, `Windrichting ${Math.round(w.windDirDeg)}°`))}">↓</span>
+                <span class="mono">${Math.round(w.gustsKmh)} ${escapeHtml(kmhUnit)}</span>
+                <span style="color:var(--md-sys-color-on-surface-variant);">${escapeHtml(tr('route.cpCrosswind', { kmh: cp.crosswindKmh }, `(zij ${cp.crosswindKmh})`))}</span>
               </span>
-              <span class="cp-stat mono">🛣️ Grip ${ev.grip.percent}%</span>
-              ${cp.solarGlare?.hasGlare ? '<span class="status-badge status-yellow">☀️ Laagstaande zon</span>' : ''}
+              <span class="cp-stat mono">🛣️ ${escapeHtml(tr('route.cpGrip', { pct: ev.grip.percent }, `Grip ${ev.grip.percent}%`))}</span>
+              ${cp.solarGlare?.hasGlare ? `<span class="status-badge status-yellow">${escapeHtml(tr('route.cpSolar', {}, '☀️ Laagstaande zon'))}</span>` : ''}
             </div>
 
             ${
               ev.deductions.length
                 ? `<div style="font-size:0.78rem; color:var(--md-sys-color-on-surface-variant);">
-                     ${ev.deductions.map((d) => `• ${escapeHtml(d.title)}${hidePoints ? '' : ` (${d.points} pt)`}`).join(' &nbsp; ')}
+                     ${ev.deductions.map((d) => `• ${escapeHtml(d.title)}${hidePoints ? '' : ` (${tr('guide.ptsSuffix', { pts: d.points }, `${d.points} pt`)})`}`).join(' &nbsp; ')}
                    </div>`
                 : ''
             }
@@ -920,6 +1026,10 @@ function renderDailyForecast(forecast, profile, animate = true, hidePoints = tru
 
   function renderGarageView(ctx) {
   const { profile, fuelData, effectivePrices, fuelComparison, fuelSettings, animate = true } = ctx;
+  const i18nInst = getI18n();
+  const ft95 = i18nInst ? i18nInst.tFuelType('euro95') : FUEL_TYPES_META.euro95;
+  const ft98 = i18nInst ? i18nInst.tFuelType('super98') : FUEL_TYPES_META.super98;
+  const ftDiesel = i18nInst ? i18nInst.tFuelType('diesel') : FUEL_TYPES_META.diesel;
 
   document.getElementById('fuel-source-subtitle').textContent =
     `${effectivePrices.modeLabel}`;
@@ -932,29 +1042,31 @@ function renderDailyForecast(forecast, profile, animate = true, hidePoints = tru
   const controlsWrap = document.getElementById('pump-mode-controls');
   if (fuelSettings.pumpMode === 'unmanned') {
     const uBounds = VALIDATION_BOUNDS.unmannedDiscountSlider;
+    const ctVal = Math.round(fuelSettings.unmannedDiscount * 100);
     controlsWrap.innerHTML = `
       <div class="m3-slider-row">
         <div class="m3-slider-header">
-          <span>Gemiddelde korting onbemande pomp t.o.v. CBS-adviesprijs</span>
-          <span class="mono">-${Math.round(fuelSettings.unmannedDiscount * 100)} cent / liter</span>
+          <span>${escapeHtml(tr('garage.unmannedLabel', {}, 'Gemiddelde korting onbemande pomp t.o.v. CBS-adviesprijs'))}</span>
+          <span class="mono">${escapeHtml(tr('garage.unmannedUnit', { ct: ctVal }, `-${ctVal} cent / liter`))}</span>
         </div>
         <input class="m3-range" id="slider-unmanned-discount" type="range" min="${uBounds.min}" max="${uBounds.max}" step="${uBounds.step}" value="${fuelSettings.unmannedDiscount}" />
       </div>
     `;
   } else if (fuelSettings.pumpMode === 'manual') {
     const mBounds = VALIDATION_BOUNDS.manualFuelPrice;
+    const perL = tr('garage.fuelPerLiter', {}, '€/L');
     controlsWrap.innerHTML = `
       <div class="grid-3">
         <div class="m3-field">
-          <label for="input-manual-e95">${escapeHtml(FUEL_TYPES_META.euro95.label)} €/L</label>
+          <label for="input-manual-e95">${escapeHtml(ft95.label)} ${escapeHtml(perL)}</label>
           <input class="m3-input mono" id="input-manual-e95" type="number" step="${mBounds.step}" min="${mBounds.min}" max="${mBounds.max}" value="${fuelSettings.manualPrices.euro95}" />
         </div>
         <div class="m3-field">
-          <label for="input-manual-e98">${escapeHtml(FUEL_TYPES_META.super98.label)} €/L</label>
+          <label for="input-manual-e98">${escapeHtml(ft98.label)} ${escapeHtml(perL)}</label>
           <input class="m3-input mono" id="input-manual-e98" type="number" step="${mBounds.step}" min="${mBounds.min}" max="${mBounds.max}" value="${fuelSettings.manualPrices.super98}" />
         </div>
         <div class="m3-field">
-          <label for="input-manual-diesel">Diesel €/L</label>
+          <label for="input-manual-diesel">${escapeHtml(ftDiesel.shortLabel || 'Diesel')} ${escapeHtml(perL)}</label>
           <input class="m3-input mono" id="input-manual-diesel" type="number" step="${mBounds.step}" min="${mBounds.min}" max="${mBounds.max}" value="${fuelSettings.manualPrices.diesel}" />
         </div>
       </div>
@@ -964,63 +1076,71 @@ function renderDailyForecast(forecast, profile, animate = true, hidePoints = tru
   }
 
   // Liter prices KPI cards
+  const e95Badge = fuelSettings.pumpMode === 'unmanned' ? tr('garage.badgeUnmanned', {}, 'Onbemand') : tr('garage.badgeRate', {}, 'Koers');
   document.getElementById('fuel-liter-prices-grid').innerHTML = `
     <div class="metric-tile">
-      <div class="metric-tile-top"><span>Euro 95 (E10)</span><span class="status-badge status-neutral">${escapeHtml(fuelSettings.pumpMode === 'unmanned' ? 'Onbemand' : 'Koers')}</span></div>
+      <div class="metric-tile-top"><span>${escapeHtml(ft95.label)}</span><span class="status-badge status-neutral">${escapeHtml(e95Badge)}</span></div>
       <div class="metric-value mono">${fmtEur(effectivePrices.euro95, 3)}</div>
-      <div class="metric-detail">CBS landelijk: ${fmtEur(fuelData.latest.euro95, 3)} / liter</div>
+      <div class="metric-detail">${escapeHtml(tr('garage.cbsNational', { price: fmtEur(fuelData.latest.euro95, 3) }, `CBS landelijk: ${fmtEur(fuelData.latest.euro95, 3)} / liter`))}</div>
     </div>
     <div class="metric-tile">
-      <div class="metric-tile-top"><span>Super Plus 98 (E5)</span><span class="status-badge status-neutral">Pure benzine</span></div>
+      <div class="metric-tile-top"><span>${escapeHtml(ft98.label)}</span><span class="status-badge status-neutral">${escapeHtml(ft98.badge)}</span></div>
       <div class="metric-value mono">${fmtEur(effectivePrices.super98, 3)}</div>
-      <div class="metric-detail">CBS landelijk: ${fmtEur(fuelData.latest.super98, 3)} / liter</div>
+      <div class="metric-detail">${escapeHtml(tr('garage.cbsNational', { price: fmtEur(fuelData.latest.super98, 3) }, `CBS landelijk: ${fmtEur(fuelData.latest.super98, 3)} / liter`))}</div>
     </div>
     <div class="metric-tile">
-      <div class="metric-tile-top"><span>Diesel (B7)</span><span class="status-badge status-neutral">Koers</span></div>
+      <div class="metric-tile-top"><span>${escapeHtml(ftDiesel.label)}</span><span class="status-badge status-neutral">${escapeHtml(ftDiesel.badge)}</span></div>
       <div class="metric-value mono">${fmtEur(effectivePrices.diesel, 3)}</div>
-      <div class="metric-detail">CBS landelijk: ${fmtEur(fuelData.latest.diesel, 3)} / liter</div>
+      <div class="metric-detail">${escapeHtml(tr('garage.cbsNational', { price: fmtEur(fuelData.latest.diesel, 3) }, `CBS landelijk: ${fmtEur(fuelData.latest.diesel, 3)} / liter`))}</div>
     </div>
   `;
 
   // Garage Motorcycle & Car cards
-  renderVehicleEditorCard('garage-moto-card', 'motorcycle', '🏍️ Mijn Motor', VEHICLE_PRESETS.motorcycles, profile.garage.motorcycle);
-  renderVehicleEditorCard('garage-car-card', 'car', '🚗 Vergelijkings-auto', VEHICLE_PRESETS.cars, profile.garage.car);
+  renderVehicleEditorCard('garage-moto-card', 'motorcycle', tr('garage.motoCardTitle', {}, '🏍️ Mijn motor'), VEHICLE_PRESETS.motorcycles, profile.garage.motorcycle);
+  renderVehicleEditorCard('garage-car-card', 'car', tr('garage.carCardTitle', {}, '🚗 Vergelijkingsauto'), VEHICLE_PRESETS.cars, profile.garage.car);
 
   // Sliders
   document.getElementById('slider-workdays-week').value = String(fuelSettings.workdaysPerWeek);
-  document.getElementById('label-workdays-week').textContent = `${fuelSettings.workdaysPerWeek} dagen/wk`;
+  document.getElementById('label-workdays-week').textContent = tr(
+    'garage.workdaysUnit',
+    { n: fuelSettings.workdaysPerWeek },
+    `${fuelSettings.workdaysPerWeek} dagen/wk`
+  );
   document.getElementById('slider-moto-share').value = String(fuelSettings.motoSharePercent);
   document.getElementById('label-moto-share').textContent = `${fuelSettings.motoSharePercent}%`;
 
-  document.getElementById('fuel-comparison-subtitle').textContent =
-    `Enkele rit ${fmtNum(fuelComparison.distanceOneWayKm, 1)} km · Dagretour ${fmtNum(fuelComparison.distanceRoundTripKm, 1)} km`;
+  document.getElementById('fuel-comparison-subtitle').textContent = tr(
+    'garage.compSubtitle',
+    { oneWay: fmtNum(fuelComparison.distanceOneWayKm, 1), roundTrip: fmtNum(fuelComparison.distanceRoundTripKm, 1) },
+    `Enkele rit ${fmtNum(fuelComparison.distanceOneWayKm, 1)} km · Dagretour ${fmtNum(fuelComparison.distanceRoundTripKm, 1)} km`
+  );
 
   const { moto, car, dailyDiff, monthlyDiff, annualDiff, annualMotoDays } = fuelComparison;
   const motoCheaper = dailyDiff >= 0;
 
   document.getElementById('fuel-comparison-cards').innerHTML = `
     <div class="metric-tile">
-      <div class="metric-tile-top"><span>Volle tank ${escapeHtml(moto.name)}</span><span class="status-badge status-neutral">${moto.tankLiters} L</span></div>
+      <div class="metric-tile-top"><span>${escapeHtml(tr('garage.fullTankOf', { name: displayName(moto.name) }, `Volle tank ${moto.name}`))}</span><span class="status-badge status-neutral">${moto.tankLiters} L</span></div>
       <div class="metric-value mono">${fmtEur(moto.fullTankCost)}</div>
-      <div class="metric-detail">Reserve (80%): ${fmtEur(moto.reserveFillCost)} · Actieradius ~${moto.rangeKm} km (${moto.tripsPerFullTank} retours)</div>
+      <div class="metric-detail">${escapeHtml(tr('garage.reserveRange', { cost: fmtEur(moto.reserveFillCost), km: moto.rangeKm, trips: moto.tripsPerFullTank }, `Reserve (80%): ${fmtEur(moto.reserveFillCost)} · Actieradius ~${moto.rangeKm} km (${moto.tripsPerFullTank} retours)`))}</div>
     </div>
 
     <div class="metric-tile">
-      <div class="metric-tile-top"><span>Volle tank ${escapeHtml(car.name)}</span><span class="status-badge status-neutral">${car.tankLiters} L</span></div>
+      <div class="metric-tile-top"><span>${escapeHtml(tr('garage.fullTankOf', { name: displayName(car.name) }, `Volle tank ${car.name}`))}</span><span class="status-badge status-neutral">${car.tankLiters} L</span></div>
       <div class="metric-value mono">${fmtEur(car.fullTankCost)}</div>
-      <div class="metric-detail">Reserve (80%): ${fmtEur(car.reserveFillCost)} · Actieradius ~${car.rangeKm} km (${car.tripsPerFullTank} retours)</div>
+      <div class="metric-detail">${escapeHtml(tr('garage.reserveRange', { cost: fmtEur(car.reserveFillCost), km: car.rangeKm, trips: car.tripsPerFullTank }, `Reserve (80%): ${fmtEur(car.reserveFillCost)} · Actieradius ~${car.rangeKm} km (${car.tripsPerFullTank} retours)`))}</div>
     </div>
 
     <div class="metric-tile">
-      <div class="metric-tile-top"><span>Woon-werk Dagretour</span><span class="status-badge ${motoCheaper ? 'status-green' : 'status-yellow'}">${motoCheaper ? 'Motor goedkoper' : 'Auto goedkoper'}</span></div>
-      <div class="metric-value mono">${fmtEur(moto.roundTripCost)} <span style="font-size:0.85rem; font-weight:600; opacity:0.7;">vs ${fmtEur(car.roundTripCost)}</span></div>
-      <div class="metric-detail">Enkele rit: Motor ${fmtEur(moto.singleTripCost)} · Auto ${fmtEur(car.singleTripCost)}</div>
+      <div class="metric-tile-top"><span>${escapeHtml(tr('garage.dailyRoundTrip', {}, 'Woon-werk dagretour'))}</span><span class="status-badge ${motoCheaper ? 'status-green' : 'status-yellow'}">${escapeHtml(motoCheaper ? tr('garage.motoCheaper', {}, 'Motor goedkoper') : tr('garage.carCheaper', {}, 'Auto goedkoper'))}</span></div>
+      <div class="metric-value mono">${fmtEur(moto.roundTripCost)} <span style="font-size:0.85rem; font-weight:600; opacity:0.7;">${escapeHtml(tr('garage.vsCar', { price: fmtEur(car.roundTripCost) }, `vs ${fmtEur(car.roundTripCost)}`))}</span></div>
+      <div class="metric-detail">${escapeHtml(tr('garage.singleTripInfo', { m: fmtEur(moto.singleTripCost), c: fmtEur(car.singleTripCost) }, `Enkele rit: Motor ${fmtEur(moto.singleTripCost)} · Auto ${fmtEur(car.singleTripCost)}`))}</div>
     </div>
 
     <div class="metric-tile">
-      <div class="metric-tile-top"><span>Verschil op jaarbasis (${annualMotoDays} motordagen)</span><span class="status-badge ${motoCheaper ? 'status-green' : 'status-yellow'}">${motoCheaper ? 'Besparing' : 'Meerkosten'}</span></div>
+      <div class="metric-tile-top"><span>${escapeHtml(tr('garage.annualDiff', { days: annualMotoDays }, `Verschil op jaarbasis (${annualMotoDays} motordagen)`))}</span><span class="status-badge ${motoCheaper ? 'status-green' : 'status-yellow'}">${escapeHtml(motoCheaper ? tr('garage.savingsBadge', {}, 'Besparing') : tr('garage.extraCostBadge', {}, 'Meerkosten'))}</span></div>
       <div class="metric-value mono">${motoCheaper ? '+' : '-'}${fmtEur(Math.abs(annualDiff))}</div>
-      <div class="metric-detail">Per maand: ${motoCheaper ? '+' : '-'}${fmtEur(Math.abs(monthlyDiff))} (${fmtNum(moto.consumption, 1)} vs ${fmtNum(car.consumption, 1)} L/100km)</div>
+      <div class="metric-detail">${escapeHtml(tr('garage.perMonth', { sign: motoCheaper ? '+' : '-', amt: fmtEur(Math.abs(monthlyDiff)), mc: fmtNum(moto.consumption, 1), cc: fmtNum(car.consumption, 1) }, `Per maand: ${motoCheaper ? '+' : '-'}${fmtEur(Math.abs(monthlyDiff))} (${fmtNum(moto.consumption, 1)} vs ${fmtNum(car.consumption, 1)} L/100km)`))}</div>
     </div>
   `;
 
@@ -1035,45 +1155,49 @@ function renderVehicleEditorCard(containerId, kind, title, presets, vehicle) {
   const el = document.getElementById(containerId);
   const consBounds = kind === 'motorcycle' ? VALIDATION_BOUNDS.motoConsumption : VALIDATION_BOUNDS.carConsumption;
   const tankBounds = kind === 'motorcycle' ? VALIDATION_BOUNDS.motoTankLiters : VALIDATION_BOUNDS.carTankLiters;
+  const i18nInst = getI18n();
   el.innerHTML = `
     <div class="card-header">
       <div>
-        <h3 class="card-title">${title}</h3>
-        <p class="card-subtitle">Kies een preset of stel je exacte verbruik &amp; tankinhoud in</p>
+        <h3 class="card-title">${escapeHtml(title)}</h3>
+        <p class="card-subtitle">${escapeHtml(tr('garage.vehicleSubtitle', {}, 'Kies een preset of stel je exacte verbruik en tankinhoud in'))}</p>
       </div>
     </div>
 
     <div class="m3-field">
-      <label for="preset-${kind}">Snelle preset</label>
+      <label for="preset-${kind}">${escapeHtml(tr('garage.presetLabel', {}, 'Snelle preset'))}</label>
       <select class="m3-select" id="preset-${kind}" data-vehicle-preset="${kind}">
-        <option value="custom">Aangepast voertuig</option>
+        <option value="custom">${escapeHtml(tr('garage.presetCustom', {}, 'Aangepast voertuig'))}</option>
         ${presets
           .map(
-            (p) => `<option value="${p.id}" ${vehicle.presetId === p.id ? 'selected' : ''}>${escapeHtml(p.name)} (${fmtNum(p.consumption, 1)} L/100km)</option>`
+            (p) => `<option value="${p.id}" ${vehicle.presetId === p.id ? 'selected' : ''}>${escapeHtml(displayName(p.name))} (${fmtNum(p.consumption, 1)} L/100km)</option>`
           )
           .join('')}
       </select>
     </div>
 
     <div class="m3-field">
-      <label for="name-${kind}">Voertuignaam</label>
+      <label for="name-${kind}">${escapeHtml(tr('garage.vehicleNameLabel', {}, 'Voertuignaam'))}</label>
       <input class="m3-input" id="name-${kind}" data-vehicle-field="${kind}:name" type="text" maxlength="${VALIDATION_BOUNDS.maxStringLength}" value="${escapeHtml(vehicle.name)}" />
     </div>
 
     <div class="grid-3">
       <div class="m3-field">
-        <label for="cons-${kind}">Verbruik (L/100km)</label>
+        <label for="cons-${kind}">${escapeHtml(tr('garage.consumptionLabel', {}, 'Verbruik (L/100km)'))}</label>
         <input class="m3-input mono" id="cons-${kind}" data-vehicle-field="${kind}:consumption" type="number" step="${consBounds.step}" min="${consBounds.min}" max="${consBounds.max}" value="${vehicle.consumption}" />
       </div>
       <div class="m3-field">
-        <label for="tank-${kind}">Tankinhoud (L)</label>
+        <label for="tank-${kind}">${escapeHtml(tr('garage.tankLabel', {}, 'Tankinhoud (L)'))}</label>
         <input class="m3-input mono" id="tank-${kind}" data-vehicle-field="${kind}:tankLiters" type="number" step="${tankBounds.step}" min="${tankBounds.min}" max="${tankBounds.max}" value="${vehicle.tankLiters}" />
       </div>
       <div class="m3-field">
-        <label for="fuel-${kind}">Brandstof</label>
+        <label for="fuel-${kind}">${escapeHtml(tr('garage.fuelLabel', {}, 'Brandstof'))}</label>
         <select class="m3-select" id="fuel-${kind}" data-vehicle-field="${kind}:fuelType">
           ${Object.values(FUEL_TYPES_META)
-            .map((ft) => `<option value="${escapeHtml(ft.key)}" ${vehicle.fuelType === ft.key ? 'selected' : ''}>${escapeHtml(ft.label)}</option>`)
+            .map((ft) => {
+              const ftLoc = i18nInst ? i18nInst.tFuelType(ft.key) : ft;
+              return `<option value="${escapeHtml(ft.key)}" ${vehicle.fuelType === ft.key ? 'selected' : ''}>${escapeHtml(ftLoc.label)}</option>`;
+            })
             .join('')}
         </select>
       </div>
@@ -1081,10 +1205,10 @@ function renderVehicleEditorCard(containerId, kind, title, presets, vehicle) {
   `;
 }
 
-function formatChartDate(dateStr, formatter) {
+function formatChartDate(dateStr, style = 'chartShort') {
   const dt = new Date(`${dateStr}T12:00:00`);
   if (Number.isNaN(dt.getTime())) return String(dateStr || '');
-  return formatter.format(dt);
+  return fmtDate(dt, style);
 }
 
 function buildMonotoneSvgPath(pts) {
@@ -1135,13 +1259,15 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
   const wrap = document.getElementById('fuel-trend-chart');
   const slice = series.slice(-daysCount);
   if (slice.length < 2) {
-    wrap.innerHTML = '<p class="card-subtitle">Onvoldoende datapunten.</p>';
+    wrap.innerHTML = `<p class="card-subtitle">${escapeHtml(tr('garage.chartInsufficient', {}, 'Onvoldoende datapunten.'))}</p>`;
     return;
   }
 
+  const i18nInst = getI18n();
   const activeMeta = FUEL_SERIES_META.filter((m) => visibleFuelSeries.has(m.key));
   const effectiveMeta = activeMeta.length ? activeMeta : [FUEL_SERIES_META[0]];
   const primaryMeta = effectiveMeta.find((m) => m.key === 'euro95') || effectiveMeta[0];
+  const primaryLoc = i18nInst ? i18nInst.tFuelType(primaryMeta.key) : primaryMeta;
 
   const allVals = slice.flatMap((p) => effectiveMeta.map((m) => Number(p[m.key] ?? 0)));
   const minVal = Math.floor((Math.min(...allVals) - 0.02) * 20) / 20;
@@ -1163,6 +1289,7 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
 
   // 1. Interactieve serie-pills met koers en delta
   const seriesPillsHtml = FUEL_SERIES_META.map((m) => {
+    const mLoc = i18nInst ? i18nInst.tFuelType(m.key) : m;
     const isVisible = visibleFuelSeries.has(m.key);
     const first = Number(slice[0][m.key] ?? 0);
     const last = Number(slice[slice.length - 1][m.key] ?? 0);
@@ -1172,15 +1299,17 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
     const arrow = delta < -0.004 ? '↓' : delta > 0.004 ? '↑' : '→';
     const deltaTxt =
       Math.abs(delta) < 0.005
-        ? 'Stabiel'
+        ? tr('garage.chartStable', {}, 'Stabiel')
         : `${arrow} ${delta > 0 ? '+' : '-'}${fmtEur(Math.abs(delta), 2)} (${pct > 0 ? '+' : ''}${fmtNum(pct, 1)}%)`;
 
+    const toggleTitle = tr('garage.chartToggleHint', { label: mLoc.label }, `Toon of verberg ${mLoc.label}`);
+
     return `
-      <button class="fuel-series-pill ${isVisible ? 'active' : 'inactive'}" type="button" data-fuel-series="${m.key}" style="--series-color:${m.colorVar};" aria-pressed="${isVisible}" title="Toon of verberg ${escapeHtml(m.label)}">
+      <button class="fuel-series-pill ${isVisible ? 'active' : 'inactive'}" type="button" data-fuel-series="${m.key}" style="--series-color:${m.colorVar};" aria-pressed="${isVisible}" title="${escapeHtml(toggleTitle)}">
         <span class="fuel-series-left">
           <span class="fuel-series-dot"></span>
           <span class="fuel-series-meta">
-            <span class="fuel-series-name">${escapeHtml(m.label)}</span>
+            <span class="fuel-series-name">${escapeHtml(mLoc.label)}</span>
             <strong class="fuel-series-price mono">${fmtEur(last, 3)}</strong>
           </span>
         </span>
@@ -1232,14 +1361,14 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
     );
   }
 
-  // 4. HTML X-as labels (5 Nederlandse datums)
+  // 4. HTML X-as labels
   const lastIdx = slice.length - 1;
   const rawTickIndices = [0, Math.round(lastIdx * 0.25), Math.round(lastIdx * 0.5), Math.round(lastIdx * 0.75), lastIdx];
   const tickIndices = [...new Set(rawTickIndices)].sort((a, b) => a - b);
   const xLabelsHtml = tickIndices
     .map((idx, pos) => {
       const edgeCls = pos === 0 ? 'edge-start' : pos === tickIndices.length - 1 ? 'edge-end' : '';
-      return `<span class="fuel-x-label ${edgeCls}" style="left:${xPct(idx).toFixed(3)}%;">${escapeHtml(formatChartDate(slice[idx].date, CHART_DATE_SHORT))}</span>`;
+      return `<span class="fuel-x-label ${edgeCls}" style="left:${xPct(idx).toFixed(3)}%;">${escapeHtml(formatChartDate(slice[idx].date, 'chartShort'))}</span>`;
     })
     .join('');
 
@@ -1262,7 +1391,7 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
       <div class="fuel-plot-grid">
         <div class="fuel-y-axis" aria-hidden="true">${yLabelsHtml.join('')}</div>
 
-        <div class="fuel-plot-stage" id="fuel-plot-stage" role="img" aria-label="Brandstofprijstrend over ${slice.length} dagen">
+        <div class="fuel-plot-stage" id="fuel-plot-stage" role="img" aria-label="${escapeHtml(tr('garage.chartAria', { days: slice.length }, `Brandstofprijstrend over ${slice.length} dagen`))}">
           <div class="fuel-svg-clip">
             <svg class="fuel-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
               <defs>
@@ -1290,11 +1419,11 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
       </div>
 
       <div class="fuel-chart-summary">
-        <span><strong>${escapeHtml(primaryMeta.shortLabel)}</strong> · ${slice.length} dagen</span>
+        <span><strong>${escapeHtml(primaryLoc.shortLabel)}</strong> · ${escapeHtml(tr('garage.chartSummaryDays', { days: slice.length }, `${slice.length} dagen`))}</span>
         <div class="fuel-summary-stats">
-          <span>Laagste: <strong class="mono">${fmtEur(minPt.val, 3)}</strong> (${escapeHtml(formatChartDate(minPt.date, CHART_DATE_SHORT))})</span>
-          <span>Gemiddeld: <strong class="mono">${fmtEur(avgVal, 3)}</strong></span>
-          <span>Hoogste: <strong class="mono">${fmtEur(maxPt.val, 3)}</strong> (${escapeHtml(formatChartDate(maxPt.date, CHART_DATE_SHORT))})</span>
+          <span>${escapeHtml(tr('garage.chartLow', {}, 'Laagste:'))} <strong class="mono">${fmtEur(minPt.val, 3)}</strong> (${escapeHtml(formatChartDate(minPt.date, 'chartShort'))})</span>
+          <span>${escapeHtml(tr('garage.chartAvg', {}, 'Gemiddeld:'))} <strong class="mono">${fmtEur(avgVal, 3)}</strong></span>
+          <span>${escapeHtml(tr('garage.chartHigh', {}, 'Hoogste:'))} <strong class="mono">${fmtEur(maxPt.val, 3)}</strong> (${escapeHtml(formatChartDate(maxPt.date, 'chartShort'))})</span>
         </div>
       </div>
     </div>
@@ -1333,18 +1462,19 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
     tooltip.dataset.align = idx > slice.length * 0.58 ? 'right' : 'left';
     tooltip.style.left = `${xLeftPct}%`;
     tooltip.innerHTML = `
-      <div class="fuel-tooltip-date">${escapeHtml(formatChartDate(pt.date, CHART_DATE_LONG))}</div>
+      <div class="fuel-tooltip-date">${escapeHtml(formatChartDate(pt.date, 'chartLong'))}</div>
       ${effectiveMeta
-        .map(
-          (m) => `
+        .map((m) => {
+          const mLoc = i18nInst ? i18nInst.tFuelType(m.key) : m;
+          return `
           <div class="fuel-tooltip-row">
             <span class="fuel-tooltip-label">
               <span class="fuel-tooltip-swatch" style="background:${m.colorVar};"></span>
-              <span>${escapeHtml(m.shortLabel)}</span>
+              <span>${escapeHtml(mLoc.shortLabel)}</span>
             </span>
             <strong class="mono">${fmtEur(pt[m.key], 3)}</strong>
-          </div>`
-        )
+          </div>`;
+        })
         .join('')}
     `;
     tooltip.hidden = false;
@@ -1381,35 +1511,37 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
   function renderWardrobeItemCard(it, zoneCfg, isGoretex) {
   const customRange = formatItemCustomRange(it);
   const rainToggleLabel =
-    it.rainRating === 'light_shower' ? '🌦️ Kort buitje oké' : '☀️ Alleen droog';
+    it.rainRating === 'light_shower'
+      ? tr('wardrobe.pillLightShower', {}, '🌦️ Kort buitje oké')
+      : tr('wardrobe.pillDryOnly', {}, '☀️ Alleen droog');
   return `
     <div class="wardrobe-item-card ${isGoretex ? 'goretex' : ''}">
       <div class="wardrobe-item-top">
-        <strong class="wardrobe-item-name">${isGoretex ? '💧 ' : ''}${escapeHtml(it.label)}</strong>
+        <strong class="wardrobe-item-name">${isGoretex ? '💧 ' : ''}${escapeHtml(displayName(it.label))}</strong>
         <div class="wardrobe-item-actions">
-          <button class="wardrobe-icon-btn" type="button" data-item-edit="${escapeHtml(it.id)}" title="Naam, eigenschappen of temperatuurbereik bewerken">✏️</button>
-          <button class="wardrobe-icon-btn danger" type="button" data-item-delete="${escapeHtml(it.id)}" title="Verwijder uit kast">×</button>
+          <button class="wardrobe-icon-btn" type="button" data-item-edit="${escapeHtml(it.id)}" title="${escapeHtml(tr('wardrobe.pillEditTitle', {}, 'Naam, eigenschappen of temperatuurbereik bewerken'))}">✏️</button>
+          <button class="wardrobe-icon-btn danger" type="button" data-item-delete="${escapeHtml(it.id)}" title="${escapeHtml(tr('wardrobe.pillDeleteTitle', {}, 'Verwijder uit kast'))}">×</button>
         </div>
       </div>
       <div class="wardrobe-item-pills">
         ${
           isGoretex
-            ? '<span class="wardrobe-mini-pill wp-badge">Gore-Tex / 100%</span>'
-            : `<button class="wardrobe-mini-pill ${it.rainRating === 'light_shower' ? 'active' : ''}" type="button" data-item-toggle="${escapeHtml(it.id)}:rainRating" title="Wissel tussen alleen droog en kort buitje (5–10 min)">${rainToggleLabel}</button>`
+            ? `<span class="wardrobe-mini-pill wp-badge">${escapeHtml(tr('wardrobe.pillGoretex', {}, 'Gore-Tex / 100%'))}</span>`
+            : `<button class="wardrobe-mini-pill ${it.rainRating === 'light_shower' ? 'active' : ''}" type="button" data-item-toggle="${escapeHtml(it.id)}:rainRating" title="${escapeHtml(tr('wardrobe.pillRainToggleTitle', {}, 'Wissel tussen alleen droog en kort buitje (5–10 min)'))}">${escapeHtml(rainToggleLabel)}</button>`
         }
         ${
           zoneCfg.canHaveRemovableThermal
-            ? `<button class="wardrobe-mini-pill ${it.removableThermal ? 'active' : ''}" type="button" data-item-toggle="${escapeHtml(it.id)}:removableThermal" title="Uitneembare thermovoering (verruimt naar 1 seizoen kouder)">+ Thermo</button>`
+            ? `<button class="wardrobe-mini-pill ${it.removableThermal ? 'active' : ''}" type="button" data-item-toggle="${escapeHtml(it.id)}:removableThermal" title="${escapeHtml(tr('wardrobe.pillThermalTitle', {}, 'Uitneembare thermovoering (verruimt naar 1 seizoen kouder)'))}">${escapeHtml(tr('wardrobe.pillThermal', {}, '+ Thermo'))}</button>`
             : ''
         }
         ${
           zoneCfg.canBeHeated
-            ? `<button class="wardrobe-mini-pill ${it.heated ? 'active-warm' : ''}" type="button" data-item-toggle="${escapeHtml(it.id)}:heated" title="Elektrisch verwarmd">🔥 Verwarmd</button>`
+            ? `<button class="wardrobe-mini-pill ${it.heated ? 'active-warm' : ''}" type="button" data-item-toggle="${escapeHtml(it.id)}:heated" title="${escapeHtml(tr('wardrobe.pillHeatedTitle', {}, 'Elektrisch verwarmd'))}">${escapeHtml(tr('wardrobe.pillHeated', {}, '🔥 Verwarmd'))}</button>`
             : ''
         }
         ${
           customRange
-            ? `<button class="wardrobe-mini-pill active mono" type="button" data-item-edit="${escapeHtml(it.id)}" title="Eigen temperatuurbereik">${escapeHtml(customRange)}</button>`
+            ? `<button class="wardrobe-mini-pill active mono" type="button" data-item-edit="${escapeHtml(it.id)}" title="${escapeHtml(tr('wardrobe.pillCustomRangeTitle', {}, 'Eigen temperatuurbereik'))}">${escapeHtml(customRange)}</button>`
             : ''
         }
       </div>
@@ -1421,6 +1553,7 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
   const { profile } = ctx;
   const wardrobe = getNormalizedWardrobe(profile);
   const t = wardrobe.tempThresholds;
+  const i18nInst = getI18n();
 
   // 1. Startpresets
   const presetsWrap = document.getElementById('wardrobe-presets-row');
@@ -1428,9 +1561,10 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
     presetsWrap.innerHTML = Object.values(WARDROBE_PRESETS)
       .map((preset) => {
         const active = isPresetActive(wardrobe, preset);
+        const pLoc = i18nInst ? i18nInst.tPreset(preset.id) : preset;
         return `
-          <button class="m3-chip ${active ? 'selected' : ''}" type="button" data-wardrobe-preset="${preset.id}" title="${escapeHtml(preset.desc)}">
-            <span>${escapeHtml(preset.label)}</span>
+          <button class="m3-chip ${active ? 'selected' : ''}" type="button" data-wardrobe-preset="${preset.id}" title="${escapeHtml(pLoc.desc)}">
+            <span>${escapeHtml(pLoc.label)}</span>
           </button>
         `;
       })
@@ -1442,15 +1576,15 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
   if (coverageWrap) {
     const coverage = computeWardrobeCoverage(wardrobe);
     const statusMap = {
-      optimal: { cls: 'status-green', txt: 'Volledig' },
-      layered: { cls: 'status-blue', txt: 'Met laag' },
-      compromise: { cls: 'status-yellow', txt: 'Compromis' },
-      missing: { cls: 'status-red', txt: 'Ontbreekt' },
+      optimal: { cls: 'status-green', txt: tr('wardrobe.covStatusOptimal', {}, 'Volledig') },
+      layered: { cls: 'status-blue', txt: tr('wardrobe.covStatusLayered', {}, 'Met laag') },
+      compromise: { cls: 'status-yellow', txt: tr('wardrobe.covStatusCompromise', {}, 'Compromis') },
+      missing: { cls: 'status-red', txt: tr('wardrobe.covStatusMissing', {}, 'Ontbreekt') },
     };
     const rainCols = [
-      { id: 'DRY', label: '☀️ Droog' },
-      { id: 'LIGHT_RAIN', label: '🌦️ Klein buitje' },
-      { id: 'REAL_RAIN', label: '🌧️ Echte regen' },
+      { id: 'DRY', label: tr('wardrobe.covDry', {}, '☀️ Droog') },
+      { id: 'LIGHT_RAIN', label: tr('wardrobe.covLight', {}, '🌦️ Klein buitje') },
+      { id: 'REAL_RAIN', label: tr('wardrobe.covReal', {}, '🌧️ Echte regen') },
     ];
     coverageWrap.innerHTML = coverage
       .map((row) => {
@@ -1458,11 +1592,13 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
           .map((rc) => {
             const c = row.cells[rc.id];
             const sm = statusMap[c.status] || statusMap.missing;
-            const titleHint = c.missingLabels.length ? `Let op / ontbreekt: ${c.missingLabels.join(', ')}` : 'Alle 4 zones gedekt';
+            const titleHint = c.missingLabels.length
+              ? tr('wardrobe.covHintWarn', { items: c.missingLabels.join(', ') }, `Let op of ontbreekt: ${c.missingLabels.join(', ')}`)
+              : tr('wardrobe.covHintAll', {}, 'Alle 4 zones gedekt');
             return `
               <div class="coverage-cell" title="${escapeHtml(titleHint)}">
-                <span class="coverage-rain-label">${rc.label}</span>
-                <span class="status-badge ${sm.cls}">${sm.txt} (${c.coveredCount}/4)</span>
+                <span class="coverage-rain-label">${escapeHtml(rc.label)}</span>
+                <span class="status-badge ${sm.cls}">${escapeHtml(sm.txt)} (${c.coveredCount}/4)</span>
               </div>
             `;
           })
@@ -1484,8 +1620,12 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
   if (midSlider) midSlider.value = String(t.midMaxC);
   const winterLabel = document.getElementById('label-winter-max');
   const midLabel = document.getElementById('label-mid-max');
-  if (winterLabel) winterLabel.textContent = `< ${t.winterMaxC} °C = Winter`;
-  if (midLabel) midLabel.textContent = `${t.winterMaxC} – ${t.midMaxC} °C · > ${t.midMaxC} °C zomer`;
+  if (winterLabel) {
+    winterLabel.textContent = tr('wardrobe.winterMaxValue', { t: t.winterMaxC }, `< ${t.winterMaxC} °C = Winter`);
+  }
+  if (midLabel) {
+    midLabel.textContent = tr('wardrobe.midMaxValue', { w: t.winterMaxC, m: t.midMaxC }, `${t.winterMaxC} – ${t.midMaxC} °C · > ${t.midMaxC} °C zomer`);
+  }
 
   // 4. 4-Zone 3x2 Matrix (Zomer/Mid/Winter x Regulier/Gore-Tex)
   const zonesWrap = document.getElementById('wardrobe-zones-wrap');
@@ -1495,10 +1635,22 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
       mid: `${t.winterMaxC}–${t.midMaxC} °C`,
       winter: `< ${t.winterMaxC} °C`,
     };
+    const quickRegTxt = tr('wardrobe.quickAddRegular', {}, '+ Regulier toevoegen');
+    const quickWpTxt = tr('wardrobe.quickAddWaterproof', {}, '+ Gore-Tex toevoegen');
+    const headSeasonTxt = tr('wardrobe.matrixHeadSeason', {}, 'Seizoen');
+    const headRegTxt = tr('wardrobe.matrixHeadRegular', {}, '☀️ / 🌦️ Regulier (droog of kort buitje)');
+    const headWpTxt = tr('wardrobe.matrixHeadWaterproof', {}, '💧 Waterdicht (Gore-Tex)');
+
     zonesWrap.innerHTML = WARDROBE_CONFIG.zones.map((zoneCfg) => {
+      const zLoc = i18nInst ? i18nInst.tZone(zoneCfg.id) : zoneCfg;
       const zoneItems = wardrobe.items.filter((it) => it.zone === zoneCfg.id);
+      const countBadge =
+        zoneItems.length === 1
+          ? tr('wardrobe.itemSingular', { count: 1 }, '1 item')
+          : tr('wardrobe.itemPlural', { count: zoneItems.length }, `${zoneItems.length} items`);
       const rowsHtml = WARDROBE_CONFIG.seasons
         .map((seasonCfg) => {
+          const sLoc = i18nInst ? i18nInst.tSeason(seasonCfg.id) : seasonCfg.label;
           const regularItems = zoneItems.filter(
             (it) => it.season === seasonCfg.id && it.rainRating !== 'waterproof'
           );
@@ -1508,16 +1660,16 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
 
           const regularCellHtml = regularItems.length
             ? regularItems.map((it) => renderWardrobeItemCard(it, zoneCfg, false)).join('')
-            : `<button class="wardrobe-add-cell-btn" type="button" data-wardrobe-quick-add="${zoneCfg.id}:${seasonCfg.id}:regular">+ Regulier toevoegen</button>`;
+            : `<button class="wardrobe-add-cell-btn" type="button" data-wardrobe-quick-add="${zoneCfg.id}:${seasonCfg.id}:regular">${escapeHtml(quickRegTxt)}</button>`;
 
           const wpCellHtml = wpItems.length
             ? wpItems.map((it) => renderWardrobeItemCard(it, zoneCfg, true)).join('')
-            : `<button class="wardrobe-add-cell-btn goretex" type="button" data-wardrobe-quick-add="${zoneCfg.id}:${seasonCfg.id}:waterproof">+ Gore-Tex toevoegen</button>`;
+            : `<button class="wardrobe-add-cell-btn goretex" type="button" data-wardrobe-quick-add="${zoneCfg.id}:${seasonCfg.id}:waterproof">${escapeHtml(quickWpTxt)}</button>`;
 
           return `
             <div class="wardrobe-matrix-row">
               <div class="wardrobe-season-label">
-                <strong>${seasonCfg.emoji} ${escapeHtml(seasonCfg.label)}</strong>
+                <strong>${seasonCfg.emoji} ${escapeHtml(sLoc)}</strong>
                 <span class="mono" style="font-size:0.74rem; color:var(--md-sys-color-on-surface-variant);">${escapeHtml(seasonRanges[seasonCfg.id])}</span>
               </div>
               <div class="wardrobe-cell">${regularCellHtml}</div>
@@ -1532,16 +1684,16 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
           <div class="card-header" style="align-items:center;">
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
               <span style="font-size:1.35rem;">${zoneCfg.emoji}</span>
-              <strong style="font-size:1rem;">${escapeHtml(zoneCfg.label)}</strong>
-              <span class="status-badge status-neutral mono">${zoneItems.length} item${zoneItems.length === 1 ? '' : 's'}</span>
+              <strong style="font-size:1rem;">${escapeHtml(zLoc.label)}</strong>
+              <span class="status-badge status-neutral mono">${escapeHtml(countBadge)}</span>
             </div>
-            <button class="m3-btn m3-btn-tonal" style="height:34px; padding:0 14px; font-size:0.8rem;" type="button" data-wardrobe-add-zone="${zoneCfg.id}">+ Extra ${escapeHtml(zoneCfg.singular.toLowerCase())}</button>
+            <button class="m3-btn m3-btn-tonal" style="height:34px; padding:0 14px; font-size:0.8rem;" type="button" data-wardrobe-add-zone="${zoneCfg.id}">${escapeHtml(tr('wardrobe.addZoneItem', { item: zLoc.singular.toLowerCase() }, `+ Extra ${zoneCfg.singular.toLowerCase()}`))}</button>
           </div>
           <div class="wardrobe-matrix">
             <div class="wardrobe-matrix-head">
-              <span>Seizoen</span>
-              <span>☀️ / 🌦️ Regulier (droog of kort buitje)</span>
-              <span>💧 Waterdicht (Gore-Tex)</span>
+              <span>${escapeHtml(headSeasonTxt)}</span>
+              <span>${escapeHtml(headRegTxt)}</span>
+              <span>${escapeHtml(headWpTxt)}</span>
             </div>
             ${rowsHtml}
           </div>
@@ -1555,13 +1707,15 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
   if (extrasWrap) {
     extrasWrap.innerHTML = WARDROBE_CONFIG.extrasGroups
       .map((grp) => {
+        const grpTitle = i18nInst ? i18nInst.tExtraGroup(grp.id) : grp.title;
         const chipsHtml = grp.items
           .map((g) => {
             const owned = Boolean(wardrobe.extras[g.id]);
+            const extraLabel = i18nInst ? i18nInst.tExtra(g.id) : g.label;
             return `
               <button class="m3-chip ${owned ? 'selected' : ''}" type="button" data-wardrobe-extra="${g.id}">
                 <span>${g.emoji}</span>
-                <span>${escapeHtml(g.label)}</span>
+                <span>${escapeHtml(extraLabel)}</span>
                 ${owned ? '<strong>✓</strong>' : ''}
               </button>
             `;
@@ -1569,7 +1723,7 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
           .join('');
         return `
           <div class="wardrobe-extras-group">
-            <p class="card-subtitle" style="margin-bottom:8px; font-weight:700;">${escapeHtml(grp.title)}</p>
+            <p class="card-subtitle" style="margin-bottom:8px; font-weight:700;">${escapeHtml(grpTitle)}</p>
             <div class="gear-toggle-grid">${chipsHtml}</div>
           </div>
         `;
@@ -1583,8 +1737,8 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
   const zoneCfg = WARDROBE_CONFIG.zones.find((z) => z.id === zoneId) || WARDROBE_CONFIG.zones[0];
 
   document.getElementById('wardrobe-dialog-title').textContent = isNew
-    ? 'Nieuw kledingstuk toevoegen'
-    : 'Kledingstuk bewerken';
+    ? tr('wardrobeDialog.titleAdd', {}, 'Nieuw kledingstuk toevoegen')
+    : tr('wardrobeDialog.titleEdit', {}, 'Kledingstuk bewerken');
   document.getElementById('wardrobe-item-id').value = item?.id || '';
   document.getElementById('wardrobe-item-zone').value = zoneId;
   document.getElementById('wardrobe-item-label').value = item?.label || '';
@@ -1602,6 +1756,10 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
 
   function renderProfilesView(ctx) {
   const { state, profile } = ctx;
+  const i18nInst = getI18n();
+  const activeBadgeTxt = tr('profiles.activeBadge', {}, 'Actief');
+  const deleteBtnTxt = tr('profiles.deleteBtn', {}, 'Verwijder');
+  const tolSelTxt = tr('profiles.tolSelected', {}, 'Gekozen');
 
   // Profile cards
   document.getElementById('profiles-list').innerHTML = state.profiles
@@ -1613,20 +1771,20 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
         <div class="profile-card ${isActive ? 'active' : ''}" data-select-profile="${escapeHtml(p.id)}">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
             <div>
-              <strong>${escapeHtml(p.name)}</strong>
-              <div style="font-size:0.78rem; color:var(--md-sys-color-on-surface-variant);">${escapeHtml(p.riderTag)}</div>
+              <strong>${escapeHtml(displayName(p.name))}</strong>
+              <div style="font-size:0.78rem; color:var(--md-sys-color-on-surface-variant);">${escapeHtml(displayName(p.riderTag))}</div>
             </div>
-            ${isActive ? '<span class="status-badge status-green">Actief</span>' : ''}
+            ${isActive ? `<span class="status-badge status-green">${escapeHtml(activeBadgeTxt)}</span>` : ''}
           </div>
           <div style="font-size:0.8rem; color:var(--md-sys-color-on-surface-variant);">
             <div>🛣️ ${escapeHtml(p.route.origin.name)} → ${escapeHtml(p.route.destination.name)} (${p.route.morningTime} / ${p.route.eveningTime})</div>
-            <div>🏍️ ${escapeHtml(p.garage.motorcycle.name)} (${fmtNum(p.garage.motorcycle.consumption, 1)} L/100km)</div>
-            <div>🧥 ${totalItems} kledingstukken (${wpCount} Gore-Tex)</div>
+            <div>🏍️ ${escapeHtml(displayName(p.garage.motorcycle.name))} (${fmtNum(p.garage.motorcycle.consumption, 1)} L/100km)</div>
+            <div>🧥 ${escapeHtml(tr('profiles.itemsCount', { total: totalItems, wp: wpCount }, `${totalItems} kledingstukken (${wpCount} Gore-Tex)`))}</div>
           </div>
           ${
             state.profiles.length > 1
               ? `<div style="display:flex; justify-content:flex-end;">
-                   <button class="m3-btn m3-btn-text" style="height:30px; font-size:0.78rem; color:var(--m3-status-red-main);" type="button" data-delete-profile="${escapeHtml(p.id)}">Verwijder</button>
+                   <button class="m3-btn m3-btn-text" style="height:30px; font-size:0.78rem; color:var(--m3-status-red-main);" type="button" data-delete-profile="${escapeHtml(p.id)}">${escapeHtml(deleteBtnTxt)}</button>
                  </div>`
               : ''
           }
@@ -1650,11 +1808,11 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
     const activeExtras = Object.values(w.extras).filter(Boolean).length;
     summaryEl.innerHTML = `
       <div class="gear-toggle-grid">
-        <span class="status-badge status-neutral mono">👕 ${totalCount} items totaal</span>
-        <span class="status-badge status-blue mono">💧 ${wpCount} waterdicht (Gore-Tex)</span>
-        <span class="status-badge status-neutral mono">☀️ ${regCount} regulier</span>
-        <span class="status-badge status-neutral mono">☔ ${activeExtras} extra lagen/opties</span>
-        <span class="status-badge status-neutral mono">🌡️ Winter &lt; ${w.tempThresholds.winterMaxC}° · Mid ${w.tempThresholds.winterMaxC}–${w.tempThresholds.midMaxC}° · Zomer &gt; ${w.tempThresholds.midMaxC}°</span>
+        <span class="status-badge status-neutral mono">${escapeHtml(tr('profiles.summaryItems', { count: totalCount }, `👕 ${totalCount} items totaal`))}</span>
+        <span class="status-badge status-blue mono">${escapeHtml(tr('profiles.summaryWaterproof', { count: wpCount }, `💧 ${wpCount} waterdicht (Gore-Tex)`))}</span>
+        <span class="status-badge status-neutral mono">${escapeHtml(tr('profiles.summaryRegular', { count: regCount }, `☀️ ${regCount} regulier`))}</span>
+        <span class="status-badge status-neutral mono">${escapeHtml(tr('profiles.summaryExtras', { count: activeExtras }, `☔ ${activeExtras} extra lagen en opties`))}</span>
+        <span class="status-badge status-neutral mono">${escapeHtml(tr('profiles.summaryBounds', { w: w.tempThresholds.winterMaxC, m: w.tempThresholds.midMaxC }, `🌡️ Winter < ${w.tempThresholds.winterMaxC}° · Mid ${w.tempThresholds.winterMaxC}–${w.tempThresholds.midMaxC}° · Zomer > ${w.tempThresholds.midMaxC}°`))}</span>
       </div>
     `;
   }
@@ -1664,13 +1822,14 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
     document.getElementById(containerId).innerHTML = Object.values(TRIP_RAIN_TOLERANCES)
       .map((tol) => {
         const active = currentId === tol.id;
+        const tolLoc = i18nInst ? i18nInst.tTolerance(tol.id) : tol;
         return `
           <button class="tolerance-option ${active ? 'active' : ''}" type="button" data-trip-tolerance="${direction}:${tol.id}">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-              <strong style="font-size:0.88rem;">${escapeHtml(tol.label)}</strong>
-              ${active ? '<span class="status-badge status-blue">Gekozen</span>' : ''}
+              <strong style="font-size:0.88rem;">${escapeHtml(tolLoc.label)}</strong>
+              ${active ? `<span class="status-badge status-blue">${escapeHtml(tolSelTxt)}</span>` : ''}
             </div>
-            <span style="font-size:0.78rem; color:var(--md-sys-color-on-surface-variant);">${escapeHtml(tol.desc)}</span>
+            <span style="font-size:0.78rem; color:var(--md-sys-color-on-surface-variant);">${escapeHtml(tolLoc.desc)}</span>
           </button>
         `;
       })
@@ -1683,20 +1842,32 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
   document.getElementById('slider-min-temp').value = String(profile.preferences.minTemp);
   document.getElementById('label-min-temp').textContent = `${profile.preferences.minTemp} °C`;
   document.getElementById('slider-max-gusts').value = String(profile.preferences.maxGusts);
-  document.getElementById('label-max-gusts').textContent = `${profile.preferences.maxGusts} km/u`;
+  document.getElementById('label-max-gusts').textContent = `${profile.preferences.maxGusts} ${tr('cockpit.unitKmh', {}, 'km/u')}`;
 }
 
   function renderSimpleMode(ctx) {
   const { dayScore, profile, fuelComparison, dayMode, state } = ctx;
   const hidePoints = Boolean(state?.settings?.hideIntermediateScores);
+  const kmhUnit = tr('cockpit.unitKmh', {}, 'km/u');
+  const dayWord =
+    dayMode === 'next_workday'
+      ? tr('topbar.nextWorkday', {}, 'Volgende werkdag')
+      : tr('topbar.today', {}, 'Vandaag');
   document.getElementById('simple-route-label').textContent =
-    `${profile.route.origin.name} → ${profile.route.destination.name} · ${dayMode === 'next_workday' ? 'Volgende werkdag' : 'Vandaag'}`;
+    `${profile.route.origin.name} → ${profile.route.destination.name} · ${dayWord}`;
 
   const wp = dayScore.weakestTrip?.weakestCheckpoint;
+  const morningScore = hidePoints
+    ? verdictLabel(dayScore.morningTrip.verdict)
+    : tr('cockpit.scorePts', { score: dayScore.morningTrip.score }, `${dayScore.morningTrip.score} pt`);
+  const eveningScore = hidePoints
+    ? verdictLabel(dayScore.eveningTrip.verdict)
+    : tr('cockpit.scorePts', { score: dayScore.eveningTrip.score }, `${dayScore.eveningTrip.score} pt`);
+
   document.getElementById('simple-hero-content').innerHTML = `
     <div style="display:flex; align-items:center; justify-content:space-between; gap:24px; flex-wrap:wrap;">
       <div>
-        <div style="font-size:0.9rem; font-weight:800; letter-spacing:0.08em; text-transform:uppercase; opacity:0.8;">Grip Score</div>
+        <div style="font-size:0.9rem; font-weight:800; letter-spacing:0.08em; text-transform:uppercase; opacity:0.8;">${escapeHtml(tr('simple.scoreLabel', {}, 'Grip Score'))}</div>
         <div class="mono" style="font-size:clamp(4rem, 11vw, 7rem); font-weight:800; line-height:0.95;">${dayScore.score}<span style="font-size:0.32em; opacity:0.7;">/100</span></div>
       </div>
       <div style="flex:1; min-width:240px;">
@@ -1707,19 +1878,19 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
 
     <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px;">
       <div class="m3-card elevated">
-        <strong>Heenrit (${escapeHtml(dayScore.morningTrip.departureClock)})</strong>
-        <div class="mono" style="font-size:1.4rem; font-weight:800;">${hidePoints ? verdictLabel(dayScore.morningTrip.verdict) : `${dayScore.morningTrip.score} pt`} · ${fmtNum(dayScore.morningTrip.summary.maxRainMm, 1)} mm</div>
-        <span class="card-subtitle">Min ${fmtNum(dayScore.morningTrip.summary.minTemp, 1)} °C · Stoot ${Math.round(dayScore.morningTrip.summary.maxGustsKmh)} km/u</span>
+        <strong>${escapeHtml(tr('simple.morningTitle', { time: dayScore.morningTrip.departureClock }, `Heenrit (${dayScore.morningTrip.departureClock})`))}</strong>
+        <div class="mono" style="font-size:1.4rem; font-weight:800;">${escapeHtml(morningScore)} · ${fmtNum(dayScore.morningTrip.summary.maxRainMm, 1)} mm</div>
+        <span class="card-subtitle">${escapeHtml(tr('simple.minGustStats', { temp: fmtNum(dayScore.morningTrip.summary.minTemp, 1), gusts: Math.round(dayScore.morningTrip.summary.maxGustsKmh) }, `Min ${fmtNum(dayScore.morningTrip.summary.minTemp, 1)} °C · Stoot ${Math.round(dayScore.morningTrip.summary.maxGustsKmh)} ${kmhUnit}`))}</span>
       </div>
       <div class="m3-card elevated">
-        <strong>Terugrit (${escapeHtml(dayScore.eveningTrip.departureClock)})</strong>
-        <div class="mono" style="font-size:1.4rem; font-weight:800;">${hidePoints ? verdictLabel(dayScore.eveningTrip.verdict) : `${dayScore.eveningTrip.score} pt`} · ${fmtNum(dayScore.eveningTrip.summary.maxRainMm, 1)} mm</div>
-        <span class="card-subtitle">Min ${fmtNum(dayScore.eveningTrip.summary.minTemp, 1)} °C · Stoot ${Math.round(dayScore.eveningTrip.summary.maxGustsKmh)} km/u</span>
+        <strong>${escapeHtml(tr('simple.eveningTitle', { time: dayScore.eveningTrip.departureClock }, `Terugrit (${dayScore.eveningTrip.departureClock})`))}</strong>
+        <div class="mono" style="font-size:1.4rem; font-weight:800;">${escapeHtml(eveningScore)} · ${fmtNum(dayScore.eveningTrip.summary.maxRainMm, 1)} mm</div>
+        <span class="card-subtitle">${escapeHtml(tr('simple.minGustStats', { temp: fmtNum(dayScore.eveningTrip.summary.minTemp, 1), gusts: Math.round(dayScore.eveningTrip.summary.maxGustsKmh) }, `Min ${fmtNum(dayScore.eveningTrip.summary.minTemp, 1)} °C · Stoot ${Math.round(dayScore.eveningTrip.summary.maxGustsKmh)} ${kmhUnit}`))}</span>
       </div>
       <div class="m3-card elevated">
-        <strong>Zwakste 15m punt</strong>
+        <strong>${escapeHtml(tr('simple.weakestTitle', {}, 'Zwakste 15m punt'))}</strong>
         <div style="font-size:1.05rem; font-weight:800;">${wp ? `${escapeHtml(wp.clockTime)} (${escapeHtml(wp.areaLabel)})` : '--'}</div>
-        <span class="card-subtitle">Grip ${dayScore.weakestTrip.summary.minGripPercent}% · Ritkosten ${fmtEur(fuelComparison.moto.roundTripCost)}/dag</span>
+        <span class="card-subtitle">${escapeHtml(tr('simple.gripTripCost', { pct: dayScore.weakestTrip.summary.minGripPercent, cost: fmtEur(fuelComparison.moto.roundTripCost) }, `Grip ${dayScore.weakestTrip.summary.minGripPercent}% · Ritkosten ${fmtEur(fuelComparison.moto.roundTripCost)}/dag`))}</span>
       </div>
     </div>
 
@@ -1740,14 +1911,21 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
 
   function formatCacheBadge(status) {
   const map = {
-    memory: { cls: 'status-green', label: '⚡ Geheugencache (L1)' },
-    storage: { cls: 'status-blue', label: '💾 Lokale cache (L2 · 0 API calls)' },
-    network: { cls: 'status-neutral', label: '🌐 Live opgehaald' },
-    local: { cls: 'status-neutral', label: '📍 Lokaal traject' },
-    fallback: { cls: 'status-yellow', label: '🛡️ Offline fallback' },
+    memory: { cls: 'status-green', label: tr('guide.cacheMemory', {}, '⚡ Geheugencache (L1)') },
+    storage: { cls: 'status-blue', label: tr('guide.cacheStorage', {}, '💾 Lokale cache (L2 · 0 API calls)') },
+    network: { cls: 'status-neutral', label: tr('guide.cacheNetwork', {}, '🌐 Live opgehaald') },
+    local: { cls: 'status-neutral', label: tr('guide.cacheLocal', {}, '📍 Lokaal traject') },
+    fallback: { cls: 'status-yellow', label: tr('guide.cacheFallback', {}, '🛡️ Offline fallback') },
   };
   const info = map[status] || map.network;
-  return `<span class="status-badge ${info.cls}">${info.label}</span>`;
+  return `<span class="status-badge ${info.cls}">${escapeHtml(info.label)}</span>`;
+}
+
+  function formatGranularityLabel(rawGran) {
+  if (rawGran === '15-min KNMI') return tr('weatherService.granularity15m', {}, '15-min KNMI');
+  if (rawGran === 'Uurdata') return tr('weatherService.granularityHourly', {}, 'Uurdata');
+  if (rawGran === 'Standaard') return tr('weatherService.granularityDefault', {}, 'Standaard');
+  return rawGran || tr('weatherService.granularity15m', {}, '15-min KNMI');
 }
 
   function renderGuideView(ctx, options = {}) {
@@ -1756,6 +1934,8 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
   const category = options.category || 'all';
   const rawQuery = String(options.query || '').trim();
   const qLower = rawQuery.toLowerCase();
+  const i18nInst = getI18n();
+  const lang = i18nInst ? i18nInst.getLanguage() : 'nl';
 
   document.querySelectorAll('#guide-category-bar [data-guide-category]').forEach((btn) => {
     const isActive = btn.dataset.guideCategory === category;
@@ -1804,17 +1984,17 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
                     <div>
                       <div style="font-weight:700; font-size:0.86rem;">${d.isInstantNoGo ? '🛑 ' : ''}${escapeHtml(d.title)}</div>
                       <div style="font-size:0.78rem; color:var(--md-sys-color-on-surface-variant);">${escapeHtml(d.desc)}</div>
-                      ${d.contextLabel ? `<div style="font-size:0.74rem; opacity:0.75;">Checkpoint: ${escapeHtml(d.contextLabel)}</div>` : ''}
+                      ${d.contextLabel ? `<div style="font-size:0.74rem; opacity:0.75;">${escapeHtml(tr('guide.checkpointPrefix', { label: d.contextLabel }, `Checkpoint: ${d.contextLabel}`))}</div>` : ''}
                     </div>
-                    <strong class="mono" style="color:var(--m3-status-red-main);">${Number(d.points)} pt</strong>
+                    <strong class="mono" style="color:var(--m3-status-red-main);">${escapeHtml(tr('guide.ptsSuffix', { pts: Number(d.points) }, `${Number(d.points)} pt`))}</strong>
                   </div>`
                   )
                   .join('')
-              : '<div class="deduction-row"><span>✓ Geen aftrekposten op het zwakste 15-minuten punt.</span><strong class="mono">0 pt</strong></div>'
+              : `<div class="deduction-row"><span>${escapeHtml(tr('guide.noDeductions', {}, '✓ Geen aftrekposten op het zwakste 15-minuten punt.'))}</span><strong class="mono">${escapeHtml(tr('guide.ptsSuffix', { pts: 0 }, '0 pt'))}</strong></div>`
           }
           ${
             bestAlt
-              ? `<div style="font-size:0.8rem; padding-top:4px; color:var(--md-sys-color-primary); font-weight:600;">💡 Uitwijktip: vertrek om ${escapeHtml(bestAlt.clockTime)} (${escapeHtml(bestAlt.label)}) voor ${bestAlt.score} / 100.</div>`
+              ? `<div style="font-size:0.8rem; padding-top:4px; color:var(--md-sys-color-primary); font-weight:600;">${escapeHtml(tr('guide.altTip', { time: bestAlt.clockTime, label: bestAlt.label, score: bestAlt.score }, `💡 Uitwijktip: vertrek om ${bestAlt.clockTime} (${bestAlt.label}) voor ${bestAlt.score} / 100.`))}</div>`
               : ''
           }
         </div>
@@ -1831,85 +2011,104 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
   const routeTtlDays = Math.round(API_CONFIG.cache.routeTtlMs / 86400000);
   const fuelTtlHours = Math.round(API_CONFIG.cache.fuelTtlMs / 3600000);
   const altOffsets = ROUTE_CONFIG.departureAlternativeOffsets;
-  const altSpanLabel = `${altOffsets[0]} tot +${altOffsets[altOffsets.length - 1]} min`;
+  const altSpanLabel =
+    lang === 'en'
+      ? `${altOffsets[0]} to +${altOffsets[altOffsets.length - 1]} min`
+      : `${altOffsets[0]} tot +${altOffsets[altOffsets.length - 1]} min`;
+  const kmhUnit = tr('cockpit.unitKmh', {}, 'km/u');
 
   const wp = dayScore.weakestTrip?.weakestCheckpoint;
-  const modelUsed = originForecast?._modelUsed || API_CONFIG.weatherModelLabels.primary;
+  const modelUsed =
+    originForecast?._modelKind === 'fallback'
+      ? tr('weatherService.modelFallback', {}, API_CONFIG.weatherModelLabels.fallback)
+      : originForecast?._modelKind === 'primary'
+        ? tr('weatherService.modelPrimary', {}, API_CONFIG.weatherModelLabels.primary)
+        : originForecast?._modelUsed || tr('weatherService.modelPrimary', {}, API_CONFIG.weatherModelLabels.primary);
   const weatherCacheStatus = originForecast?._cacheStatus || 'network';
   const routeCacheStatus = morningTrip?.routeCacheStatus || 'network';
   const fuelCacheStatus = fuelData?._cacheStatus || 'network';
-  const fetchedTimeLabel = originForecast?._fetchedAt
-    ? CLOCK_FMT_SIMPLE.format(new Date(originForecast._fetchedAt))
-    : '--:--';
-  const firstSlotGranularity = morningTrip?.checkpoints?.[0]?.weather?.sourceGranularity || '15-min KNMI';
+  const fuelSourceLabel = fuelData?.isFallback
+    ? tr('fuelService.sourceFallback', {}, 'Referentie NL dagkoers (offline/fallback)')
+    : tr('fuelService.sourceCbs', {}, fuelData?.source || 'CBS StatLine (80416NED)');
+  const fetchedTimeLabel = originForecast?._fetchedAt ? fmtDate(new Date(originForecast._fetchedAt), 'clock') : '--:--';
+  const firstSlotGranularity = formatGranularityLabel(morningTrip?.checkpoints?.[0]?.weather?.sourceGranularity);
   const fuelDate = fuelData?.latest?.date || '--';
   const hidePoints = Boolean(state?.settings?.hideIntermediateScores);
+  const verdictMetaLoc = i18nInst ? i18nInst.tVerdict(dayScore.verdict) : VERDICT_META[dayScore.verdict];
+  const weakPart = wp
+    ? tr('guide.secBreakdownWeakPart', { time: wp.clockTime, area: wp.areaLabel }, ` · Zwakste checkpoint: ${wp.clockTime} (${wp.areaLabel})`)
+    : '';
+  const gripLevelLoc = (key, fallbackLabel) => (i18nInst ? i18nInst.tGrip(key) : fallbackLabel);
 
   const sections = [
     {
       id: 'breakdown',
-      title: '📊 Huidige Score-opbouw (Live Ritberekening)',
-      subtitle: `Dagscore ${dayScore.score} / 100 (${VERDICT_META[dayScore.verdict]?.headline || '--'})${wp ? ` · Zwakste checkpoint: ${wp.clockTime} (${wp.areaLabel})` : ''}`,
+      title: tr('guide.secBreakdownTitle', {}, '📊 Huidige score-opbouw (live ritberekening)'),
+      subtitle: tr(
+        'guide.secBreakdownSub',
+        { score: dayScore.score, headline: verdictMetaLoc?.headline || '--', weakPart },
+        `Dagscore ${dayScore.score} / 100 (${VERDICT_META[dayScore.verdict]?.headline || '--'})${weakPart}`
+      ),
       layoutClass: 'grid-2',
       blocks: [renderTripBreakdownCard(morningTrip), renderTripBreakdownCard(eveningTrip)],
     },
     {
       id: 'how_it_works',
-      title: '🧭 Hoe Grip werkt',
-      subtitle: 'De zes pijlers achter woon-werk advies, routering, kledingkast en lokale privacy',
+      title: tr('guide.secHowTitle', {}, '🧭 Hoe Grip werkt'),
+      subtitle: tr('guide.secHowSub', {}, 'De zes pijlers achter woon-werkadvies, routering, kledingkast en lokale privacy'),
       layoutClass: 'info-guide-grid',
       blocks: [
         {
-          searchText: 'cockpit verkeerslicht dagscore eindscore instellingen ride on opletten koekblik',
+          searchText: tr('guide.how1Kw', {}, 'cockpit verkeerslicht'),
           html: `
             <div class="info-step-card">
-              <strong>🚦 1. Cockpit &amp; Verkeerslicht</strong>
-              <p>Je dagverdict combineert temperatuur, windstoten, neerslag, weggrip en je kledingkast tot één eindscore (0–100). Standaard toont de Cockpit alleen het schone eindresultaat; via Instellingen zet je desgewenst alle tussenscores aan.</p>
+              <strong>${escapeHtml(tr('guide.how1Title', {}, '🚦 1. Cockpit en verkeerslicht'))}</strong>
+              <p>${escapeHtml(tr('guide.how1Body', {}, ''))}</p>
             </div>
           `,
         },
         {
-          searchText: 'osrm 15 minuten route checkpoints knmi harmonie arome 2km corridor',
+          searchText: tr('guide.how2Kw', {}, 'osrm 15 minuten'),
           html: `
             <div class="info-step-card">
-              <strong>🗺️ 2. 15-Minuten Route Checkpoints</strong>
-              <p>Via OSRM wordt de echte wegroute tussen thuis en werk opgeknipt in blokken van ${ROUTE_CONFIG.intervalMinutes} minuten. Voor elk doorkomstpunt en exact tijdstip haalt Grip lokaal de KNMI Harmonie-AROME 2km verwachting op.</p>
+              <strong>${escapeHtml(tr('guide.how2Title', {}, '🗺️ 2. 15-minuten route checkpoints'))}</strong>
+              <p>${escapeHtml(tr('guide.how2Body', { interval: ROUTE_CONFIG.intervalMinutes }, ''))}</p>
             </div>
           `,
         },
         {
-          searchText: 'zwakste schakel uitwijkvenster vertrektijd alternatief regen',
+          searchText: tr('guide.how3Kw', {}, 'zwakste schakel'),
           html: `
             <div class="info-step-card">
-              <strong>⛓️ 3. Zwakste Schakel &amp; Uitwijkvensters</strong>
-              <p>Eén glad of koud kwartier kan je rit bepalen: het zwakste checkpoint bepaalt de ritscore, en de laagste rit van heen en terug bepaalt je dagadvies. Bij regen berekent Grip direct alternatieve vertrektijden (${escapeHtml(altSpanLabel)}) zonder extra API-calls.</p>
+              <strong>${escapeHtml(tr('guide.how3Title', {}, '⛓️ 3. Zwakste schakel en uitwijkvensters'))}</strong>
+              <p>${escapeHtml(tr('guide.how3Body', { span: altSpanLabel }, ''))}</p>
             </div>
           `,
         },
         {
-          searchText: 'kledingkast regulier gore-tex waterdicht winter mid-season zomer natte sokken',
+          searchText: tr('guide.how4Kw', {}, 'kledingkast gore-tex'),
           html: `
             <div class="info-step-card">
-              <strong>🧥 4. Kledingkast (Regulier vs. Gore-Tex)</strong>
-              <p>In het tabblad Kledingkast leg je per zone (jas, broek, handschoenen, laarzen) vast wat je bezit in zomer, mid-season en winter: regulier of waterdicht met Gore-Tex. Grip kiest automatisch de beste combinatie en waarschuwt bij lekkage of natte sokken.</p>
+              <strong>${escapeHtml(tr('guide.how4Title', {}, '🧥 4. Kledingkast (regulier vs. Gore-Tex)'))}</strong>
+              <p>${escapeHtml(tr('guide.how4Body', {}, ''))}</p>
             </div>
           `,
         },
         {
-          searchText: 'garage brandstof pompkoers cbs statline e10 e5 diesel jaarbesparing motor auto',
+          searchText: tr('guide.how5Kw', {}, 'garage brandstof cbs'),
           html: `
             <div class="info-step-card">
-              <strong>⛽ 5. Garage &amp; Pompkoers</strong>
-              <p>Vergelijk je motor en referentie-auto op echte rittijden. Officiële Nederlandse pompprijzen (CBS StatLine 80416NED) worden omgerekend naar onbemande prijzen, tankbeurten, actieradius en jaarbesparing.</p>
+              <strong>${escapeHtml(tr('guide.how5Title', {}, '⛽ 5. Garage en pompkoers'))}</strong>
+              <p>${escapeHtml(tr('guide.how5Body', {}, ''))}</p>
             </div>
           `,
         },
         {
-          searchText: 'privacy lokaal localstorage cache offline snelheid herladen refresh api',
+          searchText: tr('guide.how6Kw', {}, 'privacy cache'),
           html: `
             <div class="info-step-card">
-              <strong>🔒 6. Privacy, Snelheid &amp; Slimme Cache</strong>
-              <p>Grip start anoniem zonder account en slaat profielen lokaal in je browser op. Weerdata blijft ${weatherTtlMin} minuten, OSRM-routes ${routeTtlDays} dagen en CBS-prijzen ${fuelTtlHours} uur gecachet. Kleding- of tijdwijzigingen herberekenen direct zonder netwerkverzoek.</p>
+              <strong>${escapeHtml(tr('guide.how6Title', {}, '🔒 6. Privacy, snelheid en slimme cache'))}</strong>
+              <p>${escapeHtml(tr('guide.how6Body', { weatherMin: weatherTtlMin, routeDays: routeTtlDays, fuelHours: fuelTtlHours }, ''))}</p>
             </div>
           `,
         },
@@ -1917,38 +2116,38 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
     },
     {
       id: 'point_system',
-      title: '⚖️ Puntensysteem, Drempelwaarden & Wegdekgrip',
-      subtitle: 'Elke rit start op 100 punten per checkpoint. Hieronder staan alle actieve drempels en strafpunten uit de engine.',
+      title: tr('guide.secPointTitle', {}, '⚖️ Puntensysteem, drempelwaarden en wegdekgrip'),
+      subtitle: tr('guide.secPointSub', {}, 'Elke rit start op 100 punten per checkpoint. Alle actieve drempels en strafpunten staan hieronder.'),
       layoutClass: 'guide-sections-stack',
       blocks: [
         {
-          searchText: 'verdict indeling 100 punten ride on opletten koekblik no-go',
+          searchText: tr('guide.verdictIntroKw', {}, 'verdict'),
           html: `
             <div class="m3-card filled" style="padding:16px; font-size:0.85rem; gap:10px;">
-              <strong>Verdict-indeling (start: 100 punten per checkpoint)</strong>
+              <strong>${escapeHtml(tr('guide.verdictIntroTitle', {}, 'Verdictindeling (start: 100 punten per checkpoint)'))}</strong>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <span class="status-badge status-green">Ride On: ${t.VERDICT.RIDE_ON_MIN}–100 pt</span>
-                <span class="status-badge status-yellow">Opletten: ${t.VERDICT.CAUTION_MIN}–${t.VERDICT.RIDE_ON_MIN - 1} pt (of ≥ ${fmtNum(t.RAIN.LIGHT_MM, 2)} mm regen)</span>
-                <span class="status-badge status-red">No-Go: &lt; ${t.VERDICT.CAUTION_MIN} pt (of Instant No-Go cap ≤ ${r.CAPS.instantNoGo} pt)</span>
+                <span class="status-badge status-green">${escapeHtml(tr('guide.verdictGreenBadge', { min: t.VERDICT.RIDE_ON_MIN }, `Ride On: ${t.VERDICT.RIDE_ON_MIN}–100 pt`))}</span>
+                <span class="status-badge status-yellow">${escapeHtml(tr('guide.verdictYellowBadge', { min: t.VERDICT.CAUTION_MIN, max: t.VERDICT.RIDE_ON_MIN - 1, rain: fmtNum(t.RAIN.LIGHT_MM, 2) }, ''))}</span>
+                <span class="status-badge status-red">${escapeHtml(tr('guide.verdictRedBadge', { min: t.VERDICT.CAUTION_MIN, cap: r.CAPS.instantNoGo }, ''))}</span>
               </div>
             </div>
           `,
         },
         {
-          searchText: 'instant no-go vorst ijzel sneeuw aanvriezende mist wmo 48 onweer hagel 95 99 stormstoten wolkbreuk stortregen',
+          searchText: tr('guide.nogoTableKw', {}, 'instant no-go'),
           html: `
             <div class="m3-card filled" style="padding:16px; gap:10px;">
-              <strong>Instant No-Go Triggers (plafond max ${r.CAPS.instantNoGo} punten · altijd rood)</strong>
+              <strong>${escapeHtml(tr('guide.nogoTableTitle', { cap: r.CAPS.instantNoGo }, ''))}</strong>
               <div class="guide-table-wrap">
                 <table class="threshold-table">
                   <thead>
-                    <tr><th>Voorwaarde</th><th>Drempelwaarde</th><th>Aftrek</th></tr>
+                    <tr><th>${escapeHtml(tr('guide.colCondition', {}, 'Voorwaarde'))}</th><th>${escapeHtml(tr('guide.colThreshold', {}, 'Drempelwaarde'))}</th><th>${escapeHtml(tr('guide.colDeduction', {}, 'Aftrek'))}</th></tr>
                   </thead>
                   <tbody>
-                    <tr><td>Vorst, ijzel of sneeuw (incl. aanvriezende mist WMO 48)</td><td class="mono">≤ ${fmtNum(t.TEMP.FREEZING, 1)} °C / wintercode</td><td class="mono">${r.INSTANT_NOGO.freezing} pt</td></tr>
-                    <tr><td>Onweer of hagel</td><td class="mono">WMO 95–99</td><td class="mono">${r.INSTANT_NOGO.thunder} pt</td></tr>
-                    <tr><td>Stormstoten</td><td class="mono">&gt; ${t.WIND.DANGEROUS_GUSTS} km/u</td><td class="mono">${r.INSTANT_NOGO.stormGusts} pt</td></tr>
-                    <tr><td>Wolkbreuk / stortregen</td><td class="mono">&gt; ${fmtNum(t.RAIN.CLOUDBURST_MM, 1)} mm / 15m</td><td class="mono">${r.INSTANT_NOGO.cloudburst.all_weather} tot ${r.INSTANT_NOGO.cloudburst.avoid} pt</td></tr>
+                    <tr><td>${escapeHtml(tr('guide.nogoFreeze', {}, ''))}</td><td class="mono">${escapeHtml(tr('guide.nogoFreezeThr', { temp: fmtNum(t.TEMP.FREEZING, 1) }, ''))}</td><td class="mono">${escapeHtml(tr('guide.ptsSuffix', { pts: r.INSTANT_NOGO.freezing }, ''))}</td></tr>
+                    <tr><td>${escapeHtml(tr('guide.nogoThunder', {}, ''))}</td><td class="mono">${escapeHtml(tr('guide.nogoThunderThr', {}, 'WMO 95–99'))}</td><td class="mono">${escapeHtml(tr('guide.ptsSuffix', { pts: r.INSTANT_NOGO.thunder }, ''))}</td></tr>
+                    <tr><td>${escapeHtml(tr('guide.nogoStorm', {}, ''))}</td><td class="mono">${escapeHtml(tr('guide.nogoStormThr', { gusts: t.WIND.DANGEROUS_GUSTS }, ''))}</td><td class="mono">${escapeHtml(tr('guide.ptsSuffix', { pts: r.INSTANT_NOGO.stormGusts }, ''))}</td></tr>
+                    <tr><td>${escapeHtml(tr('guide.nogoCloudburst', {}, ''))}</td><td class="mono">${escapeHtml(tr('guide.nogoCloudburstThr', { rain: fmtNum(t.RAIN.CLOUDBURST_MM, 1) }, ''))}</td><td class="mono">${escapeHtml(tr('guide.ptsRange', { a: r.INSTANT_NOGO.cloudburst.all_weather, b: r.INSTANT_NOGO.cloudburst.avoid }, ''))}</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -1956,22 +2155,22 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
           `,
         },
         {
-          searchText: 'aftrekregels neerslag zware matige lichte bui windstoten zijwind koud nat asfalt bandengrip verwarmde handschoenen handvatverwarming herfstbladeren',
+          searchText: tr('guide.dedTableKw', {}, 'aftrekregels'),
           html: `
             <div class="m3-card filled" style="padding:16px; gap:10px;">
-              <strong>Weer-, Wind- &amp; Temperatuuraftrek</strong>
+              <strong>${escapeHtml(tr('guide.dedTableTitle', {}, 'Weer-, wind- en temperatuuraftrek'))}</strong>
               <div class="guide-table-wrap">
                 <table class="threshold-table">
                   <thead>
-                    <tr><th>Factor</th><th>Drempelwaarde</th><th>Aftrek</th></tr>
+                    <tr><th>${escapeHtml(tr('guide.colFactor', {}, 'Factor'))}</th><th>${escapeHtml(tr('guide.colThreshold', {}, 'Drempelwaarde'))}</th><th>${escapeHtml(tr('guide.colDeduction', {}, 'Aftrek'))}</th></tr>
                   </thead>
                   <tbody>
-                    <tr><td>Zware / matige / lichte regen (Kort buitje oké)</td><td class="mono">&gt; ${fmtNum(t.RAIN.SEVERE_MM, 1)} / ${fmtNum(t.RAIN.MODERATE_MM, 1)} / ${fmtNum(t.RAIN.LIGHT_MM, 2)} mm</td><td class="mono">${r.RAIN_TIERS.severe.flexible} / ${r.RAIN_TIERS.moderate.flexible} / ${r.RAIN_TIERS.light.flexible} pt</td></tr>
-                    <tr><td>Boven persoonlijke windstotenlimiet (+10 km/u extra)</td><td class="mono">&gt; limiet (+10 km/u)</td><td class="mono">${r.WIND_TIERS.overUser} (${r.WIND_TIERS.overUserPlus10}) pt</td></tr>
-                    <tr><td>Felle / matige windstoten</td><td class="mono">&gt; ${t.WIND.STRONG_GUSTS} / &gt; ${t.WIND.MODERATE_GUSTS} km/u</td><td class="mono">${r.WIND_TIERS.over50} / ${r.WIND_TIERS.over40} pt</td></tr>
-                    <tr><td>Koud &amp; nat asfalt (verminderde bandengrip)</td><td class="mono">≤ ${fmtNum(t.TEMP.COMPOUND_COLD_WET, 1)} °C + ≥ ${fmtNum(t.RAIN.TRACE_MM, 2)} mm</td><td class="mono">${r.COMPOUND.coldWet} pt</td></tr>
-                    <tr><td>Onder min. temperatuur (met vs. zonder verwarmde handschoenen ≥ ${fmtNum(t.TEMP.HEATED_GLOVES_FLOOR, 0)} °C)</td><td class="mono">&lt; minTemp</td><td class="mono">${r.COMPOUND.coldHeatedGloves} / ${r.COMPOUND.coldHeatedGrips} vs ${r.COMPOUND.coldNoHeatedGloves} pt</td></tr>
-                    <tr><td>Herfstbladerdek (sept–dec bij neerslag of wind &gt; ${t.WIND.MODERATE_GUSTS} km/u)</td><td class="mono">Seizoen</td><td class="mono">${r.COMPOUND.autumnLeaves} pt</td></tr>
+                    <tr><td>${escapeHtml(tr('guide.dedRain', {}, ''))}</td><td class="mono">&gt; ${fmtNum(t.RAIN.SEVERE_MM, 1)} / ${fmtNum(t.RAIN.MODERATE_MM, 1)} / ${fmtNum(t.RAIN.LIGHT_MM, 2)} mm</td><td class="mono">${escapeHtml(tr('guide.ptsSuffix', { pts: `${r.RAIN_TIERS.severe.flexible} / ${r.RAIN_TIERS.moderate.flexible} / ${r.RAIN_TIERS.light.flexible}` }, ''))}</td></tr>
+                    <tr><td>${escapeHtml(tr('guide.dedWindUser', {}, ''))}</td><td class="mono">${escapeHtml(tr('guide.dedWindUserThr', {}, ''))}</td><td class="mono">${escapeHtml(tr('guide.ptsSuffix', { pts: `${r.WIND_TIERS.overUser} (${r.WIND_TIERS.overUserPlus10})` }, ''))}</td></tr>
+                    <tr><td>${escapeHtml(tr('guide.dedWindFixed', {}, ''))}</td><td class="mono">${escapeHtml(tr('guide.dedWindFixedThr', { strong: t.WIND.STRONG_GUSTS, mod: t.WIND.MODERATE_GUSTS }, ''))}</td><td class="mono">${escapeHtml(tr('guide.ptsSuffix', { pts: `${r.WIND_TIERS.over50} / ${r.WIND_TIERS.over40}` }, ''))}</td></tr>
+                    <tr><td>${escapeHtml(tr('guide.dedColdWet', {}, ''))}</td><td class="mono">${escapeHtml(tr('guide.dedColdWetThr', { temp: fmtNum(t.TEMP.COMPOUND_COLD_WET, 1), rain: fmtNum(t.RAIN.TRACE_MM, 2) }, ''))}</td><td class="mono">${escapeHtml(tr('guide.ptsSuffix', { pts: r.COMPOUND.coldWet }, ''))}</td></tr>
+                    <tr><td>${escapeHtml(tr('guide.dedMinTemp', { floor: fmtNum(t.TEMP.HEATED_GLOVES_FLOOR, 0) }, ''))}</td><td class="mono">${escapeHtml(tr('guide.dedMinTempThr', {}, '< minTemp'))}</td><td class="mono">${escapeHtml(tr('guide.dedMinTempPts', { gloves: r.COMPOUND.coldHeatedGloves, grips: r.COMPOUND.coldHeatedGrips, none: r.COMPOUND.coldNoHeatedGloves }, ''))}</td></tr>
+                    <tr><td>${escapeHtml(tr('guide.dedAutumn', { mod: t.WIND.MODERATE_GUSTS }, ''))}</td><td class="mono">${escapeHtml(tr('guide.dedAutumnThr', {}, 'Seizoen'))}</td><td class="mono">${escapeHtml(tr('guide.ptsSuffix', { pts: r.COMPOUND.autumnLeaves }, ''))}</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -1979,23 +2178,23 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
           `,
         },
         {
-          searchText: 'wegdek grip percentage glad vorst vochtig optimaal droog bladerdek',
+          searchText: tr('guide.gripTableKw', {}, 'wegdek grip'),
           html: `
             <div class="m3-card filled" style="padding:16px; gap:10px;">
-              <strong>Wegdekgrip-niveaus</strong>
+              <strong>${escapeHtml(tr('guide.gripTableTitle', {}, 'Wegdekgrip-niveaus'))}</strong>
               <div class="guide-table-wrap">
                 <table class="threshold-table">
                   <thead>
-                    <tr><th>Status</th><th>Grip</th><th>Wanneer actief</th></tr>
+                    <tr><th>${escapeHtml(tr('guide.colStatus', {}, 'Status'))}</th><th>${escapeHtml(tr('guide.colGrip', {}, 'Grip'))}</th><th>${escapeHtml(tr('guide.colWhenActive', {}, 'Wanneer actief'))}</th></tr>
                   </thead>
                   <tbody>
-                    <tr><td>${escapeHtml(GRIP_LEVELS.dry.label)}</td><td class="mono">${GRIP_LEVELS.dry.percent}%</td><td>Droog asfalt zonder gladheidsrisico</td></tr>
-                    <tr><td>${escapeHtml(GRIP_LEVELS.trace.label)}</td><td class="mono">${GRIP_LEVELS.trace.percent}%</td><td>Spatje neerslag (≥ ${fmtNum(t.RAIN.TRACE_MM, 2)} mm)</td></tr>
-                    <tr><td>${escapeHtml(GRIP_LEVELS.damp.label)}</td><td class="mono">${GRIP_LEVELS.damp.percent}%</td><td>Neerslag &gt; ${fmtNum(t.RAIN.DAMP_MM, 1)} mm</td></tr>
-                    <tr><td>${escapeHtml(GRIP_LEVELS.autumnLeaves.label)}</td><td class="mono">${GRIP_LEVELS.autumnLeaves.percent}%</td><td>Sept–dec bij regen of rukwinden</td></tr>
-                    <tr><td>${escapeHtml(GRIP_LEVELS.heavyRain.label)}</td><td class="mono">${GRIP_LEVELS.heavyRain.percent}%</td><td>Zware regen (&gt; ${fmtNum(t.RAIN.SEVERE_MM, 1)} mm/15m)</td></tr>
-                    <tr><td>${escapeHtml(GRIP_LEVELS.coldWet.label)}</td><td class="mono">${GRIP_LEVELS.coldWet.percent}%</td><td>Nat wegdek bij ≤ ${fmtNum(t.TEMP.COMPOUND_COLD_WET, 1)} °C</td></tr>
-                    <tr><td>${escapeHtml(GRIP_LEVELS.freezing.label)}</td><td class="mono">${GRIP_LEVELS.freezing.percent}%</td><td>Vorst ≤ ${fmtNum(t.TEMP.FREEZING, 1)} °C of winterneerslag</td></tr>
+                    <tr><td>${escapeHtml(gripLevelLoc('dry', GRIP_LEVELS.dry.label))}</td><td class="mono">${GRIP_LEVELS.dry.percent}%</td><td>${escapeHtml(tr('guide.gripDryWhen', {}, ''))}</td></tr>
+                    <tr><td>${escapeHtml(gripLevelLoc('trace', GRIP_LEVELS.trace.label))}</td><td class="mono">${GRIP_LEVELS.trace.percent}%</td><td>${escapeHtml(tr('guide.gripTraceWhen', { rain: fmtNum(t.RAIN.TRACE_MM, 2) }, ''))}</td></tr>
+                    <tr><td>${escapeHtml(gripLevelLoc('damp', GRIP_LEVELS.damp.label))}</td><td class="mono">${GRIP_LEVELS.damp.percent}%</td><td>${escapeHtml(tr('guide.gripDampWhen', { rain: fmtNum(t.RAIN.DAMP_MM, 1) }, ''))}</td></tr>
+                    <tr><td>${escapeHtml(gripLevelLoc('autumnLeaves', GRIP_LEVELS.autumnLeaves.label))}</td><td class="mono">${GRIP_LEVELS.autumnLeaves.percent}%</td><td>${escapeHtml(tr('guide.gripAutumnWhen', {}, ''))}</td></tr>
+                    <tr><td>${escapeHtml(gripLevelLoc('heavyRain', GRIP_LEVELS.heavyRain.label))}</td><td class="mono">${GRIP_LEVELS.heavyRain.percent}%</td><td>${escapeHtml(tr('guide.gripHeavyWhen', { rain: fmtNum(t.RAIN.SEVERE_MM, 1) }, ''))}</td></tr>
+                    <tr><td>${escapeHtml(gripLevelLoc('coldWet', GRIP_LEVELS.coldWet.label))}</td><td class="mono">${GRIP_LEVELS.coldWet.percent}%</td><td>${escapeHtml(tr('guide.gripColdWetWhen', { temp: fmtNum(t.TEMP.COMPOUND_COLD_WET, 1) }, ''))}</td></tr>
+                    <tr><td>${escapeHtml(gripLevelLoc('freezing', GRIP_LEVELS.freezing.label))}</td><td class="mono">${GRIP_LEVELS.freezing.percent}%</td><td>${escapeHtml(tr('guide.gripFreezingWhen', { temp: fmtNum(t.TEMP.FREEZING, 1) }, ''))}</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -2006,46 +2205,50 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
     },
     {
       id: 'wardrobe_guide',
-      title: '🧥 Kledingkast 3.0, Regenniveaus & Thermolagen',
-      subtitle: `Standaardgrenzen: Winter < ${wt.winterMaxC} °C · Mid-season ${wt.winterMaxC}–${wt.midMaxC} °C · Zomer > ${wt.midMaxC} °C (per profiel instelbaar)`,
+      title: tr('guide.secWardrobeTitle', {}, '🧥 Kledingkast 3.0, regenniveaus en thermolagen'),
+      subtitle: tr(
+        'guide.secWardrobeSub',
+        { w: wt.winterMaxC, m: wt.midMaxC },
+        `Standaardgrenzen: Winter < ${wt.winterMaxC} °C · Mid-season ${wt.winterMaxC}–${wt.midMaxC} °C · Zomer > ${wt.midMaxC} °C (per profiel instelbaar)`
+      ),
       layoutClass: 'info-guide-grid',
       blocks: [
         {
-          searchText: 'regenniveaus dry droog light_rain buitje real_rain echte regen heavy_rain zware regen drempel',
+          searchText: tr('guide.wRainKw', {}, 'regenniveaus'),
           html: `
             <div class="info-step-card">
-              <strong>🌦️ Vier regenniveaus (per 15 min)</strong>
-              <p><strong>Droog (&lt; ${fmtNum(t.RAIN.TRACE_MM, 2)} mm):</strong> reguliere kleding is ideaal.</p>
-              <p><strong>Klein buitje (≤ 1 nat punt, &lt; ${fmtNum(re.lightMaxMm15, 2)} mm/15m):</strong> waterafstotende kleding (<em>Kort buitje oké</em>) volstaat zonder Gore-Tex.</p>
-              <p><strong>Echte regen (&lt; ${fmtNum(re.realMaxMm15, 1)} mm/15m, ≤ ${re.realMaxWetCount} natte punten) &amp; Zwaar:</strong> vereist Gore-Tex of een losse regenlaag.</p>
+              <strong>${escapeHtml(tr('guide.wRainCardTitle', {}, '🌦️ Vier regenniveaus (per 15 min)'))}</strong>
+              <p>${tr('guide.wRainDry', { trace: fmtNum(t.RAIN.TRACE_MM, 2) }, '')}</p>
+              <p>${tr('guide.wRainLight', { lightMax: fmtNum(re.lightMaxMm15, 2) }, '')}</p>
+              <p>${tr('guide.wRainReal', { realMax: fmtNum(re.realMaxMm15, 1), wetCnt: re.realMaxWetCount }, '')}</p>
             </div>
           `,
         },
         {
-          searchText: 'regulier gore-tex doorslag natte sokken regenpak regenjas regenbroek overschoenen overhandschoenen',
+          searchText: tr('guide.wSoakKw', {}, 'gore-tex doorslag'),
           html: `
             <div class="info-step-card">
-              <strong>💧 Doorslag &amp; Natte Sokken</strong>
-              <p>Ontbreekt waterdichte Gore-Tex of een losse regenlaag bij echte regen, dan trekt Grip strafpunten af per zone: Jas (${r.WARDROBE.soakRealRain.jacket} pt), Broek (${r.WARDROBE.soakRealRain.pants} pt), Laarzen (${r.WARDROBE.soakRealRain.boots} pt) en Handschoenen (${r.WARDROBE.soakRealRain.gloves} pt).</p>
-              <p>Een losse regenjas, regenbroek, eendelig regenpak, regenoverschoenen of overhandschoenen dekt die zone net zo goed af (<em>Met laag</em>).</p>
+              <strong>${escapeHtml(tr('guide.wSoakCardTitle', {}, '💧 Doorslag en natte sokken'))}</strong>
+              <p>${escapeHtml(tr('guide.wSoakBody1', { j: r.WARDROBE.soakRealRain.jacket, p: r.WARDROBE.soakRealRain.pants, b: r.WARDROBE.soakRealRain.boots, g: r.WARDROBE.soakRealRain.gloves }, ''))}</p>
+              <p>${tr('guide.wSoakBody2', {}, '')}</p>
             </div>
           `,
         },
         {
-          searchText: 'thermovoering thermokleding verwarmd vest handvatverwarming windkol koudegrens seizoensgrens',
+          searchText: tr('guide.wThermalKw', {}, 'thermovoering'),
           html: `
             <div class="info-step-card">
-              <strong>🌡️ Warmtelagen &amp; Seizoensrek</strong>
-              <p>Lagen verruimen de ondergrens van je kleding automatisch: uitneembare thermovoering geeft <strong>-${toff.removableThermalGainC} °C</strong>, merino/thermokleding <strong>-${toff.baselayerGainC} °C</strong>, een verwarmd vest <strong>-${toff.heatedVestGainC} °C</strong> en handvatverwarming <strong>-${toff.heatedGripsColdGainC} °C</strong> (zomerhandschoenen -${toff.heatedGripsSummerGainC} °C).</p>
+              <strong>${escapeHtml(tr('guide.wThermalCardTitle', {}, '🌡️ Warmtelagen en seizoensrek'))}</strong>
+              <p>${tr('guide.wThermalBody', { th: toff.removableThermalGainC, bl: toff.baselayerGainC, ve: toff.heatedVestGainC, grC: toff.heatedGripsColdGainC, grS: toff.heatedGripsSummerGainC }, '')}</p>
             </div>
           `,
         },
         {
-          searchText: 'regentolerantie alleen droog klein buitje echte regen doorrijder ochtend avond apart',
+          searchText: tr('guide.wTolKw', {}, 'regentolerantie'),
           html: `
             <div class="info-step-card">
-              <strong>🧭 Heen- vs. Terugrit Regentolerantie</strong>
-              <p>Onder <em>Profielen</em> kies je voor 's ochtends en 's avonds afzonderlijk wat je accepteert: van <em>Alleen droog rijden</em> tot <em>Doorrijder</em>. Zo kun je 's ochtends droog willen aankomen maar 's avonds door echte regen terugrijden in Gore-Tex.</p>
+              <strong>${escapeHtml(tr('guide.wTolCardTitle', {}, '🧭 Heen- vs. terugrit regentolerantie'))}</strong>
+              <p>${tr('guide.wTolBody', {}, '')}</p>
             </div>
           `,
         },
@@ -2053,42 +2256,42 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
     },
     {
       id: 'sources',
-      title: '🛰️ Databronnen, Cache-efficiëntie & Systeemstatus',
-      subtitle: 'Live overzicht van gebruikte modellen, caching (L1 geheugen + L2 browseropslag) en profielgegevens',
+      title: tr('guide.secSourcesTitle', {}, '🛰️ Databronnen, cache-efficiëntie en systeemstatus'),
+      subtitle: tr('guide.secSourcesSub', {}, 'Live overzicht van gebruikte modellen, caching (L1 geheugen + L2 browseropslag) en profielgegevens'),
       layoutClass: 'guide-sections-stack',
       blocks: [
         {
-          searchText: 'databronnen open-meteo knmi osrm route cbs statline cache status geheugen localstorage verversen',
+          searchText: tr('guide.sourcesKw', {}, 'databronnen cache'),
           html: `
             <div class="m3-card filled" style="padding:16px; font-size:0.85rem; gap:12px;">
               <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-                <strong>Actuele Databronnen &amp; Cachestatus</strong>
-                <button class="m3-btn m3-btn-tonal" style="height:34px; padding:0 14px; font-size:0.8rem;" type="button" data-guide-action="refresh">Ververs alle bronnen</button>
+                <strong>${escapeHtml(tr('guide.sourcesCardTitle', {}, 'Actuele databronnen en cachestatus'))}</strong>
+                <button class="m3-btn m3-btn-tonal" style="height:34px; padding:0 14px; font-size:0.8rem;" type="button" data-guide-action="refresh">${escapeHtml(tr('guide.sourcesRefreshBtn', {}, 'Ververs alle bronnen'))}</button>
               </div>
               <div class="tech-meta-grid">
                 <div class="tech-meta-item">
-                  <span class="tech-meta-label">Weermodel (Open-Meteo)</span>
+                  <span class="tech-meta-label">${escapeHtml(tr('guide.srcWeatherLabel', {}, 'Weermodel (Open-Meteo)'))}</span>
                   <span>${escapeHtml(modelUsed)}</span>
                   <div style="margin-top:4px;">${formatCacheBadge(weatherCacheStatus)}</div>
-                  <span style="opacity:0.75;">Resolutie: ${escapeHtml(firstSlotGranularity)} · Opgehaald: ${escapeHtml(fetchedTimeLabel)} · TTL ${weatherTtlMin}m</span>
+                  <span style="opacity:0.75;">${escapeHtml(tr('guide.srcWeatherMeta', { gran: firstSlotGranularity, time: fetchedTimeLabel, ttl: weatherTtlMin }, `Resolutie: ${firstSlotGranularity} · Opgehaald: ${fetchedTimeLabel} · TTL ${weatherTtlMin}m`))}</span>
                 </div>
                 <div class="tech-meta-item">
-                  <span class="tech-meta-label">Routeberekening (OSRM)</span>
+                  <span class="tech-meta-label">${escapeHtml(tr('guide.srcRouteLabel', {}, 'Routeberekening (OSRM)'))}</span>
                   <span>${escapeHtml(morningTrip.routeSource)}</span>
                   <div style="margin-top:4px;">${formatCacheBadge(routeCacheStatus)}</div>
-                  <span style="opacity:0.75;">${fmtNum(morningTrip.distanceKm, 1)} km · ${morningTrip.checkpoints.length} checkpoints · TTL ${routeTtlDays}d</span>
+                  <span style="opacity:0.75;">${escapeHtml(tr('guide.srcRouteMeta', { km: fmtNum(morningTrip.distanceKm, 1), cnt: morningTrip.checkpoints.length, ttl: routeTtlDays }, `${fmtNum(morningTrip.distanceKm, 1)} km · ${morningTrip.checkpoints.length} checkpoints · TTL ${routeTtlDays}d`))}</span>
                 </div>
                 <div class="tech-meta-item">
-                  <span class="tech-meta-label">Brandstofdata (CBS 80416NED)</span>
-                  <span>${escapeHtml(fuelData?.source || 'CBS StatLine (80416NED)')}</span>
+                  <span class="tech-meta-label">${escapeHtml(tr('guide.srcFuelLabel', {}, 'Brandstofdata (CBS 80416NED)'))}</span>
+                  <span>${escapeHtml(fuelSourceLabel)}</span>
                   <div style="margin-top:4px;">${formatCacheBadge(fuelCacheStatus)}</div>
-                  <span style="opacity:0.75;">Peildatum: ${escapeHtml(fuelDate)} · TTL ${fuelTtlHours}u</span>
+                  <span style="opacity:0.75;">${escapeHtml(tr('guide.srcFuelMeta', { date: fuelDate, ttl: fuelTtlHours }, `Peildatum: ${fuelDate} · TTL ${fuelTtlHours}u`))}</span>
                 </div>
                 <div class="tech-meta-item">
-                  <span class="tech-meta-label">Actief profiel &amp; Opslag</span>
-                  <span>${escapeHtml(profile.name)} (${hidePoints ? 'schone weergave' : 'volledige punten'})</span>
-                  <span style="opacity:0.75;">Min. ${profile.preferences.minTemp} °C · Max. ${profile.preferences.maxGusts} km/u · ${(profile.wardrobe?.items || []).length} kastitems (${(profile.wardrobe?.items || []).filter((i) => i.rainRating === 'waterproof').length} Gore-Tex)</span>
-                  <span style="opacity:0.75;">Max ${VALIDATION_BOUNDS.maxProfiles} lokale profielen · XSS-gefilterd</span>
+                  <span class="tech-meta-label">${escapeHtml(tr('guide.srcProfileLabel', {}, 'Actief profiel en opslag'))}</span>
+                  <span>${escapeHtml(displayName(profile.name))} (${escapeHtml(hidePoints ? tr('guide.srcProfileModeHidden', {}, 'schone weergave') : tr('guide.srcProfileModeFull', {}, 'volledige punten'))})</span>
+                  <span style="opacity:0.75;">${escapeHtml(tr('guide.srcProfileMeta1', { minT: profile.preferences.minTemp, maxG: profile.preferences.maxGusts, items: (profile.wardrobe?.items || []).length, wp: (profile.wardrobe?.items || []).filter((i) => i.rainRating === 'waterproof').length }, ''))}</span>
+                  <span style="opacity:0.75;">${escapeHtml(tr('guide.srcProfileMeta2', { maxP: VALIDATION_BOUNDS.maxProfiles }, `Max ${VALIDATION_BOUNDS.maxProfiles} lokale profielen · XSS-gefilterd`))}</span>
                 </div>
               </div>
             </div>
@@ -2115,7 +2318,7 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
       <article class="m3-card elevated guide-section-card" data-guide-section="${escapeHtml(sec.id)}">
         <div class="card-header">
           <div>
-            <h3 class="card-title">${sec.title}</h3>
+            <h3 class="card-title">${escapeHtml(sec.title)}</h3>
             <p class="card-subtitle">${escapeHtml(sec.subtitle)}</p>
           </div>
         </div>
@@ -2127,17 +2330,19 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
   }
 
   if (countEl) {
+    const sPlural = renderedSections.length === 1 ? '' : 's';
+    const mPlural = lang === 'en' ? (matchedBlockTotal === 1 ? '' : 'es') : matchedBlockTotal === 1 ? '' : 's';
     countEl.textContent = qLower
-      ? `${matchedBlockTotal} treffer${matchedBlockTotal === 1 ? '' : 's'} in ${renderedSections.length} sectie${renderedSections.length === 1 ? '' : 's'}`
-      : `${renderedSections.length} sectie${renderedSections.length === 1 ? '' : 's'}`;
+      ? tr('guide.countMatches', { m: matchedBlockTotal, mPlural, s: renderedSections.length, sPlural }, `${matchedBlockTotal} treffers in ${renderedSections.length} secties`)
+      : tr('guide.countSections', { n: renderedSections.length, plural: sPlural }, `${renderedSections.length} sectie${sPlural}`);
   }
 
   if (!renderedSections.length) {
     contentEl.innerHTML = `
       <article class="m3-card guide-empty-state">
-        <strong style="font-size:1.05rem;">Geen resultaten voor "${escapeHtml(rawQuery)}"</strong>
-        <p class="card-subtitle">Probeer een andere zoekterm zoals <em>Gore-Tex</em>, <em>zijwind</em>, <em>OSRM</em>, <em>onweer</em> of wis het filter.</p>
-        <button class="m3-btn m3-btn-filled" type="button" data-guide-action="reset-search">Toon alle documentatie</button>
+        <strong style="font-size:1.05rem;">${escapeHtml(tr('guide.emptyTitle', { query: rawQuery }, `Geen resultaten voor "${rawQuery}"`))}</strong>
+        <p class="card-subtitle">${escapeHtml(tr('guide.emptyBody', {}, 'Probeer een andere zoekterm zoals Gore-Tex, zijwind, OSRM of onweer.'))}</p>
+        <button class="m3-btn m3-btn-filled" type="button" data-guide-action="reset-search">${escapeHtml(tr('guide.emptyResetBtn', {}, 'Toon alle documentatie'))}</button>
       </article>
     `;
     return;
@@ -2152,6 +2357,15 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
     document.querySelectorAll('#settings-theme-seg [data-theme-choice]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.themeChoice === theme);
     });
+    const lang = settings.language || (getI18n() ? getI18n().getLanguage() : 'nl');
+    document.querySelectorAll('#settings-lang-seg [data-lang-choice]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.langChoice === lang);
+    });
+    const langToggleBtn = document.getElementById('btn-lang-toggle');
+    if (langToggleBtn) {
+      langToggleBtn.textContent = String(lang).toUpperCase();
+      langToggleBtn.setAttribute('aria-label', tr('topbar.langToggleAria', {}, `Taal wisselen (${lang})`));
+    }
     const hideToggle = document.getElementById('toggle-hide-intermediate-scores');
     if (hideToggle) {
       hideToggle.checked = Boolean(settings.hideIntermediateScores);

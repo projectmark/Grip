@@ -8,7 +8,7 @@
   const APP_META = {
   name: 'Grip',
   subtitle: 'Ride Or Die',
-  version: '2.2.0',
+  version: '2.3.0',
   storageKey: 'grip_ride_or_die_v2',
   weatherCachePrefix: 'grip_weather_v2_',
   routeCachePrefix: 'grip_route_v2_',
@@ -100,6 +100,7 @@
 };
 
   const DEFAULT_SETTINGS = Object.freeze({
+  language: 'nl', // 'nl' | 'en'
   theme: 'light', // 'light' | 'auto' | 'dark'
   dayMode: 'today', // 'today' | 'next_workday'
   activeView: 'cockpit', // 'cockpit' | 'route' | 'wardrobe' | 'garage' | 'profiles' | 'settings' | 'guide'
@@ -127,6 +128,7 @@
   motoSharePercent: { min: 0, max: 100 },
   motoShareSlider: { min: 10, max: 100, step: 5 },
   manualFuelPrice: { min: 0.5, max: 5.0, step: 0.001 },
+  validLanguages: ['nl', 'en'],
   validThemes: ['light', 'auto', 'dark'],
   validDayModes: ['today', 'next_workday'],
   validViews: ['cockpit', 'route', 'wardrobe', 'garage', 'profiles', 'settings', 'guide'],

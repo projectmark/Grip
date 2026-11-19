@@ -10,6 +10,7 @@
 const FUEL_CACHE_TTL_MS = API_CONFIG.cache.fuelTtlMs;
 let L1_FUEL_CACHE = null;
 let FUEL_INFLIGHT = null;
+const tr = (key, params, fallback) => (global.GRIP.I18n ? global.GRIP.I18n.t(key, params) : fallback);
 
   function clearFuelCache() {
   L1_FUEL_CACHE = null;
@@ -118,7 +119,7 @@ function parseCbsPeriod(periodStr) {
       const latest = series[series.length - 1];
       const fetchedTs = Date.now();
       const data = {
-        source: 'CBS StatLine (80416NED)',
+        source: tr('fuelService.sourceCbs', {}, 'CBS StatLine (80416NED)'),
         isFallback: false,
         updatedAt: new Date(fetchedTs).toISOString(),
         latest,
@@ -136,7 +137,7 @@ function parseCbsPeriod(periodStr) {
       console.warn('CBS StatLine fallback gebruikt:', err.message);
       const series = buildFallbackSeries();
       const fallbackData = {
-        source: 'Referentie NL Dagkoers (offline/fallback)',
+        source: tr('fuelService.sourceFallback', {}, 'Referentie NL dagkoers (offline/fallback)'),
         isFallback: true,
         updatedAt: new Date().toISOString(),
         latest: series[series.length - 1],
@@ -163,19 +164,19 @@ function parseCbsPeriod(periodStr) {
       euro95: Number(fuelSettings.manualPrices?.euro95 ?? latest.euro95),
       super98: Number(fuelSettings.manualPrices?.super98 ?? latest.super98),
       diesel: Number(fuelSettings.manualPrices?.diesel ?? latest.diesel),
-      modeLabel: 'Handmatige pompprijs',
+      modeLabel: tr('fuelService.modeManual', {}, 'Handmatige pompprijs'),
       offsetEur: 0,
     };
   }
 
   let offset = 0;
-  let modeLabel = 'CBS Gemiddelde';
+  let modeLabel = tr('fuelService.modeCbs', {}, 'CBS gemiddelde');
   if (mode === 'unmanned') {
     offset = -Math.abs(Number(fuelSettings.unmannedDiscount ?? FUEL_CONFIG.defaultUnmannedDiscount));
-    modeLabel = `Onbemande pomp (${Math.round(offset * 100)} ct/L)`;
+    modeLabel = tr('fuelService.modeUnmanned', { ct: Math.round(offset * 100) }, `Onbemande pomp (${Math.round(offset * 100)} ct/L)`);
   } else if (mode === 'highway') {
     offset = Math.abs(Number(fuelSettings.highwayMarkup ?? FUEL_CONFIG.defaultHighwayMarkup));
-    modeLabel = `Snelwegpomp (+${Math.round(offset * 100)} ct/L)`;
+    modeLabel = tr('fuelService.modeHighway', { ct: Math.round(offset * 100) }, `Snelwegpomp (+${Math.round(offset * 100)} ct/L)`);
   }
 
   return {
@@ -233,11 +234,16 @@ function parseCbsPeriod(periodStr) {
   const monthlyDiff = (dailyDiff * annualMotoDays) / 12;
   const annualDiff = dailyDiff * annualMotoDays;
 
+  const fuelLabelFor = (fuelType) =>
+    global.GRIP.I18n
+      ? global.GRIP.I18n.tFuelType(fuelType).label
+      : FUEL_TYPES_META[fuelType]?.label || FUEL_TYPES_META.euro95.label;
+
   return {
     distanceOneWayKm: distOneWay,
     distanceRoundTripKm: distRoundTrip,
-    moto: { ...motoStats, fuelLabel: FUEL_TYPES_META[moto.fuelType]?.label || FUEL_TYPES_META.euro95.label },
-    car: { ...carStats, fuelLabel: FUEL_TYPES_META[car.fuelType]?.label || FUEL_TYPES_META.euro95.label },
+    moto: { ...motoStats, fuelLabel: fuelLabelFor(moto.fuelType) },
+    car: { ...carStats, fuelLabel: fuelLabelFor(car.fuelType) },
     dailyDiff,
     monthlyDiff,
     annualDiff,
