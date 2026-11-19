@@ -1,6 +1,6 @@
-# Puntensysteem Specificatie — Ride Or Die (Blauwdruk)
+# Puntensysteem Specificatie — Grip - Ride Or Die (Blauwdruk)
 
-> **Doel**: Volledige, zelfstandige specificatie van het weerscore- en adviessysteem (0–100 punten), gebaseerd op `Ride Or Die` (`Config`, `CommuteEngine`, `RouteEngine`, `UIRenderer`). Geschikt als directe basis voor een nieuwe applicatie.
+> **Doel**: Volledige, zelfstandige specificatie van het weerscore- en adviessysteem (0–100 punten), gebaseerd op `Grip - Ride Or Die` (`Config`, `ScoreEngine`, `RouteEngine`, `UIRenderer`). Geschikt als directe basis voor een nieuwe applicatie.
 
 ---
 
@@ -177,7 +177,7 @@ Op basis van neerslag `>= 0.15 mm` op **Start**, **Midden** (incl. etappe 1) en 
 | Overig | **100%** | Optimaal droog |
 
 ### 5.4 Kledingkast 3.0 & Dynamisch Kledingadvies (`WardrobeEngine`)
-In plaats van één statische regel werkt GRIP 2.0 met een persoonlijke inventaris (`profile.wardrobe`) verdeeld over 4 zones (`jacket`, `pants`, `gloves`, `boots`) en losse lagen (`extras`):
+In plaats van één statische regel werkt Grip met een persoonlijke inventaris (`profile.wardrobe`) verdeeld over 4 zones (`jacket`, `pants`, `gloves`, `boots`) en losse lagen (`extras`):
 
 1. **Seizoensgrenzen (aanpasbaar per profiel):**
    - **Winter**: `< 9 °C` (`winterMaxC = 9`)
@@ -206,7 +206,7 @@ In plaats van één statische regel werkt GRIP 2.0 met een persoonlijke inventar
 
 ## 6. Architectuurstatus & Config-gedreven Opzet
 
-De opschoningspunten uit v1 zijn in GRIP 2.0/2.1 doorgevoerd:
+De opschoningspunten uit v1 zijn in Grip doorgevoerd:
 
 1. **Één gedeelde `scoreSlot()` functie**: Puntlocatie (7-daagse verwachting) en routecorridor (`15-min` checkpoints) gebruiken dezelfde functie en genormaliseerde `15-min` neerslagwaarden (`WardrobeEngine.normalizeRainMm15`).
 2. **Uniforme gevaren & extremen**: `maxPrecipProb`, `EXTREME_HEAT (> 31 °C)` en WMO-code `48` (aanvriezende mist) zitten overal in dezelfde scorelogica.

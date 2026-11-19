@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GRIP (Ride Or Die 2.0) — Main Application Controller
+   Grip - Ride Or Die — Main Application Controller
    ========================================================================== */
 
 (function (global) {
@@ -145,7 +145,7 @@ async function refreshAll(forceRefresh = false, animate = true) {
 
     renderAllViews();
   } catch (err) {
-    console.error('Fout tijdens laden van GRIP data:', err);
+    console.error('Fout tijdens laden van Grip data:', err);
     showSnackbar(`Kon niet alle live data laden: ${err.message}`);
   } finally {
     refreshBtn?.classList.remove('is-spinning');
@@ -229,6 +229,7 @@ function setupEventListeners() {
     btn.addEventListener('click', () => setActiveView(btn.dataset.nav));
   });
   document.getElementById('brand-home-btn').addEventListener('click', () => setActiveView('cockpit'));
+  document.getElementById('mobile-brand-home-btn')?.addEventListener('click', () => setActiveView('cockpit'));
   document.getElementById('btn-goto-route').addEventListener('click', () => setActiveView('route'));
   document.getElementById('btn-edit-gear').addEventListener('click', () => setActiveView('wardrobe'));
   document.getElementById('btn-profiles-open-wardrobe').addEventListener('click', () => setActiveView('wardrobe'));

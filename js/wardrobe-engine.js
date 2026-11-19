@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GRIP (Ride Or Die 2.0) — WardrobeEngine 3.0
+   Grip - Ride Or Die — WardrobeEngine 3.0
    Regulier vs. Waterdicht (Gore-Tex), Seizoensgrenzen & Kast-matching
    ========================================================================== */
 

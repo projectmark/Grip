@@ -1,7 +1,7 @@
 {
-  "name": "GRIP — Ride Or Die 2.0",
-  "short_name": "GRIP 2.0",
-  "description": "Material Design 3 motorweer, 15-minuten woon-werk routeanalyse en brandstofvergelijker voor Nederlandse motorrijders.",
+  "name": "Grip - Ride Or Die",
+  "short_name": "Grip",
+  "description": "Material Design 3 motorweer, 15-minuten woon-werk routeanalyse, persoonlijke kledingkast en brandstofvergelijker voor Nederlandse motorrijders.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -11,8 +11,8 @@
   "lang": "nl-NL",
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%232563eb'/%3E%3Cpath d='M96 34c-34.2 0-62 27.8-62 62s27.8 62 62 62c22.5 0 42.2-12 53-30l-20-12c-6.8 11.2-19 18.8-33 18.8-21.4 0-38.8-17.4-38.8-38.8S74.6 57.2 96 57.2c13.3 0 25 6.7 32 16.9H96v21.8h60.2c1-4.8 1.8-9.8 1.8-15 0-26.4-16.5-46.9-62-46.9z' fill='%23ffffff'/%3E%3C/svg%3E",
-      "sizes": "192x192",
+      "src": "./assets/grip-logo.svg",
+      "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
     }

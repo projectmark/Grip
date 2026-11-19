@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GRIP (Ride Or Die 2.0) — KNMI Harmonie-AROME 2km Weerdienst (Open-Meteo)
+   Grip - Ride Or Die — KNMI Harmonie-AROME 2km Weerdienst (Open-Meteo)
    ========================================================================== */
 
 (function (global) {

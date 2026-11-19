@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GRIP (Ride Or Die 2.0) — Unified ScoreEngine 3.0 (Kledingkast 3.0 & Ochtend/Avond)
+   Grip - Ride Or Die — Unified ScoreEngine 3.0 (Kledingkast 3.0 & Ochtend/Avond)
    Conform reference_point_system.md incl. WardrobeEngine 3.0
    ========================================================================== */
 

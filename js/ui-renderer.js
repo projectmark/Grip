@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GRIP (Ride Or Die 2.0) — Material Design 3 UI Renderer
+   Grip - Ride Or Die — Material Design 3 UI Renderer
    ========================================================================== */
 
 (function (global) {
@@ -242,11 +242,112 @@ function verdictLabel(verdict) {
   `;
 }
 
+let lastFaviconVariant = null;
+
+function getWeatherFaviconVariant(wmoCode, isDay) {
+  const code = Number(wmoCode);
+  if ([95, 96, 97, 99].includes(code)) return 'thunder';
+  if ([56, 57, 66, 67, 71, 73, 75, 77, 85, 86].includes(code)) return 'snow';
+  if ([51, 53, 80].includes(code)) return 'shower';
+  if ([55, 61, 63, 65, 81, 82].includes(code)) return 'rain';
+  if (code === 48) return 'freezing_fog';
+  if (code === 45) return 'fog';
+  if (code === 3) return 'cloudy';
+  if (code === 1 || code === 2) return isDay ? 'partly_cloudy' : 'partly_cloudy_night';
+  if (code === 0) return isDay ? 'sun' : 'moon';
+  return isDay ? 'partly_cloudy' : 'partly_cloudy_night';
+}
+
+function buildWeatherFaviconSvg(variant) {
+  const defs = `<defs><linearGradient id="s" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fde047"/><stop offset="100%" stop-color="#f97316"/></linearGradient><linearGradient id="c" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#dbeafe"/></linearGradient></defs>`;
+  const wrap = (body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${defs}${body}</svg>`;
+  const cloud = '<path d="M18 48h28a11 11 0 0 0 1.3-21.9A14.5 14.5 0 0 0 19 28.5 10 10 0 0 0 18 48z" fill="url(#c)" stroke="#93c5fd" stroke-width="2.5" stroke-linejoin="round"/>';
+
+  if (variant === 'sun') {
+    return wrap('<g stroke="#f59e0b" stroke-width="5" stroke-linecap="round"><line x1="32" y1="5" x2="32" y2="13"/><line x1="32" y1="51" x2="32" y2="59"/><line x1="5" y1="32" x2="13" y2="32"/><line x1="51" y1="32" x2="59" y2="32"/><line x1="12.9" y1="12.9" x2="18.6" y2="18.6"/><line x1="45.4" y1="45.4" x2="51.1" y2="51.1"/><line x1="51.1" y1="12.9" x2="45.4" y2="18.6"/><line x1="18.6" y1="45.4" x2="12.9" y2="51.1"/></g><circle cx="32" cy="32" r="14" fill="url(#s)"/>');
+  }
+  if (variant === 'moon') {
+    return wrap('<path d="M40 12a20 20 0 1 0 14 34A17 17 0 0 1 40 12z" fill="#fbbf24" stroke="#f59e0b" stroke-width="2" stroke-linejoin="round"/><circle cx="48" cy="16" r="3" fill="#fde047"/><circle cx="54" cy="28" r="2.2" fill="#fde047"/>');
+  }
+  if (variant === 'partly_cloudy_night') {
+    return wrap(`<path d="M26 11a14 14 0 1 0 9.5 23A12 12 0 0 1 26 11z" fill="#fbbf24"/>${cloud}`);
+  }
+  if (variant === 'cloudy') {
+    return wrap('<path d="M24 38h24a9 9 0 0 0 1-17.9 12 12 0 0 0-23 2A8.5 8.5 0 0 0 24 38z" fill="#cbd5e1" stroke="#94a3b8" stroke-width="2"/><path d="M14 52h28a10 10 0 0 0 1.2-19.9 13 13 0 0 0-25.2 2A9 9 0 0 0 14 52z" fill="url(#c)" stroke="#93c5fd" stroke-width="2.5" stroke-linejoin="round"/>');
+  }
+  if (variant === 'fog' || variant === 'freezing_fog') {
+    const barColor = variant === 'freezing_fog' ? '#38bdf8' : '#94a3b8';
+    return wrap(`<path d="M16 36h32a9 9 0 0 0 1-17.9 12.5 12.5 0 0 0-24.2 1.8A8.5 8.5 0 0 0 16 36z" fill="url(#c)" stroke="#93c5fd" stroke-width="2.2"/><g stroke="${barColor}" stroke-width="4.5" stroke-linecap="round"><line x1="12" y1="44" x2="52" y2="44"/><line x1="16" y1="53" x2="48" y2="53"/></g>`);
+  }
+  if (variant === 'shower') {
+    return wrap(`<circle cx="23" cy="21" r="13" fill="url(#s)"/><path d="M17 44h28a10.5 10.5 0 0 0 1.2-20.9 13.5 13.5 0 0 0-26.2 2A9.5 9.5 0 0 0 17 44z" fill="url(#c)" stroke="#93c5fd" stroke-width="2.4" stroke-linejoin="round"/><g stroke="#2563eb" stroke-width="4.5" stroke-linecap="round"><line x1="21" y1="51" x2="18" y2="59"/><line x1="33" y1="51" x2="30" y2="59"/><line x1="45" y1="51" x2="42" y2="59"/></g>`);
+  }
+  if (variant === 'rain') {
+    return wrap('<path d="M16 42h31a10.5 10.5 0 0 0 1.2-20.9 14 14 0 0 0-27 2A9.5 9.5 0 0 0 16 42z" fill="#dbeafe" stroke="#60a5fa" stroke-width="2.5" stroke-linejoin="round"/><g stroke="#2563eb" stroke-width="4.8" stroke-linecap="round"><line x1="20" y1="49" x2="16" y2="59"/><line x1="33" y1="49" x2="29" y2="59"/><line x1="46" y1="49" x2="42" y2="59"/></g>');
+  }
+  if (variant === 'thunder') {
+    return wrap('<path d="M15 39h33a10 10 0 0 0 1.2-19.9 13.5 13.5 0 0 0-26.4 2A9 9 0 0 0 15 39z" fill="#64748b" stroke="#475569" stroke-width="2.5" stroke-linejoin="round"/><polygon points="34,35 23,49 32,49 28,61 43,44 34,44" fill="#facc15" stroke="#ca8a04" stroke-width="1.5" stroke-linejoin="round"/>');
+  }
+  if (variant === 'snow') {
+    return wrap('<path d="M16 41h31a10 10 0 0 0 1.2-19.9 13.5 13.5 0 0 0-26.4 2A9 9 0 0 0 16 41z" fill="#e0f2fe" stroke="#7dd3fc" stroke-width="2.5" stroke-linejoin="round"/><g fill="#0284c7"><circle cx="21" cy="52" r="4"/><circle cx="33" cy="57" r="4"/><circle cx="45" cy="52" r="4"/></g>');
+  }
+  // partly_cloudy (default)
+  return wrap(`<circle cx="23" cy="23" r="14" fill="url(#s)"/>${cloud}`);
+}
+
+function getTabWeatherEmoji(wmoCode, isDay) {
+  if (!isDay && wmoCode === 0) return '🌙';
+  if (!isDay && (wmoCode === 1 || wmoCode === 2)) return '☁️';
+  if (wmoCode === 48) return '🌫️';
+  if (wmoCode === 96 || wmoCode === 99) return '⛈️';
+  return getWmoInfo(wmoCode).emoji;
+}
+
+function updateBrowserTab(ctx) {
+  const { dayScore, originForecast, dayMode } = ctx || {};
+  const isNextWorkday = dayMode === 'next_workday';
+  const rawSlot = isNextWorkday
+    ? dayScore?.weakestTrip?.weakestCheckpoint || dayScore?.morningTrip?.checkpoints?.[0]
+    : originForecast?.current || dayScore?.morningTrip?.checkpoints?.[0];
+  const refSlot = rawSlot?.weather || rawSlot;
+
+  const rawWmo = refSlot?.weather_code ?? refSlot?.wmoCode ?? WEATHER_DEFAULTS.wmoCode;
+  const wmoCode = Number.isFinite(Number(rawWmo)) ? Number(rawWmo) : WEATHER_DEFAULTS.wmoCode;
+  const isDay = isNextWorkday ? true : rawSlot?.is_day !== 0;
+
+  const rawTemp = refSlot?.temperature_2m ?? refSlot?.temp ?? dayScore?.weakestTrip?.summary?.minTemp;
+  const hasTemp = rawTemp !== null && rawTemp !== undefined && Number.isFinite(Number(rawTemp));
+  const tempPart = hasTemp ? `${Math.round(Number(rawTemp))}°C · ` : '';
+
+  const verdict = dayScore?.verdict || 'neutral';
+  const verdictShort =
+    verdict === 'green'
+      ? 'Ride On'
+      : verdict === 'yellow'
+        ? 'Opletten'
+        : verdict === 'red'
+          ? 'No-Go'
+          : 'Motorweer';
+  const emoji = getTabWeatherEmoji(wmoCode, isDay);
+
+  document.title = `${emoji} Grip - Ride Or Die 🏍️ ${tempPart}${verdictShort}`;
+
+  const variant = getWeatherFaviconVariant(wmoCode, isDay);
+  if (variant !== lastFaviconVariant) {
+    const linkEl = document.getElementById('app-favicon') || document.querySelector('link[rel="icon"]');
+    if (linkEl) {
+      linkEl.setAttribute('href', `data:image/svg+xml,${encodeURIComponent(buildWeatherFaviconSvg(variant))}`);
+      lastFaviconVariant = variant;
+    }
+  }
+}
+
   function renderCockpit(ctx) {
   const { dayScore, originForecast, fuelData, fuelComparison, effectivePrices, profile, targetDate, dayMode, animate = true } = ctx;
   const { score, verdict, verdictMeta, morningTrip, eveningTrip, weakestTrip, gearAdvice } = dayScore;
 
   document.documentElement.setAttribute('data-verdict', verdict);
+  updateBrowserTab(ctx);
 
   // Top subtitle & profile pill
   const dateLabel = DAY_LONG_FMT.format(targetDate);
@@ -1563,7 +1664,7 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
   document.getElementById('simple-hero-content').innerHTML = `
     <div style="display:flex; align-items:center; justify-content:space-between; gap:24px; flex-wrap:wrap;">
       <div>
-        <div style="font-size:0.9rem; font-weight:800; letter-spacing:0.08em; text-transform:uppercase; opacity:0.8;">RIDE OR DIE SCORE</div>
+        <div style="font-size:0.9rem; font-weight:800; letter-spacing:0.08em; text-transform:uppercase; opacity:0.8;">Grip Score</div>
         <div class="mono" style="font-size:clamp(4rem, 11vw, 7rem); font-weight:800; line-height:0.95;">${dayScore.score}<span style="font-size:0.32em; opacity:0.7;">/100</span></div>
       </div>
       <div style="flex:1; min-width:240px;">
@@ -1667,15 +1768,15 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
         </div>
         <div class="info-step-card">
           <strong>🗺️ 2. 15-Minuten Route Checkpoints</strong>
-          <p>Via OSRM wordt de echte route tussen thuis en werk opgeknipt in blokken van 15 minuten. Voor elk doorkomstpunt en exact tijdstip haalt GRIP lokaal de KNMI Harmonie-AROME 2km verwachting op.</p>
+          <p>Via OSRM wordt de echte route tussen thuis en werk opgeknipt in blokken van 15 minuten. Voor elk doorkomstpunt en exact tijdstip haalt Grip lokaal de KNMI Harmonie-AROME 2km verwachting op.</p>
         </div>
         <div class="info-step-card">
           <strong>⛓️ 3. Zwakste Schakel &amp; Uitwijk</strong>
-          <p>Eén glad of koud kwartier kan je rit bepalen: het zwakste checkpoint bepaalt de ritscore, en de laagste rit van heen en terug bepaalt je dagadvies. Bij regen zoekt GRIP direct slimmere vertrektijden (-30 tot +90 min).</p>
+          <p>Eén glad of koud kwartier kan je rit bepalen: het zwakste checkpoint bepaalt de ritscore, en de laagste rit van heen en terug bepaalt je dagadvies. Bij regen zoekt Grip direct slimmere vertrektijden (-30 tot +90 min).</p>
         </div>
         <div class="info-step-card">
           <strong>🧥 4. Kledingkast (Regulier vs. Gore-Tex)</strong>
-          <p>In je eigen Kledingkast leg je per onderdeel vast welke zomer-, mid-season- en winterkleding je bezit (regulier of waterdicht met Gore-Tex). GRIP kiest automatisch de beste combinatie uit je kast en waarschuwt bij tekorten of natte sokken.</p>
+          <p>In je eigen Kledingkast leg je per onderdeel vast welke zomer-, mid-season- en winterkleding je bezit (regulier of waterdicht met Gore-Tex). Grip kiest automatisch de beste combinatie uit je kast en waarschuwt bij tekorten of natte sokken.</p>
         </div>
         <div class="info-step-card">
           <strong>⛽ 5. Garage &amp; Pompkoers</strong>
@@ -1683,7 +1784,7 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
         </div>
         <div class="info-step-card">
           <strong>🔒 6. Privacy &amp; Lokale Werking</strong>
-          <p>GRIP start volledig anoniem zonder persoonsgegevens en slaat profielen alleen lokaal in jouw eigen browser op. Export/import werkt via JSON-back-ups en de site draait zowel op GitHub Pages als direct vanaf schijf.</p>
+          <p>Grip start volledig anoniem zonder persoonsgegevens en slaat profielen alleen lokaal in jouw eigen browser op. Export/import werkt via JSON-back-ups en de site draait zowel op GitHub Pages als direct vanaf schijf.</p>
         </div>
       </div>
     `;
@@ -1810,6 +1911,7 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
     fmtEur,
     injectStaticIcons,
     applyTheme,
+    updateBrowserTab,
     renderCockpit,
     renderRouteView,
     renderWardrobeView,

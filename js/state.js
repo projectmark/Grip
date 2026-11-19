@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GRIP (Ride Or Die 2.0) — Profiel-, Backup- & State Manager (localStorage)
+   Grip - Ride Or Die — Profiel-, Backup- & State Manager (localStorage)
    ========================================================================== */
 
 (function (global) {

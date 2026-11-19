@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" role="img" aria-label="Grip motorweer logo">
+  <defs>
+    <linearGradient id="grip-bg" x1="16" y1="8" x2="112" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fafdff" />
+      <stop offset="100%" stop-color="#e5f0fc" />
+    </linearGradient>
+    <linearGradient id="grip-bike" x1="26" y1="48" x2="96" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0ea5e9" />
+      <stop offset="52%" stop-color="#0284c7" />
+      <stop offset="100%" stop-color="#1d4ed8" />
+    </linearGradient>
+    <linearGradient id="grip-sun" x1="86" y1="29" x2="102" y2="47" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fde047" />
+      <stop offset="55%" stop-color="#fb923c" />
+      <stop offset="100%" stop-color="#ea580c" />
+    </linearGradient>
+    <linearGradient id="grip-wind" x1="24" y1="48" x2="66" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7dd3fc" stop-opacity="0" />
+      <stop offset="45%" stop-color="#7dd3fc" stop-opacity="0.7" />
+      <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0.9" />
+    </linearGradient>
+    <linearGradient id="grip-road" x1="22" y1="104" x2="106" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#bae6fd" stop-opacity="0.15" />
+      <stop offset="20%" stop-color="#7dd3fc" stop-opacity="0.75" />
+      <stop offset="80%" stop-color="#7dd3fc" stop-opacity="0.75" />
+      <stop offset="100%" stop-color="#bae6fd" stop-opacity="0.15" />
+    </linearGradient>
+  </defs>
+
+  <!-- Zachte ijsblauwe squircle achtergrond -->
+  <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#grip-bg)" stroke="#c7d8ee" stroke-width="3" />
+
+  <!-- Subtiele weglijn onder de banden -->
+  <line x1="22" y1="103.5" x2="106" y2="103.5" stroke="url(#grip-road)" stroke-width="3" stroke-linecap="round" />
+
+  <!-- Aerodynamische rijwindboog -->
+  <path d="M 25 48 Q 47 41 65 49" stroke="url(#grip-wind)" stroke-width="3.4" stroke-linecap="round" />
+
+  <!-- Zon rechtsboven met 8 stralen -->
+  <g stroke="#f59e0b" stroke-width="3.1" stroke-linecap="round">
+    <line x1="94" y1="25" x2="94" y2="20.5" />
+    <line x1="94" y1="51" x2="94" y2="55.5" />
+    <line x1="81" y1="38" x2="76.5" y2="38" />
+    <line x1="107" y1="38" x2="111.5" y2="38" />
+    <line x1="103.2" y1="28.8" x2="106.4" y2="25.6" />
+    <line x1="103.2" y1="47.2" x2="106.4" y2="50.4" />
+    <line x1="84.8" y1="47.2" x2="81.6" y2="50.4" />
+    <line x1="84.8" y1="28.8" x2="81.6" y2="25.6" />
+  </g>
+  <circle cx="94" cy="38" r="9.5" fill="url(#grip-sun)" />
+
+  <!-- Gestileerde naked bike (richting rechts) -->
+  <g>
+    <!-- Achterwiel en voorwiel -->
+    <circle cx="39" cy="84" r="13.8" stroke="url(#grip-bike)" stroke-width="6.4" />
+    <circle cx="39" cy="84" r="3.3" fill="url(#grip-bike)" />
+    <circle cx="89" cy="84" r="13.8" stroke="url(#grip-bike)" stroke-width="6.4" />
+    <circle cx="89" cy="84" r="3.3" fill="url(#grip-bike)" />
+
+    <!-- Achterbrug & diagonaal hoofdframe -->
+    <path d="M 39 84 L 54 75 L 72 54" stroke="url(#grip-bike)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+    <!-- Motorblok / belly pan -->
+    <path d="M 55 71 L 68 69 L 70 79 L 56 80 Z" fill="url(#grip-bike)" stroke="url(#grip-bike)" stroke-width="2" stroke-linejoin="round" />
+    <!-- Subframe / achterveer -->
+    <path d="M 46 62 L 53 75" stroke="url(#grip-bike)" stroke-width="4.2" stroke-linecap="round" />
+
+    <!-- Opwaartse kont / zadel -->
+    <path d="M 32 54 C 38 52 44 54 50 59 L 47 64 C 42 63 37 60 32 54 Z" fill="url(#grip-bike)" />
+    <!-- Tank -->
+    <path d="M 49 59 C 54 49 64 48 72 54 L 66 61 C 60 61 54 61 49 59 Z" fill="url(#grip-bike)" />
+
+    <!-- Lichtblauwe frame-highlight -->
+    <path d="M 57 70 L 66 60" stroke="#e0f2fe" stroke-width="2.2" stroke-linecap="round" opacity="0.9" />
+
+    <!-- Voorvork & stuurkroon -->
+    <path d="M 72 51 L 89 84" stroke="url(#grip-bike)" stroke-width="5.2" stroke-linecap="round" />
+    <path d="M 69 48.5 L 77.5 50.5 L 75 55 L 70 53.5 Z" fill="url(#grip-bike)" />
+
+    <!-- Ronde koplamp -->
+    <circle cx="78.5" cy="56.5" r="3.8" fill="url(#grip-bike)" />
+    <circle cx="79.5" cy="56" r="1.4" fill="#bae6fd" />
+  </g>
+</svg>

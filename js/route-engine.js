@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GRIP (Ride Or Die 2.0) — 15-Minuten Route Checkpoint & Woon-Werk Engine
+   Grip - Ride Or Die — 15-Minuten Route Checkpoint & Woon-Werk Engine
    ========================================================================== */
 
 (function (global) {

@@ -1,13 +1,13 @@
 /* ==========================================================================
-   GRIP (Ride Or Die 2.0) — Single Source of Truth Configuratie
+   Grip - Ride Or Die — Single Source of Truth Configuratie
    ========================================================================== */
 
 (function (global) {
   'use strict';
 
   const APP_META = {
-  name: 'GRIP',
-  subtitle: 'Ride Or Die 2.0',
+  name: 'Grip',
+  subtitle: 'Ride Or Die',
   version: '2.1.0',
   storageKey: 'grip_ride_or_die_v2',
   weatherCachePrefix: 'grip_weather_v2_',

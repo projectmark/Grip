@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GRIP (Ride Or Die 2.0) — CBS StatLine 80416NED & Brandstofcalculator
+   Grip - Ride Or Die — CBS StatLine 80416NED & Brandstofcalculator
    ========================================================================== */
 
 (function (global) {

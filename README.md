@@ -1,6 +1,6 @@
-# GRIP — Ride Or Die 2.0
+# Grip - Ride Or Die
 
-**GRIP** (`v2.1.0`) is een serverloze Material Design 3 webapplicatie voor Nederlandse motorrijders. De app combineert woon-werk routeanalyse met 15-minuten KNMI-weerdata, een persoonlijke kledingkast en een brandstofkostenvergelijker. Je opent het project direct vanaf schijf (`file://`) of via GitHub Pages, zonder build-stap of backend.
+**Grip** (`v2.1.0`) is een serverloze Material Design 3 webapplicatie voor Nederlandse motorrijders. De app combineert woon-werk routeanalyse met 15-minuten KNMI-weerdata, een persoonlijke kledingkast en een brandstofkostenvergelijker. Je opent het project direct vanaf schijf (`file://`) of via GitHub Pages, zonder build-stap of backend.
 
 ---
 
@@ -49,7 +49,7 @@
 
 ## Puntensysteem & Kledingadvies in het kort
 
-Elke rit start op `100` punten per 15-minuten checkpoint. GRIP past het zwakste-schakelprincipe toe: het slechtste checkpoint bepaalt de ritscore en de laagste rit van heen en terug bepaalt de dagscore.
+Elke rit start op `100` punten per 15-minuten checkpoint. Grip past het zwakste-schakelprincipe toe: het slechtste checkpoint bepaalt de ritscore en de laagste rit van heen en terug bepaalt de dagscore.
 
 ### Instant No-Go triggers (altijd rood, plafond `30` punten)
 | Factor | Voorwaarde | Strafpunten |
@@ -90,6 +90,7 @@ Ontbreekt waterdichte kleding bij echte regen of past een kledingstuk niet bij d
 | Bestand | Rol |
 | :--- | :--- |
 | [index.html](index.html) | Hoofdpagina, navigatie (5 tabs + Instellingen) en dialogs |
+| [assets/grip-logo.svg](assets/grip-logo.svg) | App-logo in vectorvorm (motorfiets en zon) |
 | [manifest.json](manifest.json) | PWA-manifest voor installatie als web-app |
 | [css/m3-tokens.css](css/m3-tokens.css) | Material Design 3 kleurtokens voor licht, donker en verdictbanners |
 | [css/styles.css](css/styles.css) | Component-, matrix-, grafiek- en responsive stijlen |
