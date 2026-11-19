@@ -24,15 +24,17 @@
 
 ## 2. Invoerparameters & Drempelwaarden
 
-### 2.1 Gebruikersvoorkeuren (Defaults)
+### 2.1 Gebruikersvoorkeuren & Kledingkast-grenzen (Defaults)
 | Parameter | Type | Standaardwaarde | Opties / Bereik |
 | :--- | :--- | :--- | :--- |
-| `rainTolerance` | enum | `'flexible'` | `'avoid'` (Droogrijder) \| `'flexible'` (Flexibel) \| `'all_weather'` (Doorrijder) |
-| `minTemp` | number (°C) | `8` | `0 – 18 °C` |
+| `morningRainTolerance` | enum | `'light_rain_ok'` | `'strict_dry'` (Alleen droog) \| `'light_rain_ok'` (Klein buitje oké) \| `'waterproof_ok'` (Echte regen oké met Gore-Tex/regenpak) \| `'all_weather'` (Doorrijder) |
+| `eveningRainTolerance` | enum | `'light_rain_ok'` | Idem, onafhankelijk per ritrichting in te stellen |
+| `minTemp` | number (°C) | `7` | `0 – 18 °C` *(v1 had 8 °C)* |
 | `maxGusts` | number (km/u) | `55` | `35 – 80 km/u` |
-| `heatedGloves` | boolean | `false` | `true` \| `false` |
-| `morningTime` | string (`HH:mm`) | `'08:00'` | *(README vermeldde 07:00, code gebruikt 08:00)* |
-| `eveningTime` | string (`HH:mm`) | `'17:00'` | *(README vermeldde 16:30, code gebruikt 17:00)* |
+| `winterMaxC` | number (°C) | `9` | `2 – 14 °C` *(onder deze grens geldt winterkleding)* |
+| `midMaxC` | number (°C) | `18` | `14 – 26 °C` *(9–18 °C is mid-season, daarboven zomer)* |
+| `morningTime` | string (`HH:mm`) | `'08:00'` | `HH:mm` |
+| `eveningTime` | string (`HH:mm`) | `'17:00'` | `HH:mm` |
 
 ### 2.2 Centrale Weerdrempels (`THRESHOLDS`)
 | Categorie | Sleutel | Waarde | Betekenis |
@@ -174,23 +176,40 @@ Op basis van neerslag `>= 0.15 mm` op **Start**, **Midden** (incl. etappe 1) en 
 | `maxRouteRain > 0.3 mm` | **75%** | Vochtig asfalt |
 | Overig | **100%** | Optimaal droog |
 
-### 5.4 Kledingadvies (`computeGearAdvice`)
-- **Met `heatedGloves && minTemp < 12°C`**: Verwarmde handschoenen + (indien `< 8°C` thermovoering) + (`< 15°C` textieljas, anders allround).
-- **Zonder verwarmde handschoenen**:
-  - `minTemp < 7°C`: Winterhandschoenen + thermovoering/kol
-  - `minTemp < 15°C`: Textieljas met tussenlaag + halfseizoen-handschoenen
-  - `maxTemp > 24°C`: Doorwaaijas/leer + zomerhandschoenen + zonnevizier
-  - Overig: Allround motorpak + vierseizoenen-handschoenen
-- **Neerslag**: `maxRain > 0.15 mm` → Regenpak en pinlock-vizier; anders → Droog vizier.
+### 5.4 Kledingkast 3.0 & Dynamisch Kledingadvies (`WardrobeEngine`)
+In plaats van één statische regel werkt GRIP 2.0 met een persoonlijke inventaris (`profile.wardrobe`) verdeeld over 4 zones (`jacket`, `pants`, `gloves`, `boots`) en losse lagen (`extras`):
+
+1. **Seizoensgrenzen (aanpasbaar per profiel):**
+   - **Winter**: `< 9 °C` (`winterMaxC = 9`)
+   - **Mid-season**: `9 t/m 18 °C` (`midMaxC = 18`)
+   - **Zomer**: `> 18 °C`
+   - Elk item kan optioneel een eigen `customMinTemp` / `customMaxTemp`, `removableThermal` (`-7 °C` uitbreiding naar beneden) en `heated` (elektrisch verwarmd) krijgen.
+2. **Vier regenniveaus (genormaliseerd naar 15-minuten equivalent):**
+   - `DRY` (`< 0,05 mm`): droog weer; reguliere kleding volstaat.
+   - `LIGHT_RAIN` (`≤ 1` nat kwartier, `< 0,45 mm/15m` en `< 0,6 mm` totaal): spatje of kort buitje (5–15 min); waterafstotende kleding (`light_shower`) volstaat, Gore-Tex is niet nodig.
+   - `REAL_RAIN` (`< 1,5 mm/15m`, `≤ 3` natte kwartieren en `< 3,0 mm` totaal): echte regen; waterdichte kleding (Gore-Tex) of losse regenoverkleding is nodig.
+   - `HEAVY_RAIN`: zware of langdurige regen; volledig waterdichte uitrusting vereist.
+3. **Kast-matching & Match-status per zone (`selectBestItemForZone`):**
+   - `optimal` (groen): juiste seizoen én waterdichtheid (bijv. mid-season Gore-Tex bij `12 °C` in echte regen, of regulier bij droog weer).
+   - `layered` (blauw): gedekt door een losse regenlaag (`rain_jacket`, `rain_pants`, `rain_suit_onepiece`, `rain_overshoes`, `rain_overgloves`), uitneembare thermovoering, `thermal_baselayer`, `heated_vest` of `heated_grips`.
+   - `compromise` (geel): item schiet op temperatuur te kort (`too_cold` / `too_warm`) of wordt licht vochtig bij `LIGHT_RAIN` (`none`).
+   - `missing` (rood): vereist waterdicht alternatief ontbreekt in `REAL_RAIN`/`HEAVY_RAIN` (zonder losse regenlaag) of zone is leeg.
+4. **Kleding- & tolerantie-aftrek (`DEDUCTION_RULES.WARDROBE`):**
+   - `strict_dry`: `-15 pt` en direct `red` bij neerslag `>= 0,05 mm`.
+   - `light_rain_ok`: `+5 pt` (plafond `86 pt`) bij `LIGHT_RAIN` als alle 4 zones gedekt zijn; `-14 pt` bij `REAL_RAIN` of `HEAVY_RAIN`.
+   - `waterproof_ok`: `+8 pt` (plafond `78 pt`) bij `REAL_RAIN`/`HEAVY_RAIN` als alle 4 zones waterdicht of met regenlaag gedekt zijn; `-12 pt` als een waterdichte laag ontbreekt.
+   - **Doorslagstraf per ongedekte zone:** in `REAL_RAIN`/`HEAVY_RAIN` jas `-10`, broek `-8`, laarzen/sokken `-8`, handschoenen `-6 pt`; in `LIGHT_RAIN` bij `none` resp. `-5`, `-4`, `-4`, `-3 pt` (bij `all_weather` × `0,35`).
+   - **Thermische mismatch per zone:** te koud (`-8 / -6 / -6 / -3 pt`, max `-16 pt`); te warm (`-7 / -4 / -3 / -2 pt`, max `-10 pt`).
+   - **Conditionele extra's:** Pinlock (bij neerslag), zonnevizier (bij laagstaande zon of `> 20 °C`), windkol (`<= 11 °C`), thermokleding en handvatverwarming (`< winterMaxC`).
 
 ---
 
-## 6. Aanbevolen Opschoning voor een Nieuwe App (Single Source of Truth)
+## 6. Architectuurstatus & Config-gedreven Opzet
 
-Als je dit systeem opnieuw opzet, los dan direct deze 5 kleine inconsistenties uit de huidige codebase op:
+De opschoningspunten uit v1 zijn in GRIP 2.0/2.1 doorgevoerd:
 
-1. **Één gedeelde `scoreSlot()` functie**: Verwijder het verschil tussen `RouteEngine` en `CommuteEngine` (kies één vaste neerslagtabel, één windtabel (`-12` of `-15`), één clamp (`0–100`) en één No-Go cap (`30` of `35`)).
-2. **Neem `maxPrecipProb` + `EXTREME_HEAT (> 31°C)` + code `48` (aanvriezende mist)** ook mee in de hoofdfunctie zodat puntlocatie en routecorridor identiek scoren.
-3. **Gelijktrekken van drempel `isColdWet`**: Gebruik overal `Config.THRESHOLDS.RAIN.TRACE_MM` (`0.05 mm`) of overal `LIGHT_MM` (`0.15 mm`).
-4. **Config-gedreven aftrekregels**: Zet alle aftrekpunten (`-65`, `-60`, `-22`, `-8`, profieltabellen) in één JSON/config-object i.p.v. hardcoded in `if/else`-blokken, zodat tunen of hergebruik voor een ander domein (fiets, EV, hardlopen, auto, etc.) triviale configuratie wordt.
-5. **Naamgeving ontkoppelen**: Maak categorieën domein-agnostisch (`surface_hazard`, `precipitation`, `wind`, `temperature`, `seasonal`) zodat dezelfde engine herbruikbaar is.
+1. **Één gedeelde `scoreSlot()` functie**: Puntlocatie (7-daagse verwachting) en routecorridor (`15-min` checkpoints) gebruiken dezelfde functie en genormaliseerde `15-min` neerslagwaarden (`WardrobeEngine.normalizeRainMm15`).
+2. **Uniforme gevaren & extremen**: `maxPrecipProb`, `EXTREME_HEAT (> 31 °C)` en WMO-code `48` (aanvriezende mist) zitten overal in dezelfde scorelogica.
+3. **Uniforme `isColdWet`-drempel**: Gebruikt overal `THRESHOLDS.RAIN.TRACE_MM` (`0,05 mm`).
+4. **Config-gedreven aftrekregels**: Alle drempels, strafpunten, temperatuurgrenzen en presets staan centraal in `js/config.js` (`DEDUCTION_RULES`, `WARDROBE_CONFIG`, `WARDROBE_PRESETS`).
+5. **Domein-ontkoppelde categorieën**: Aftrekposten gebruiken gestandaardiseerde categorieën (`surface_hazard`, `precipitation`, `wind`, `temperature`, `cold_wet`, `seasonal`, `gear_soak`).

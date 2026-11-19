@@ -31,6 +31,10 @@
           <span class="nav-pill" data-icon="route"></span>
           <span class="nav-label">Route 15m</span>
         </button>
+        <button class="nav-item" type="button" data-nav="wardrobe">
+          <span class="nav-pill" data-icon="wardrobe"></span>
+          <span class="nav-label">Kledingkast</span>
+        </button>
         <button class="nav-item" type="button" data-nav="garage">
           <span class="nav-pill" data-icon="fuel"></span>
           <span class="nav-label">Garage</span>
@@ -176,6 +180,7 @@
                 </div>
                 <button class="m3-btn m3-btn-text" id="btn-edit-gear" type="button">Kledingkast</button>
               </div>
+              <div id="cockpit-gear-banner"></div>
               <div class="gear-list" id="cockpit-gear-list"></div>
             </article>
 
@@ -303,7 +308,75 @@
         </section>
 
         <!-- ================================================================
-             VIEW 3: GARAGE & BRANDSTOFVERGELIJKER
+             VIEW 3: KLEDINGKAST (REGULIER VS. GORE-TEX & SEIZOENEN)
+             ================================================================ -->
+        <section class="view-panel" id="view-wardrobe" data-view="wardrobe">
+          <!-- Startpresets, Dekkingsmatrix & Temperatuurgrenzen -->
+          <article class="m3-card elevated">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Mijn Kledingkast</h3>
+                <p class="card-subtitle">Leg per seizoen vast welke reguliere en waterdichte (Gore-Tex) motorkleding je bezit</p>
+              </div>
+              <button class="m3-btn m3-btn-filled" id="btn-wardrobe-add-item" type="button">+ Eigen kledingstuk</button>
+            </div>
+
+            <div>
+              <p class="card-subtitle" style="margin-bottom:8px; font-weight:600;">Snelle startpresets (past direct jouw inventaris aan):</p>
+              <div class="gear-toggle-grid" id="wardrobe-presets-row"></div>
+            </div>
+
+            <div class="wardrobe-coverage-section">
+              <p class="card-subtitle" style="margin-bottom:8px; font-weight:600;">Wat kan jouw kast aan? (Live dekking per seizoen en neerslag)</p>
+              <div class="wardrobe-coverage-grid" id="wardrobe-coverage-wrap"></div>
+            </div>
+
+            <div class="grid-2" style="padding-top:8px; border-top:1px solid var(--md-sys-color-outline-variant);">
+              <div class="m3-slider-row">
+                <div class="m3-slider-header">
+                  <span>Wintergrens (alles onder deze temperatuur)</span>
+                  <span class="mono" id="label-winter-max">&lt; 9 °C = Winter</span>
+                </div>
+                <input class="m3-range" id="slider-winter-max" type="range" min="2" max="14" step="1" />
+                <p class="card-subtitle">Standaard is onder 9 °C winterkleding (of mid-season met uitneembare thermovoering).</p>
+              </div>
+
+              <div class="m3-slider-row">
+                <div class="m3-slider-header">
+                  <span>Mid-season tot en met (daarboven zomer)</span>
+                  <span class="mono" id="label-mid-max">9 – 18 °C · &gt; 18 °C zomer</span>
+                </div>
+                <input class="m3-range" id="slider-mid-max" type="range" min="14" max="26" step="1" />
+                <p class="card-subtitle">Standaard is 9 t/m 18 °C mid-season en boven 18 °C zomerkleding.</p>
+              </div>
+            </div>
+          </article>
+
+          <!-- 4-Zone Inventaris Matrix (Regulier vs Waterdicht / Gore-Tex) -->
+          <article class="m3-card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Kleding per onderdeel (Regulier vs. Waterdicht / Gore-Tex)</h3>
+                <p class="card-subtitle">Klik op + Toevoegen in elk vakje, wissel direct tussen alleen droog en kort buitje, of bewerk een kledingstuk voor eigen naam &amp; temperatuur</p>
+              </div>
+            </div>
+            <div class="wardrobe-zones-stack" id="wardrobe-zones-wrap"></div>
+          </article>
+
+          <!-- Losse regenoverkleding, warmtelagen & helm-extra's -->
+          <article class="m3-card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Losse regenoverkleding, warmtelagen &amp; helm-extra's</h3>
+                <p class="card-subtitle">Losse regenlagen houden reguliere kleding droog bij echte regen; warmtelagen verlagen de comfortabele koudegrens</p>
+              </div>
+            </div>
+            <div class="wardrobe-extras-groups" id="wardrobe-extras-wrap"></div>
+          </article>
+        </section>
+
+        <!-- ================================================================
+             VIEW 4: GARAGE & BRANDSTOFVERGELIJKER
              ================================================================ -->
         <section class="view-panel" id="view-garage" data-view="garage">
           <!-- Pompkoers Card -->
@@ -412,19 +485,16 @@
             </div>
           </article>
 
-          <!-- Kledingkast -->
-          <article class="m3-card">
+          <!-- Kledingkast Samenvatting (gekoppeld aan tabblad Kledingkast) -->
+          <article class="m3-card" id="profile-wardrobe-summary-card">
             <div class="card-header">
               <div>
-                <h3 class="card-title">Mijn Kledingkast (Warmte &amp; Waterdichtheid)</h3>
-                <p class="card-subtitle">Geef per onderdeel aan of het een kort buitje (5–10 min), langdurige regen of helemaal geen water aankan</p>
+                <h3 class="card-title">Mijn Kledingkast (gekoppeld aan profiel)</h3>
+                <p class="card-subtitle">Elk profiel heeft zijn eigen kledingkast met reguliere en Gore-Tex motorkleding</p>
               </div>
+              <button class="m3-btn m3-btn-tonal" id="btn-profiles-open-wardrobe" type="button">Kledingkast openen →</button>
             </div>
-            <div class="grid-2" id="gear-zones-wrap"></div>
-            <div style="padding-top:8px; border-top:1px solid var(--md-sys-color-outline-variant);">
-              <p class="card-subtitle" style="margin-bottom:10px; font-weight:600;">Losse regenkleding &amp; helm-extra's:</p>
-              <div class="gear-toggle-grid" id="gear-extras-wrap"></div>
-            </div>
+            <div id="profile-wardrobe-summary"></div>
           </article>
 
           <!-- Rijstijl & Persoonlijke Drempels -->
@@ -538,6 +608,10 @@
       <span class="nav-pill" data-icon="route"></span>
       <span class="nav-label">Route 15m</span>
     </button>
+    <button class="nav-item" type="button" data-nav="wardrobe">
+      <span class="nav-pill" data-icon="wardrobe"></span>
+      <span class="nav-label">Kledingkast</span>
+    </button>
     <button class="nav-item" type="button" data-nav="garage">
       <span class="nav-pill" data-icon="fuel"></span>
       <span class="nav-label">Garage</span>
@@ -587,10 +661,90 @@
     </div>
   </dialog>
 
+  <!-- Native M3 Dialog: Kledingstuk Toevoegen / Bewerken -->
+  <dialog class="m3-dialog" id="wardrobe-item-dialog" aria-labelledby="wardrobe-dialog-title">
+    <form class="dialog-inner" id="wardrobe-item-form">
+      <div class="dialog-header">
+        <div>
+          <h3 id="wardrobe-dialog-title" style="font-size:1.15rem; font-weight:800;">Kledingstuk bewerken</h3>
+          <p class="card-subtitle">Stel type, seizoen, waterdichtheid en optioneel een eigen temperatuurbereik in</p>
+        </div>
+        <button class="icon-btn" id="btn-close-wardrobe-dialog" type="button" aria-label="Sluiten" data-icon="close"></button>
+      </div>
+      <div class="dialog-body">
+        <input type="hidden" id="wardrobe-item-id" />
+        <div class="grid-2">
+          <div class="m3-field">
+            <label for="wardrobe-item-zone">Onderdeel</label>
+            <select class="m3-select" id="wardrobe-item-zone">
+              <option value="jacket">🧥 Motorjas</option>
+              <option value="pants">👖 Motorbroek</option>
+              <option value="gloves">🧤 Handschoenen</option>
+              <option value="boots">🥾 Laarzen / Schoenen</option>
+            </select>
+          </div>
+          <div class="m3-field">
+            <label for="wardrobe-item-label">Naam / merk (optioneel)</label>
+            <input class="m3-input" id="wardrobe-item-label" type="text" maxlength="60" placeholder="Bijv. Rev'it Poseidon Gore-Tex" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="m3-field">
+            <label for="wardrobe-item-season">Seizoen</label>
+            <select class="m3-select" id="wardrobe-item-season">
+              <option value="summer">☀️ Zomer</option>
+              <option value="mid">🍂 Mid-season</option>
+              <option value="winter">❄️ Winter</option>
+            </select>
+          </div>
+          <div class="m3-field">
+            <label for="wardrobe-item-rain">Regenbescherming</label>
+            <select class="m3-select" id="wardrobe-item-rain">
+              <option value="none">Alleen droog (niet waterdicht)</option>
+              <option value="light_shower">Regulier · Kort buitje oké (5–10m)</option>
+              <option value="waterproof">Waterdicht (Gore-Tex / membraan)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="wardrobe-dialog-flags" id="wardrobe-item-flags">
+          <label class="wardrobe-check-row" id="wrap-flag-thermal">
+            <input type="checkbox" id="wardrobe-item-thermal" />
+            <span><strong>Uitneembare thermovoering</strong> — werkt ook 1 seizoen kouder (bijv. mid-season in winter)</span>
+          </label>
+          <label class="wardrobe-check-row" id="wrap-flag-heated">
+            <input type="checkbox" id="wardrobe-item-heated" />
+            <span><strong>🔥 Verwarmd</strong> — elektrisch verwarmd (compenseert kou onder minimumtemperatuur)</span>
+          </label>
+        </div>
+
+        <div class="grid-2">
+          <div class="m3-field">
+            <label for="wardrobe-item-min-temp">Eigen min. temperatuur (°C, optioneel)</label>
+            <input class="m3-input mono" id="wardrobe-item-min-temp" type="number" min="-10" max="35" step="1" placeholder="Automatisch volgens seizoen" />
+          </div>
+          <div class="m3-field">
+            <label for="wardrobe-item-max-temp">Eigen max. temperatuur (°C, optioneel)</label>
+            <input class="m3-input mono" id="wardrobe-item-max-temp" type="number" min="0" max="45" step="1" placeholder="Automatisch volgens seizoen" />
+          </div>
+        </div>
+      </div>
+      <div class="dialog-footer" style="justify-content:space-between;">
+        <button class="m3-btn m3-btn-danger" id="btn-wardrobe-item-delete" type="button" hidden>Verwijderen</button>
+        <div style="display:flex; gap:8px; margin-left:auto;">
+          <button class="m3-btn m3-btn-text" id="btn-wardrobe-item-cancel" type="button">Annuleren</button>
+          <button class="m3-btn m3-btn-filled" id="btn-wardrobe-item-save" type="submit">Opslaan</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
   <div class="m3-snackbar" id="m3-snackbar" role="status" aria-live="polite"></div>
 
   <script defer src="./js/config.js"></script>
   <script defer src="./js/state.js"></script>
+  <script defer src="./js/wardrobe-engine.js"></script>
   <script defer src="./js/score-engine.js"></script>
   <script defer src="./js/weather-service.js"></script>
   <script defer src="./js/route-engine.js"></script>

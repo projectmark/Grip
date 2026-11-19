@@ -5,7 +5,7 @@
 (function (global) {
   'use strict';
 
-  const { APP_META, DEFAULT_SETTINGS, FUEL_CONFIG, VALIDATION_BOUNDS, createDefaultProfile } = global.GRIP.Config;
+  const { APP_META, DEFAULT_SETTINGS, FUEL_CONFIG, VALIDATION_BOUNDS, WARDROBE_CONFIG, createDefaultProfile } = global.GRIP.Config;
 
   function sanitizeString(val, fallback, maxLen = VALIDATION_BOUNDS.maxStringLength) {
   if (typeof val !== 'string') return fallback;
@@ -84,12 +84,193 @@
   function createInitialState() {
   const defaultProfile = createDefaultProfile();
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     activeProfileId: defaultProfile.id,
     profiles: [defaultProfile],
     settings: sanitizeSettings(DEFAULT_SETTINGS, true),
     fuelSettings: sanitizeFuelSettings(null),
   };
+}
+
+function sanitizeWardrobeTempThresholds(raw) {
+  const wt = VALIDATION_BOUNDS.wardrobeTemp;
+  const defs = WARDROBE_CONFIG.defaultTempThresholds;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { ...defs };
+  }
+  const winterMaxC = Math.round(clampNumber(raw.winterMaxC, wt.winterMaxMin, wt.winterMaxMax, defs.winterMaxC));
+  const rawMid = Math.round(clampNumber(raw.midMaxC, wt.midMaxMin, wt.midMaxMax, defs.midMaxC));
+  const midMaxC = Math.min(wt.midMaxMax, Math.max(rawMid, winterMaxC + wt.minGapC));
+  return { winterMaxC, midMaxC };
+}
+
+function sanitizeOptionalTemp(val, min, max) {
+  if (val === null || val === undefined || val === '') return null;
+  const num = Number(val);
+  if (!Number.isFinite(num)) return null;
+  return Math.round(Math.min(max, Math.max(min, num)));
+}
+
+function sanitizeWardrobeItem(raw, idx = 0) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const zone = VALIDATION_BOUNDS.validWardrobeZones.includes(raw.zone) ? raw.zone : null;
+  if (!zone) return null;
+
+  const season = VALIDATION_BOUNDS.validSeasons.includes(raw.season) ? raw.season : 'mid';
+  const rainRating = VALIDATION_BOUNDS.validRainRatings.includes(raw.rainRating) ? raw.rainRating : 'none';
+  const membrane =
+    rainRating === 'waterproof'
+      ? VALIDATION_BOUNDS.validMembraneTypes.includes(raw.membrane) && raw.membrane !== 'none'
+        ? raw.membrane
+        : 'goretex'
+      : 'none';
+
+  const zoneCfg = WARDROBE_CONFIG.zones.find((z) => z.id === zone);
+  const nameKey = `${season}_${rainRating === 'waterproof' ? 'wp' : 'regular'}`;
+  const defaultLabel = zoneCfg?.defaultNames?.[nameKey] || zoneCfg?.singular || 'Kledingstuk';
+
+  const wt = VALIDATION_BOUNDS.wardrobeTemp;
+  const customMinTemp = sanitizeOptionalTemp(raw.customMinTemp, wt.itemMin, 35);
+  let customMaxTemp = sanitizeOptionalTemp(raw.customMaxTemp, 0, wt.itemMax);
+  if (customMinTemp !== null && customMaxTemp !== null && customMaxTemp <= customMinTemp) {
+    customMaxTemp = null;
+  }
+
+  return {
+    id: sanitizeString(raw.id, `w_${Date.now().toString(36)}_${idx}`),
+    zone,
+    season,
+    rainRating,
+    membrane,
+    label: sanitizeString(raw.label, defaultLabel),
+    removableThermal: zoneCfg?.canHaveRemovableThermal ? Boolean(raw.removableThermal) : false,
+    heated: zoneCfg?.canBeHeated ? Boolean(raw.heated) : false,
+    customMinTemp,
+    customMaxTemp,
+  };
+}
+
+function sanitizeWardrobeExtras(rawExtras) {
+  const defs = WARDROBE_CONFIG.defaultExtras;
+  const src = rawExtras && typeof rawExtras === 'object' && !Array.isArray(rawExtras) ? rawExtras : {};
+  const result = {};
+  for (const key of Object.keys(defs)) {
+    result[key] = Boolean(src[key] ?? defs[key]);
+  }
+  return result;
+}
+
+function mapLegacyWpToRainRating(wp) {
+  if (wp === 'waterproof') return { rainRating: 'waterproof', membrane: 'goretex' };
+  if (wp === 'shower_ok') return { rainRating: 'light_shower', membrane: 'none' };
+  return { rainRating: 'none', membrane: 'none' };
+}
+
+function migrateLegacyGearToWardrobe(raw) {
+  const rawZones = raw.gearZones || {};
+  const legacyGear = raw.gear || {};
+  const seed = Date.now().toString(36);
+  const items = [];
+
+  const jWarmth = rawZones.jacket?.warmth || (legacyGear.jacket_mesh ? 'mesh' : legacyGear.jacket_textile ? 'winter' : 'allround');
+  const jSeason = jWarmth === 'mesh' ? 'summer' : jWarmth === 'winter' ? 'winter' : 'mid';
+  const jWp = mapLegacyWpToRainRating(rawZones.jacket?.waterproof || (legacyGear.jacket_goretex ? 'waterproof' : 'shower_ok'));
+  items.push(
+    sanitizeWardrobeItem(
+      {
+        id: `mig_${seed}_jacket`,
+        zone: 'jacket',
+        season: jSeason,
+        ...jWp,
+        removableThermal: jWarmth === 'allround',
+        heated: false,
+      },
+      0
+    )
+  );
+
+  const pWarmth = rawZones.pants?.warmth || 'allround';
+  const pSeason = pWarmth === 'jeans' ? 'summer' : pWarmth === 'winter' ? 'winter' : 'mid';
+  const pWp = mapLegacyWpToRainRating(rawZones.pants?.waterproof || (legacyGear.jacket_goretex ? 'waterproof' : 'shower_ok'));
+  items.push(
+    sanitizeWardrobeItem(
+      {
+        id: `mig_${seed}_pants`,
+        zone: 'pants',
+        season: pSeason,
+        ...pWp,
+        removableThermal: false,
+        heated: false,
+      },
+      1
+    )
+  );
+
+  const gWarmth =
+    rawZones.gloves?.warmth ||
+    (legacyGear.gloves_heated ? 'heated' : legacyGear.gloves_winter ? 'winter' : legacyGear.gloves_summer ? 'summer' : 'mid');
+  const gSeason = gWarmth === 'summer' ? 'summer' : gWarmth === 'winter' || gWarmth === 'heated' ? 'winter' : 'mid';
+  const gWp = mapLegacyWpToRainRating(rawZones.gloves?.waterproof || 'shower_ok');
+  items.push(
+    sanitizeWardrobeItem(
+      {
+        id: `mig_${seed}_gloves`,
+        zone: 'gloves',
+        season: gSeason,
+        ...gWp,
+        removableThermal: false,
+        heated: gWarmth === 'heated',
+      },
+      2
+    )
+  );
+
+  const bWp = mapLegacyWpToRainRating(rawZones.boots?.waterproof || (legacyGear.jacket_goretex ? 'waterproof' : 'shower_ok'));
+  items.push(
+    sanitizeWardrobeItem(
+      {
+        id: `mig_${seed}_boots`,
+        zone: 'boots',
+        season: 'mid',
+        ...bWp,
+        removableThermal: false,
+        heated: false,
+      },
+      3
+    )
+  );
+
+  const extras = sanitizeWardrobeExtras({
+    rain_jacket: Boolean(legacyGear.rain_jacket ?? legacyGear.extra_rainsuit ?? false),
+    rain_pants: Boolean(legacyGear.rain_pants ?? legacyGear.extra_rainsuit ?? false),
+    rain_overshoes: Boolean(legacyGear.rain_overshoes ?? false),
+    extra_pinlock: Boolean(legacyGear.extra_pinlock ?? true),
+    extra_sunvisor: Boolean(legacyGear.extra_sunvisor ?? false),
+    extra_collar: Boolean(legacyGear.extra_collar ?? false),
+  });
+
+  return {
+    tempThresholds: { ...WARDROBE_CONFIG.defaultTempThresholds },
+    items: items.filter(Boolean),
+    extras,
+  };
+}
+
+function sanitizeWardrobe(rawWardrobe, rawProfile, fallbackWardrobe) {
+  if (rawWardrobe && typeof rawWardrobe === 'object' && Array.isArray(rawWardrobe.items)) {
+    return {
+      tempThresholds: sanitizeWardrobeTempThresholds(rawWardrobe.tempThresholds),
+      items: rawWardrobe.items
+        .slice(0, VALIDATION_BOUNDS.maxWardrobeItems)
+        .map((item, idx) => sanitizeWardrobeItem(item, idx))
+        .filter(Boolean),
+      extras: sanitizeWardrobeExtras(rawWardrobe.extras),
+    };
+  }
+  if (rawProfile && (rawProfile.gearZones || rawProfile.gear)) {
+    return migrateLegacyGearToWardrobe(rawProfile);
+  }
+  return structuredClone(fallbackWardrobe);
 }
 
 function sanitizeProfile(raw, fallbackId) {
@@ -99,46 +280,25 @@ function sanitizeProfile(raw, fallbackId) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return base;
 
   const validTolerances = VALIDATION_BOUNDS.validRainTolerances;
-  const validWp = VALIDATION_BOUNDS.validWaterproofLevels;
 
-  const legacyToNewTolerance = (legacyVal) => {
-    if (legacyVal === 'avoid') return 'strict_dry';
-    if (legacyVal === 'all_weather') return 'all_weather';
-    if (legacyVal === 'flexible') return 'short_shower';
+  const mapTolerance = (val) => {
+    if (validTolerances.includes(val)) return val;
+    if (val === 'avoid') return 'strict_dry';
+    if (val === 'flexible' || val === 'short_shower') return 'light_rain_ok';
+    if (val === 'moderate_rain') return 'waterproof_ok';
+    if (val === 'all_weather') return 'all_weather';
     return null;
   };
 
-  const morningTol = validTolerances.includes(raw.preferences?.morningRainTolerance)
-    ? raw.preferences.morningRainTolerance
-    : legacyToNewTolerance(raw.preferences?.rainTolerance) || base.preferences.morningRainTolerance;
+  const morningTol =
+    mapTolerance(raw.preferences?.morningRainTolerance) ||
+    mapTolerance(raw.preferences?.rainTolerance) ||
+    base.preferences.morningRainTolerance;
 
-  const eveningTol = validTolerances.includes(raw.preferences?.eveningRainTolerance)
-    ? raw.preferences.eveningRainTolerance
-    : legacyToNewTolerance(raw.preferences?.rainTolerance) || base.preferences.eveningRainTolerance;
-
-  const rawZones = raw.gearZones || {};
-  const legacyGear = raw.gear || {};
-
-  const migratedJacketWarmth = rawZones.jacket?.warmth
-    || (legacyGear.jacket_mesh ? 'mesh' : legacyGear.jacket_textile ? 'winter' : base.gearZones.jacket.warmth);
-  const migratedJacketWp = rawZones.jacket?.waterproof
-    || (legacyGear.jacket_goretex ? 'waterproof' : base.gearZones.jacket.waterproof);
-
-  const migratedPantsWarmth = rawZones.pants?.warmth || base.gearZones.pants.warmth;
-  const migratedPantsWp = rawZones.pants?.waterproof
-    || (legacyGear.jacket_goretex ? 'waterproof' : base.gearZones.pants.waterproof);
-
-  const migratedGlovesWarmth = rawZones.gloves?.warmth
-    || (legacyGear.gloves_heated
-      ? 'heated'
-      : legacyGear.gloves_winter
-        ? 'winter'
-        : legacyGear.gloves_summer
-          ? 'summer'
-          : base.gearZones.gloves.warmth);
-  const migratedGlovesWp = rawZones.gloves?.waterproof || base.gearZones.gloves.waterproof;
-  const migratedBootsWp = rawZones.boots?.waterproof
-    || (legacyGear.jacket_goretex ? 'waterproof' : base.gearZones.boots.waterproof);
+  const eveningTol =
+    mapTolerance(raw.preferences?.eveningRainTolerance) ||
+    mapTolerance(raw.preferences?.rainTolerance) ||
+    base.preferences.eveningRainTolerance;
 
   const workdays = Array.isArray(raw.route?.workdays)
     ? [...new Set(raw.route.workdays.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))]
@@ -199,45 +359,7 @@ function sanitizeProfile(raw, fallbackId) {
         base.preferences.maxGusts
       ),
     },
-    gearZones: {
-      jacket: {
-        warmth: VALIDATION_BOUNDS.validJacketWarmth.includes(migratedJacketWarmth)
-          ? migratedJacketWarmth
-          : base.gearZones.jacket.warmth,
-        waterproof: validWp.includes(migratedJacketWp)
-          ? migratedJacketWp
-          : base.gearZones.jacket.waterproof,
-      },
-      pants: {
-        warmth: VALIDATION_BOUNDS.validPantsWarmth.includes(migratedPantsWarmth)
-          ? migratedPantsWarmth
-          : base.gearZones.pants.warmth,
-        waterproof: validWp.includes(migratedPantsWp)
-          ? migratedPantsWp
-          : base.gearZones.pants.waterproof,
-      },
-      gloves: {
-        warmth: VALIDATION_BOUNDS.validGlovesWarmth.includes(migratedGlovesWarmth)
-          ? migratedGlovesWarmth
-          : base.gearZones.gloves.warmth,
-        waterproof: validWp.includes(migratedGlovesWp)
-          ? migratedGlovesWp
-          : base.gearZones.gloves.waterproof,
-      },
-      boots: {
-        waterproof: validWp.includes(migratedBootsWp)
-          ? migratedBootsWp
-          : base.gearZones.boots.waterproof,
-      },
-    },
-    gear: {
-      rain_jacket: Boolean(legacyGear.rain_jacket ?? legacyGear.extra_rainsuit ?? base.gear.rain_jacket),
-      rain_pants: Boolean(legacyGear.rain_pants ?? legacyGear.extra_rainsuit ?? base.gear.rain_pants),
-      rain_overshoes: Boolean(legacyGear.rain_overshoes ?? base.gear.rain_overshoes),
-      extra_pinlock: Boolean(legacyGear.extra_pinlock ?? base.gear.extra_pinlock),
-      extra_sunvisor: Boolean(legacyGear.extra_sunvisor ?? base.gear.extra_sunvisor),
-      extra_collar: Boolean(legacyGear.extra_collar ?? base.gear.extra_collar),
-    },
+    wardrobe: sanitizeWardrobe(raw.wardrobe, raw, base.wardrobe),
     garage: {
       motorcycle: {
         presetId: sanitizeString(raw.garage?.motorcycle?.presetId, base.garage.motorcycle.presetId),
@@ -310,7 +432,7 @@ class StateStore {
       const activeExists = profiles.some((p) => p.id === parsed.activeProfileId);
 
       return {
-        schemaVersion: 2,
+        schemaVersion: 3,
         activeProfileId: activeExists ? parsed.activeProfileId : profiles[0].id,
         profiles,
         settings: sanitizeSettings(parsed.settings, true),
@@ -435,7 +557,7 @@ class StateStore {
   exportBackupPayload() {
     return {
       app: 'GRIP-RideOrDie',
-      schemaVersion: 2,
+      schemaVersion: 3,
       exportedAt: new Date().toISOString(),
       data: structuredClone(this.state),
     };
@@ -460,7 +582,7 @@ class StateStore {
     const activeExists = sanitizedProfiles.some((p) => p.id === payload.activeProfileId);
 
     this.state = {
-      schemaVersion: 2,
+      schemaVersion: 3,
       activeProfileId: activeExists ? payload.activeProfileId : sanitizedProfiles[0].id,
       profiles: sanitizedProfiles,
       settings: sanitizeSettings(payload.settings, false),

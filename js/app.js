@@ -5,7 +5,17 @@
 (function (global) {
   'use strict';
 
-  const { APP_META, COMMUTE_PRESETS, FUEL_CONFIG, UI_CONFIG, VEHICLE_PRESETS } = global.GRIP.Config;
+  const {
+    APP_META,
+    COMMUTE_PRESETS,
+    FUEL_CONFIG,
+    UI_CONFIG,
+    VALIDATION_BOUNDS,
+    VEHICLE_PRESETS,
+    WARDROBE_CONFIG,
+    WARDROBE_PRESETS,
+    createWardrobeFromPreset,
+  } = global.GRIP.Config;
   const { computeVehicleFuelComparison, fetchFuelPrices, getEffectiveLiterPrices } = global.GRIP.FuelService;
   const { combineDateAndTime, evaluateCommuteTrip, getTargetCommuteDate } = global.GRIP.RouteEngine;
   const { scoreDay } = global.GRIP.ScoreEngine;
@@ -14,6 +24,7 @@
     applyTheme,
     escapeHtml,
     injectStaticIcons,
+    populateWardrobeItemDialog,
     renderCockpit,
     renderGarageView,
     renderProfilesView,
@@ -21,6 +32,7 @@
     renderScoreBreakdownDialog,
     renderSettingsView,
     renderSimpleMode,
+    renderWardrobeView,
   } = global.GRIP.UIRenderer;
   const { detectCurrentCity, fetchPointForecast, pruneStaleWeatherCache, searchDutchCities } = global.GRIP.WeatherService;
 
@@ -143,6 +155,7 @@ function renderAllViews() {
   if (!latestContext) return;
   renderCockpit(latestContext);
   renderRouteView(latestContext);
+  renderWardrobeView(latestContext);
   renderGarageView(latestContext);
   renderProfilesView(latestContext);
   renderSettingsView(latestContext);
@@ -216,7 +229,8 @@ function setupEventListeners() {
   });
   document.getElementById('brand-home-btn').addEventListener('click', () => setActiveView('cockpit'));
   document.getElementById('btn-goto-route').addEventListener('click', () => setActiveView('route'));
-  document.getElementById('btn-edit-gear').addEventListener('click', () => setActiveView('profiles'));
+  document.getElementById('btn-edit-gear').addEventListener('click', () => setActiveView('wardrobe'));
+  document.getElementById('btn-profiles-open-wardrobe').addEventListener('click', () => setActiveView('wardrobe'));
   document.getElementById('btn-goto-garage').addEventListener('click', () => setActiveView('garage'));
   document.getElementById('top-profile-pill').addEventListener('click', () => setActiveView('profiles'));
 
@@ -580,25 +594,229 @@ function setupEventListeners() {
     }
   });
 
-  document.getElementById('gear-zones-wrap').addEventListener('change', (e) => {
-    const sel = e.target.closest('[data-gear-zone]');
-    if (!sel) return;
-    const [zoneId, prop] = sel.dataset.gearZone.split(':');
+  // Wardrobe (Kledingkast 3.0) listeners
+  const syncWardrobeImmediate = () => {
+    const active = store.getActiveProfile();
+    if (latestContext) {
+      latestContext.profile = active;
+      renderWardrobeView(latestContext);
+    } else {
+      renderWardrobeView({ profile: active });
+    }
+    recalculateScoresWithoutRefetch(false);
+  };
+
+  const wardrobeDialog = document.getElementById('wardrobe-item-dialog');
+  const openWardrobeDialog = (item, isNew, defaultZone = 'jacket') => {
+    populateWardrobeItemDialog(item, isNew, defaultZone);
+    wardrobeDialog.showModal();
+  };
+
+  document.getElementById('wardrobe-presets-row').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-wardrobe-preset]');
+    if (!btn) return;
+    const presetId = btn.dataset.wardrobePreset;
+    const preset = WARDROBE_PRESETS[presetId];
+    if (!preset) return;
     store.updateActiveProfile((p) => {
-      if (!p.gearZones[zoneId]) p.gearZones[zoneId] = {};
-      p.gearZones[zoneId][prop] = sel.value;
+      p.wardrobe = createWardrobeFromPreset(presetId, p.wardrobe?.tempThresholds);
     });
-    recalculateScoresWithoutRefetch();
+    showSnackbar(`Kledingkast geladen: ${preset.label}`);
+    syncWardrobeImmediate();
   });
 
-  document.getElementById('gear-extras-wrap').addEventListener('click', (e) => {
-    const chip = e.target.closest('[data-gear-extra]');
-    if (!chip) return;
-    const gearId = chip.dataset.gearExtra;
+  const updateTempThresholds = (kind, rawVal) => {
+    const wt = VALIDATION_BOUNDS.wardrobeTemp;
+    const val = Number(rawVal);
+    if (!Number.isFinite(val)) return;
+    let updated = null;
     store.updateActiveProfile((p) => {
-      p.gear[gearId] = !p.gear[gearId];
+      const t = p.wardrobe.tempThresholds;
+      if (kind === 'winter') {
+        t.winterMaxC = Math.max(wt.winterMaxMin, Math.min(wt.winterMaxMax, val));
+        if (t.midMaxC < t.winterMaxC + wt.minGapC) {
+          t.midMaxC = Math.min(wt.midMaxMax, t.winterMaxC + wt.minGapC);
+        }
+      } else {
+        t.midMaxC = Math.max(wt.midMaxMin, Math.min(wt.midMaxMax, val));
+        if (t.winterMaxC > t.midMaxC - wt.minGapC) {
+          t.winterMaxC = Math.max(wt.winterMaxMin, t.midMaxC - wt.minGapC);
+        }
+      }
+      updated = { ...t };
     });
-    recalculateScoresWithoutRefetch();
+    if (updated) {
+      document.getElementById('slider-winter-max').value = String(updated.winterMaxC);
+      document.getElementById('slider-mid-max').value = String(updated.midMaxC);
+      document.getElementById('label-winter-max').textContent = `< ${updated.winterMaxC} °C = Winter`;
+      document.getElementById('label-mid-max').textContent = `${updated.winterMaxC} – ${updated.midMaxC} °C · > ${updated.midMaxC} °C zomer`;
+    }
+    recalculateScoresWithoutRefetch(false);
+  };
+
+  document.getElementById('slider-winter-max').addEventListener('input', (e) => {
+    updateTempThresholds('winter', e.target.value);
+  });
+
+  document.getElementById('slider-mid-max').addEventListener('input', (e) => {
+    updateTempThresholds('mid', e.target.value);
+  });
+
+  document.getElementById('btn-wardrobe-add-item').addEventListener('click', () => {
+    openWardrobeDialog(null, true, 'jacket');
+  });
+
+  document.getElementById('wardrobe-zones-wrap').addEventListener('click', (e) => {
+    const quickBtn = e.target.closest('[data-wardrobe-quick-add]');
+    if (quickBtn) {
+      const [zone, season, kind] = quickBtn.dataset.wardrobeQuickAdd.split(':');
+      const active = store.getActiveProfile();
+      if (active.wardrobe.items.length >= VALIDATION_BOUNDS.maxWardrobeItems) {
+        showSnackbar(`Maximaal ${VALIDATION_BOUNDS.maxWardrobeItems} kledingstukken bereikt.`);
+        return;
+      }
+      const isWp = kind === 'waterproof';
+      const rainRating = isWp ? 'waterproof' : season === 'summer' ? 'none' : 'light_shower';
+      const zoneCfg = WARDROBE_CONFIG.zones.find((z) => z.id === zone);
+      const nameKey = `${season}_${isWp ? 'wp' : 'regular'}`;
+      const label = zoneCfg?.defaultNames?.[nameKey] || zoneCfg?.singular || 'Kledingstuk';
+      store.updateActiveProfile((p) => {
+        p.wardrobe.items.push({
+          id: `w_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+          zone,
+          season,
+          rainRating,
+          membrane: isWp ? 'goretex' : 'none',
+          label,
+          removableThermal: false,
+          heated: false,
+          customMinTemp: null,
+          customMaxTemp: null,
+        });
+      });
+      syncWardrobeImmediate();
+      return;
+    }
+
+    const toggleBtn = e.target.closest('[data-item-toggle]');
+    if (toggleBtn) {
+      const [itemId, prop] = toggleBtn.dataset.itemToggle.split(':');
+      store.updateActiveProfile((p) => {
+        const it = p.wardrobe.items.find((x) => x.id === itemId);
+        if (!it) return;
+        if (prop === 'rainRating') {
+          it.rainRating = it.rainRating === 'light_shower' ? 'none' : 'light_shower';
+        } else if (prop === 'removableThermal' || prop === 'heated') {
+          it[prop] = !it[prop];
+        }
+      });
+      syncWardrobeImmediate();
+      return;
+    }
+
+    const delBtn = e.target.closest('[data-item-delete]');
+    if (delBtn) {
+      const itemId = delBtn.dataset.itemDelete;
+      store.updateActiveProfile((p) => {
+        p.wardrobe.items = p.wardrobe.items.filter((x) => x.id !== itemId);
+      });
+      showSnackbar('Kledingstuk verwijderd');
+      syncWardrobeImmediate();
+      return;
+    }
+
+    const editBtn = e.target.closest('[data-item-edit]');
+    if (editBtn) {
+      const itemId = editBtn.dataset.itemEdit;
+      const item = store.getActiveProfile().wardrobe.items.find((x) => x.id === itemId);
+      if (item) openWardrobeDialog(item, false);
+      return;
+    }
+
+    const addZoneBtn = e.target.closest('[data-wardrobe-add-zone]');
+    if (addZoneBtn) {
+      openWardrobeDialog(null, true, addZoneBtn.dataset.wardrobeAddZone);
+    }
+  });
+
+  document.getElementById('wardrobe-extras-wrap').addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-wardrobe-extra]');
+    if (!chip) return;
+    const extraId = chip.dataset.wardrobeExtra;
+    store.updateActiveProfile((p) => {
+      p.wardrobe.extras[extraId] = !p.wardrobe.extras[extraId];
+    });
+    syncWardrobeImmediate();
+  });
+
+  // Wardrobe Item Add / Edit Dialog listeners
+  document.getElementById('wardrobe-item-zone').addEventListener('change', (e) => {
+    const zCfg = WARDROBE_CONFIG.zones.find((z) => z.id === e.target.value);
+    document.getElementById('wrap-flag-thermal').hidden = !zCfg?.canHaveRemovableThermal;
+    document.getElementById('wrap-flag-heated').hidden = !zCfg?.canBeHeated;
+  });
+
+  document.getElementById('wardrobe-item-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const itemId = document.getElementById('wardrobe-item-id').value.trim();
+    const zone = document.getElementById('wardrobe-item-zone').value;
+    const season = document.getElementById('wardrobe-item-season').value;
+    const rainRating = document.getElementById('wardrobe-item-rain').value;
+    const label = document.getElementById('wardrobe-item-label').value.trim();
+    const removableThermal = document.getElementById('wardrobe-item-thermal').checked;
+    const heated = document.getElementById('wardrobe-item-heated').checked;
+    const minRaw = document.getElementById('wardrobe-item-min-temp').value.trim();
+    const maxRaw = document.getElementById('wardrobe-item-max-temp').value.trim();
+
+    const active = store.getActiveProfile();
+    const isNew = !itemId;
+    if (isNew && active.wardrobe.items.length >= VALIDATION_BOUNDS.maxWardrobeItems) {
+      showSnackbar(`Maximaal ${VALIDATION_BOUNDS.maxWardrobeItems} kledingstukken bereikt.`);
+      return;
+    }
+
+    const nextPayload = {
+      id: itemId || `w_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+      zone,
+      season,
+      rainRating,
+      membrane: rainRating === 'waterproof' ? 'goretex' : 'none',
+      label,
+      removableThermal,
+      heated,
+      customMinTemp: minRaw === '' ? null : Number(minRaw),
+      customMaxTemp: maxRaw === '' ? null : Number(maxRaw),
+    };
+
+    store.updateActiveProfile((p) => {
+      const idx = p.wardrobe.items.findIndex((x) => x.id === nextPayload.id);
+      if (idx !== -1) {
+        p.wardrobe.items[idx] = nextPayload;
+      } else {
+        p.wardrobe.items.push(nextPayload);
+      }
+    });
+
+    wardrobeDialog.close();
+    showSnackbar(isNew ? 'Kledingstuk toegevoegd' : 'Kledingstuk bijgewerkt');
+    syncWardrobeImmediate();
+  });
+
+  document.getElementById('btn-wardrobe-item-delete').addEventListener('click', () => {
+    const itemId = document.getElementById('wardrobe-item-id').value.trim();
+    if (!itemId) return;
+    store.updateActiveProfile((p) => {
+      p.wardrobe.items = p.wardrobe.items.filter((x) => x.id !== itemId);
+    });
+    wardrobeDialog.close();
+    showSnackbar('Kledingstuk verwijderd');
+    syncWardrobeImmediate();
+  });
+
+  document.getElementById('btn-close-wardrobe-dialog').addEventListener('click', () => wardrobeDialog.close());
+  document.getElementById('btn-wardrobe-item-cancel').addEventListener('click', () => wardrobeDialog.close());
+  wardrobeDialog.addEventListener('click', (e) => {
+    if (e.target === wardrobeDialog) wardrobeDialog.close();
   });
 
   document.getElementById('trip-tolerance-split').addEventListener('click', (e) => {

@@ -1,6 +1,6 @@
 /* ==========================================================================
-   GRIP (Ride Or Die 2.0) — Unified ScoreEngine 2.0 (Zone Gear & Ochtend/Avond)
-   Conform reference_point_system.md incl. Section 6 + Kledingkast & Duur-analyse
+   GRIP (Ride Or Die 2.0) — Unified ScoreEngine 3.0 (Kledingkast 3.0 & Ochtend/Avond)
+   Conform reference_point_system.md incl. WardrobeEngine 3.0
    ========================================================================== */
 
 (function (global) {
@@ -13,11 +13,13 @@
     THRESHOLDS,
     THUNDER_CODES,
     TRIP_RAIN_TOLERANCES,
-    WATERPROOF_LEVELS,
+    WARDROBE_CONFIG,
     WINTER_CODES,
     WMO_CODES,
     createDefaultProfile,
   } = global.GRIP.Config;
+
+  const WardrobeEngine = global.GRIP.WardrobeEngine;
 
   const DEFAULT_PROFILE_REF = createDefaultProfile();
 
@@ -43,33 +45,6 @@
       ? DEFAULT_PROFILE_REF.preferences.eveningRainTolerance
       : DEFAULT_PROFILE_REF.preferences.morningRainTolerance;
   return TRIP_RAIN_TOLERANCES[defKey];
-}
-
-  function getEffectiveGear(profile) {
-  const zones = profile?.gearZones || {};
-  const extras = profile?.gear || {};
-  const defZones = DEFAULT_PROFILE_REF.gearZones;
-
-  const jacket = zones.jacket || defZones.jacket;
-  const pants = zones.pants || defZones.pants;
-  const gloves = zones.gloves || defZones.gloves;
-  const boots = zones.boots || defZones.boots;
-
-  return {
-    jacketWarmth: jacket.warmth,
-    pantsWarmth: pants.warmth,
-    glovesWarmth: gloves.warmth,
-    hasHeatedGloves: gloves.warmth === 'heated',
-    hasMeshJacket: jacket.warmth === 'mesh',
-    effectiveWaterproof: {
-      jacket: extras.rain_jacket ? 'waterproof' : jacket.waterproof,
-      pants: extras.rain_pants ? 'waterproof' : pants.waterproof,
-      gloves: gloves.waterproof,
-      boots: extras.rain_overshoes ? 'waterproof' : boots.waterproof,
-    },
-    rawZones: { jacket, pants, gloves, boots },
-    extras,
-  };
 }
 
   function computeGrip(slot) {
@@ -104,7 +79,7 @@
   function scoreSlot(slot, profile, contextLabel = '', options = {}) {
   const temp = Number(slot.temp ?? 12);
   const apparentTemp = Number(slot.apparentTemp ?? temp);
-  const rainMm = Math.max(0, Number(slot.rainMm ?? 0));
+  const rainMm = WardrobeEngine.normalizeRainMm15(slot);
   const rainProb = Math.max(0, Number(slot.rainProb ?? 0));
   const gustsKmh = Math.max(0, Number(slot.gustsKmh ?? 0));
   const windSpeedKmh = Math.max(0, Number(slot.windSpeedKmh ?? 0));
@@ -119,9 +94,11 @@
   const minTemp = Number(profile?.preferences?.minTemp ?? THRESHOLDS.TEMP.DEFAULT_MIN);
   const userMaxGusts = Number(profile?.preferences?.maxGusts ?? THRESHOLDS.WIND.DEFAULT_MAX_GUSTS);
 
-  const gear = getEffectiveGear(profile);
-  const hasHeatedGloves = gear.hasHeatedGloves;
-  const hasMeshJacket = gear.hasMeshJacket;
+  const wardrobe = WardrobeEngine.getNormalizedWardrobe(profile);
+  const gearCaps = WardrobeEngine.getWardrobeCapabilities(wardrobe, temp);
+  const hasHeatedGloves = gearCaps.hasHeatedGloves;
+  const hasHeatedGrips = gearCaps.hasHeatedGrips && gearCaps.hasWinterOrMidGloves;
+  const hasMeshJacket = gearCaps.hasSummerVentilation;
 
   let score = 100;
   let hasInstantNoGo = false;
@@ -220,14 +197,44 @@
     }
   }
 
-  if (rainMm > THRESHOLDS.RAIN.LIGHT_MM && gear.effectiveWaterproof.jacket === 'none' && !options.skipSlotGearPenalty) {
-    addDeduction(
-      'precipitation',
-      DEDUCTION_RULES.COMPOUND.noRainProtection,
-      false,
-      'Jas is niet waterdicht',
-      'Je jas biedt geen regenbescherming en er is geen losse regenjas aangevinkt.'
-    );
+  if (!options.skipSlotGearPenalty) {
+    const slotWardrobe = WardrobeEngine.evaluateWardrobeForSlot({ temp, rainMm, rainProb }, profile);
+    const wRules = DEDUCTION_RULES.WARDROBE;
+    if (rainMm >= THRESHOLDS.RAIN.MODERATE_MM && slotWardrobe.missingRainZones.length > 0) {
+      addDeduction(
+        'gear_soak',
+        wRules.waterproofOkMissingPenalty,
+        false,
+        'Waterdichte kleding ontbreekt',
+        `Echte regen: Gore-Tex of regenlaag ontbreekt voor ${slotWardrobe.missingRainZones.join(', ')}.`
+      );
+    } else if (rainMm > THRESHOLDS.RAIN.LIGHT_MM && slotWardrobe.missingRainZones.length > 0) {
+      addDeduction(
+        'precipitation',
+        DEDUCTION_RULES.COMPOUND.noRainProtection,
+        false,
+        'Regenbescherming onvolledig',
+        `Geen waterdichte laag voor ${slotWardrobe.missingRainZones.join(', ')}.`
+      );
+    }
+    if (!isFreezing && slotWardrobe.coldMismatchZones.length > 0) {
+      let coldGearPts = 0;
+      for (const zCfg of WARDROBE_CONFIG.zones) {
+        if (slotWardrobe.zones[zCfg.id].tempStatus === 'too_cold') {
+          coldGearPts += wRules.wrongSeasonCold[zCfg.id] || 0;
+        }
+      }
+      coldGearPts = Math.max(wRules.wrongSeasonCold.maxTotal, coldGearPts);
+      if (coldGearPts < 0) {
+        addDeduction(
+          'temperature',
+          coldGearPts,
+          false,
+          'Kleding te fris voor temperatuur',
+          `Geen geschikte koudebescherming voor ${slotWardrobe.coldMismatchZones.join(', ')}.`
+        );
+      }
+    }
   }
 
   // 3. Wind gusts (mutually exclusive when <= 75 km/u)
@@ -302,6 +309,14 @@
           'Kou gecompenseerd door verwarmde handschoenen',
           `${temp.toFixed(1).replace('.', ',')} °C (< ${minTemp} °C), maar verwarmde handschoenen actief.`
         );
+      } else if (hasHeatedGrips && temp >= THRESHOLDS.TEMP.COLD_RISK) {
+        addDeduction(
+          'temperature',
+          DEDUCTION_RULES.COMPOUND.coldHeatedGrips,
+          false,
+          'Kou deels gecompenseerd door handvatverwarming',
+          `${temp.toFixed(1).replace('.', ',')} °C (< ${minTemp} °C), handvatverwarming actief.`
+        );
       } else {
         addDeduction(
           'temperature',
@@ -375,109 +390,14 @@
 }
 
   function classifyRainExposure(checkpoints) {
-  if (!checkpoints || checkpoints.length === 0) {
-    return { key: 'DRY', label: 'Volledig droog', wetCount: 0, maxRainMm: 0, totalRainMm: 0, estMinutes: 0 };
-  }
-
-  const wetCheckpoints = checkpoints.filter(
-    (c) => c.weather.rainMm >= THRESHOLDS.RAIN.LIGHT_MM || (c.weather.rainMm >= THRESHOLDS.RAIN.TRACE_MM && c.weather.rainProb >= 60)
-  );
-  const maxRainMm = Math.max(...checkpoints.map((c) => c.weather.rainMm));
-  const totalRainMm = checkpoints.reduce((s, c) => s + c.weather.rainMm, 0);
-
-  const expRules = DEDUCTION_RULES.TRIP_EXPOSURE;
-  if (wetCheckpoints.length === 0 && maxRainMm < THRESHOLDS.RAIN.TRACE_MM) {
-    return { key: 'DRY', label: 'Volledig droog traject', wetCount: 0, maxRainMm, totalRainMm, estMinutes: 0 };
-  }
-  if (wetCheckpoints.length <= 1 && maxRainMm < expRules.briefMaxMm) {
-    return {
-      key: 'BRIEF_SHOWER',
-      label: 'Kort licht buitje (~5–15 min)',
-      wetCount: wetCheckpoints.length,
-      maxRainMm,
-      totalRainMm,
-      estMinutes: 10,
-    };
-  }
-  if (wetCheckpoints.length <= 2 && maxRainMm < expRules.intermittentMaxMm) {
-    return {
-      key: 'INTERMITTENT_WET',
-      label: 'Incidenteel nat / matige bui',
-      wetCount: wetCheckpoints.length,
-      maxRainMm,
-      totalRainMm,
-      estMinutes: wetCheckpoints.length * 15,
-    };
-  }
-  return {
-    key: 'SUSTAINED_DOWNPOUR',
-    label: `Langdurige of stevige regen (~${Math.max(15, wetCheckpoints.length * 15)} min)`,
-    wetCount: wetCheckpoints.length,
-    maxRainMm,
-    totalRainMm,
-    estMinutes: Math.max(15, wetCheckpoints.length * 15),
-  };
-}
-
-  function evaluateZoneWaterproofStatus(zoneId, effectiveWp, exposureKey) {
-  if (exposureKey === 'DRY') {
-    return { zoneId, effectiveWp, status: 'dry', label: 'Blijft droog' };
-  }
-  if (effectiveWp === 'waterproof') {
-    return { zoneId, effectiveWp, status: 'dry', label: 'Blijft droog (waterdicht)' };
-  }
-  if (effectiveWp === 'shower_ok') {
-    if (exposureKey === 'BRIEF_SHOWER') {
-      return { zoneId, effectiveWp, status: 'dry', label: 'Kort buitje (5–10 min) goed te doen' };
-    }
-    if (exposureKey === 'INTERMITTENT_WET') {
-      return {
-        zoneId,
-        effectiveWp,
-        status: 'borderline',
-        label: zoneId === 'boots' ? 'Op het randje — let op natte sokken' : 'Op het randje — kans op doorslaan',
-      };
-    }
-    return {
-      zoneId,
-      effectiveWp,
-      status: 'soaked',
-      label: zoneId === 'boots' ? 'Risico op natte sokken bij lange bui!' : 'Slaat door bij gietende/lange regen!',
-    };
-  }
-  // effectiveWp === 'none'
-  if (exposureKey === 'BRIEF_SHOWER') {
-    return {
-      zoneId,
-      effectiveWp,
-      status: 'borderline',
-      label: zoneId === 'boots' ? 'Vochtige sokken risico bij spatwater' : 'Wordt vochtig (niet waterdicht)',
-    };
-  }
-  return {
-    zoneId,
-    effectiveWp,
-    status: 'soaked',
-    label: zoneId === 'boots' ? 'Natte sokken risico! (niet waterdicht)' : 'Wordt kletsnat (niet waterdicht)',
-  };
-}
-
-  function evaluateAllZonesForExposure(profile, exposureKey) {
-  const gear = getEffectiveGear(profile);
-  const wp = gear.effectiveWaterproof;
-  return {
-    jacket: evaluateZoneWaterproofStatus('jacket', wp.jacket, exposureKey),
-    pants: evaluateZoneWaterproofStatus('pants', wp.pants, exposureKey),
-    gloves: evaluateZoneWaterproofStatus('gloves', wp.gloves, exposureKey),
-    boots: evaluateZoneWaterproofStatus('boots', wp.boots, exposureKey),
-  };
+  return WardrobeEngine.classifyRainExposure(checkpoints);
 }
 
   function classifyCorridorScenario(checkpoints) {
   if (!checkpoints || checkpoints.length === 0) return 'FULLY_DRY';
   const rainThreshold = THRESHOLDS.RAIN.LIGHT_MM;
-  const startWet = checkpoints[0].weather.rainMm >= rainThreshold;
-  const laterWet = checkpoints.slice(1).some((cp) => cp.weather.rainMm >= rainThreshold);
+  const startWet = WardrobeEngine.normalizeRainMm15(checkpoints[0].weather) >= rainThreshold;
+  const laterWet = checkpoints.slice(1).some((cp) => WardrobeEngine.normalizeRainMm15(cp.weather) >= rainThreshold);
 
   if (!startWet && !laterWet) return 'FULLY_DRY';
   if (!startWet && laterWet) return 'RIDING_INTO_RAIN';
@@ -498,6 +418,8 @@
   const tolInfo = getTripToleranceInfo(profile, direction);
 
   if (checkpoints.length === 0) {
+    const emptyExposure = classifyRainExposure([]);
+    const emptyWardrobeEval = WardrobeEngine.evaluateWardrobeForTrip({ minTemp: 12, maxTemp: 12 }, emptyExposure, profile);
     return {
       ...tripData,
       toleranceInfo: tolInfo,
@@ -508,8 +430,8 @@
       deductions: [],
       weakestCheckpoint: null,
       corridorScenario: 'FULLY_DRY',
-      rainExposure: classifyRainExposure([]),
-      zoneStatuses: evaluateAllZonesForExposure(profile, 'DRY'),
+      rainExposure: emptyExposure,
+      wardrobeEval: emptyWardrobeEval,
       summary: {
         minTemp: 12,
         maxTemp: 12,
@@ -553,8 +475,21 @@
     return worst;
   }, null);
 
+  const minTemp = Math.min(...scoredCheckpoints.map((c) => c.weather.temp));
+  const maxTemp = Math.max(...scoredCheckpoints.map((c) => c.weather.temp));
+  const minApparentTemp = Math.min(...scoredCheckpoints.map((c) => c.weather.apparentTemp));
+  const maxRainMm = Math.max(...scoredCheckpoints.map((c) => WardrobeEngine.normalizeRainMm15(c.weather)));
+  const maxRainProb = Math.max(...scoredCheckpoints.map((c) => c.weather.rainProb));
+  const maxGustsKmh = Math.max(...scoredCheckpoints.map((c) => c.weather.gustsKmh));
+  const maxCrosswindKmh = Math.max(...scoredCheckpoints.map((c) => c.crosswindKmh || 0));
+  const hasSolarGlare = scoredCheckpoints.some((c) => c.solarGlare?.hasGlare);
+  const minGripObj = scoredCheckpoints.reduce(
+    (m, c) => (c.evaluation.grip.percent < m.percent ? c.evaluation.grip : m),
+    scoredCheckpoints[0].evaluation.grip
+  );
+
   const rainExposure = classifyRainExposure(scoredCheckpoints);
-  const zoneStatuses = evaluateAllZonesForExposure(profile, rainExposure.key);
+  const wardrobeEval = WardrobeEngine.evaluateWardrobeForTrip({ minTemp, maxTemp }, rainExposure, profile);
 
   let tripScore = weakest.evaluation.score;
   let tripVerdict = weakest.evaluation.verdict;
@@ -573,62 +508,112 @@
     });
   };
 
-  // Duur & Kledingkast-doorslag evaluatie
-  const expRules = DEDUCTION_RULES.TRIP_EXPOSURE;
+  const wRules = DEDUCTION_RULES.WARDROBE;
+  const isRealOrHeavyRain = rainExposure.key === 'REAL_RAIN' || rainExposure.key === 'HEAVY_RAIN';
+  const hasInstantNoGo = scoredCheckpoints.some((c) => c.evaluation.hasInstantNoGo);
+  const isColdWet = scoredCheckpoints.some((c) => c.evaluation.isColdWet);
+  let effectiveYellowCap = DEDUCTION_RULES.CAPS.yellowOrColdWet;
+
+  // Regentolerantie vs. kledingkast-evaluatie
   if (tolInfo.id === 'strict_dry' && rainExposure.key !== 'DRY') {
     if (rainExposure.maxRainMm >= THRESHOLDS.RAIN.TRACE_MM) {
       addTripDeduction(
         'precipitation',
-        expRules.strictDryPenalty,
-        'Voorkeur: Droog aankomen',
+        wRules.strictDryPenalty,
+        'Voorkeur: Alleen droog rijden',
         `Neerslag onderweg (${rainExposure.label}).`
       );
       tripVerdict = 'red';
     }
-  } else if (tolInfo.id === 'short_shower') {
-    if (rainExposure.key === 'BRIEF_SHOWER' && zoneStatuses.jacket.status === 'dry' && zoneStatuses.boots.status !== 'soaked') {
-      // Korte bui van 5-10 min kan prima met redelijke kleding -> verzacht score licht
-      tripScore = Math.min(expRules.briefShowerCap, tripScore + expRules.briefShowerBonus);
-    } else if (rainExposure.key === 'SUSTAINED_DOWNPOUR') {
+  } else if (tolInfo.id === 'light_rain_ok') {
+    if (rainExposure.key === 'LIGHT_RAIN' && wardrobeEval.allRainCovered) {
+      tripScore = Math.min(wRules.lightRainOkCap, tripScore + wRules.lightRainOkBonus);
+      if (!isColdWet) {
+        effectiveYellowCap = Math.max(effectiveYellowCap, wRules.lightRainOkCap);
+      }
+    } else if (isRealOrHeavyRain) {
       addTripDeduction(
         'precipitation',
-        expRules.sustainedOnShort,
-        'Langdurige / gietende regen',
-        `Past niet bij jouw limiet '${tolInfo.label}' (${rainExposure.label}).`
+        wRules.lightRainOkRealRainPenalty,
+        'Echte regen overschrijdt limiet',
+        `Past niet bij jouw voorkeur '${tolInfo.label}' (${rainExposure.label}).`
       );
     }
-  } else if (tolInfo.id === 'moderate_rain' && rainExposure.key === 'SUSTAINED_DOWNPOUR') {
-    addTripDeduction(
-      'precipitation',
-      expRules.sustainedOnModerate,
-      'Aanhoudende / gietende regen',
-      `${rainExposure.label} — zwaarder dan incidenteel nat.`
-    );
+  } else if (tolInfo.id === 'waterproof_ok' && isRealOrHeavyRain) {
+    if (wardrobeEval.allRainCovered) {
+      tripScore = Math.min(wRules.waterproofOkCap, tripScore + wRules.waterproofOkRelief);
+    } else {
+      addTripDeduction(
+        'precipitation',
+        wRules.waterproofOkMissingPenalty,
+        'Waterdichte kleding ontbreekt',
+        `Echte regen: Gore-Tex of regenlaag ontbreekt voor ${wardrobeEval.missingRainZones.join(', ')}.`
+      );
+    }
   }
 
-  // Zone-specifieke doorslag & natte-sokken aftrek
+  // Zone-specifieke regendoorslag & natte-sokken aftrek
   if (rainExposure.key !== 'DRY') {
-    const penaltyFactor = tolInfo.id === 'all_weather' ? expRules.allWeatherFactor : 1;
-    const soakSpecs = [
-      { key: 'jacket', pts: expRules.jacketSoak, title: 'Motorjas slaat door', hint: ' Tip: neem een losse regenjas mee.' },
-      { key: 'pants', pts: expRules.pantsSoak, title: 'Motorbroek wordt nat', hint: ' Tip: losse regenbroek meenemen.' },
-      { key: 'boots', pts: expRules.bootsSoak, title: 'Risico op natte sokken!', hint: ' Tip: regenoverschoenen of waterdichte laarzen.' },
-      { key: 'gloves', pts: expRules.glovesSoak, title: 'Handschoenen worden nat', hint: '' },
-    ];
-    for (const spec of soakSpecs) {
-      if (zoneStatuses[spec.key].status === 'soaked') {
-        addTripDeduction(
-          'gear_soak',
-          Math.round(spec.pts * penaltyFactor),
-          spec.title,
-          `${zoneStatuses[spec.key].label}${spec.hint}`
-        );
+    const penaltyFactor = tolInfo.id === 'all_weather' ? wRules.allWeatherFactor : 1;
+    const isLight = rainExposure.key === 'LIGHT_RAIN';
+    const soakTable = isLight ? wRules.soakLightRain : wRules.soakRealRain;
+    const targetStatus = isLight ? 'borderline' : 'soaked';
+
+    for (const zCfg of WARDROBE_CONFIG.zones) {
+      const zEval = wardrobeEval.zones[zCfg.id];
+      if (zEval.rainStatus === targetStatus) {
+        const rawPts = soakTable[zCfg.id] || 0;
+        const pts = Math.round(rawPts * penaltyFactor);
+        if (pts < 0) {
+          const title = isLight
+            ? `${zCfg.singular} wordt vochtig`
+            : zCfg.id === 'boots'
+              ? 'Risico op natte sokken!'
+              : `${zCfg.singular} slaat door`;
+          addTripDeduction('gear_soak', pts, title, zEval.missingHint || zEval.reason);
+        }
       }
     }
   }
 
-  const hasInstantNoGo = scoredCheckpoints.some((c) => c.evaluation.hasInstantNoGo);
-  const isColdWet = scoredCheckpoints.some((c) => c.evaluation.isColdWet);
+  // Zone-specifieke seizoens- / thermische mismatch
+  if (!hasInstantNoGo) {
+    let coldPts = 0;
+    const coldZones = [];
+    let hotPts = 0;
+    const hotZones = [];
+
+    for (const zCfg of WARDROBE_CONFIG.zones) {
+      const zEval = wardrobeEval.zones[zCfg.id];
+      if (zEval.tempStatus === 'too_cold') {
+        coldPts += wRules.wrongSeasonCold[zCfg.id] || 0;
+        coldZones.push(zCfg.singular);
+      } else if (zEval.tempStatus === 'too_warm') {
+        hotPts += wRules.wrongSeasonHot[zCfg.id] || 0;
+        hotZones.push(zCfg.singular);
+      }
+    }
+
+    coldPts = Math.max(wRules.wrongSeasonCold.maxTotal, coldPts);
+    if (coldPts < 0) {
+      addTripDeduction(
+        'temperature',
+        coldPts,
+        'Kleding te koud voor rit',
+        `Winterkleding of thermolaag ontbreekt voor ${coldZones.join(', ')} (${minTemp.toFixed(1).replace('.', ',')} °C).`
+      );
+    }
+
+    hotPts = Math.max(wRules.wrongSeasonHot.maxTotal, hotPts);
+    if (hotPts < 0) {
+      addTripDeduction(
+        'temperature',
+        hotPts,
+        'Kleding te warm voor rit',
+        `Luchtiger alternatief ontbreekt voor ${hotZones.join(', ')} (${maxTemp.toFixed(1).replace('.', ',')} °C).`
+      );
+    }
+  }
 
   if (hasInstantNoGo) {
     tripScore = Math.min(tripScore, DEDUCTION_RULES.CAPS.instantNoGo);
@@ -637,25 +622,12 @@
     tripScore = Math.min(tripScore, DEDUCTION_RULES.CAPS.red);
     tripVerdict = 'red';
   } else if (tripVerdict === 'yellow' || tripScore < 80 || isColdWet) {
-    tripScore = Math.min(tripScore, DEDUCTION_RULES.CAPS.yellowOrColdWet);
+    tripScore = Math.min(tripScore, effectiveYellowCap);
     tripVerdict = 'yellow';
   } else {
     tripVerdict = 'green';
   }
   tripScore = Math.max(0, Math.min(100, Math.round(tripScore)));
-
-  const minTemp = Math.min(...scoredCheckpoints.map((c) => c.weather.temp));
-  const maxTemp = Math.max(...scoredCheckpoints.map((c) => c.weather.temp));
-  const minApparentTemp = Math.min(...scoredCheckpoints.map((c) => c.weather.apparentTemp));
-  const maxRainMm = Math.max(...scoredCheckpoints.map((c) => c.weather.rainMm));
-  const maxRainProb = Math.max(...scoredCheckpoints.map((c) => c.weather.rainProb));
-  const maxGustsKmh = Math.max(...scoredCheckpoints.map((c) => c.weather.gustsKmh));
-  const maxCrosswindKmh = Math.max(...scoredCheckpoints.map((c) => c.crosswindKmh || 0));
-  const hasSolarGlare = scoredCheckpoints.some((c) => c.solarGlare?.hasGlare);
-  const minGripObj = scoredCheckpoints.reduce(
-    (m, c) => (c.evaluation.grip.percent < m.percent ? c.evaluation.grip : m),
-    scoredCheckpoints[0].evaluation.grip
-  );
 
   const corridorScenario = classifyCorridorScenario(scoredCheckpoints);
 
@@ -671,7 +643,7 @@
     deductions: tripDeductions,
     corridorScenario,
     rainExposure,
-    zoneStatuses,
+    wardrobeEval,
     summary: {
       minTemp,
       maxTemp,
@@ -713,7 +685,7 @@
     },
     yellow: {
       headline: 'OPLETTEN',
-      subline: 'Te doen met jouw kledingkast, let wel op wind, kou of een natte zone.',
+      subline: 'Te doen met jouw kledingkast, let wel op wind, kou of neerslag.',
       badge: 'Opletten',
     },
     red: {
@@ -724,12 +696,11 @@
   };
   const verdictMeta = { ...sublineByVerdict[verdict] };
 
-  // Voeg directe duiding toe als ochtend en avond sterk verschillen (zonder tussentijdse punten te lekken)
   if (morningTrip.verdict !== eveningTrip.verdict) {
     verdictMeta.subline = `Heen (${morningTrip.toleranceInfo.label}) en terug (${eveningTrip.toleranceInfo.label}) wijken onderling af — open Score & Info voor details.`;
   }
 
-  const gearAdvice = computeGearAdvice(morningTrip, eveningTrip, profile);
+  const gearAdvice = WardrobeEngine.evaluateWardrobeForDay(morningTrip, eveningTrip, profile);
 
   return {
     score: minScore,
@@ -744,133 +715,17 @@
   };
 }
 
-  function computeGearAdvice(morningTrip, eveningTrip, profile) {
-  const minTemp = Math.min(morningTrip.summary.minTemp, eveningTrip.summary.minTemp);
-  const maxTemp = Math.max(morningTrip.summary.maxTemp, eveningTrip.summary.maxTemp);
-  const maxRain = Math.max(morningTrip.summary.maxRainMm, eveningTrip.summary.maxRainMm);
-  const hasGlare = morningTrip.summary.hasSolarGlare || eveningTrip.summary.hasSolarGlare;
-  const gear = getEffectiveGear(profile);
-
-  // Kies de zwaarste blootstelling van de dag voor de zone-check
-  const exposureRank = { DRY: 0, BRIEF_SHOWER: 1, INTERMITTENT_WET: 2, SUSTAINED_DOWNPOUR: 3 };
-  const worstExposure =
-    exposureRank[morningTrip.rainExposure?.key || 'DRY'] >= exposureRank[eveningTrip.rainExposure?.key || 'DRY']
-      ? morningTrip.rainExposure
-      : eveningTrip.rainExposure;
-  const zones = evaluateAllZonesForExposure(profile, worstExposure?.key || 'DRY');
-
-  const items = [];
-
-  // 1. Jas
-  const jacketLabels = { mesh: 'Doorwaaijas', allround: '3-seizoenen jas', winter: 'Warme motorjas' };
-  const jacketWpLabel = WATERPROOF_LEVELS[gear.effectiveWaterproof.jacket]?.shortLabel || '';
-  items.push({
-    emoji: '🧥',
-    title: `${jacketLabels[gear.jacketWarmth] || 'Motorjas'} · ${jacketWpLabel}`,
-    reason:
-      maxRain >= THRESHOLDS.RAIN.TRACE_MM
-        ? `${zones.jacket.label} (${worstExposure.label})`
-        : minTemp < 8
-          ? `Beschermt goed bij ${minTemp.toFixed(1).replace('.', ',')} °C`
-          : `Prima voor ${minTemp.toFixed(0)}–${maxTemp.toFixed(0)} °C`,
-    status: zones.jacket.status === 'soaked' ? 'missing' : zones.jacket.status === 'borderline' ? 'warn' : 'owned',
-    missingHint: zones.jacket.status === 'soaked' ? 'Neem losse regenjas mee tegen doorslaan!' : null,
-  });
-
-  // 2. Broek
-  const pantsLabels = { jeans: 'Motorjeans', allround: 'Motorbroek', winter: 'Warme motorbroek' };
-  const pantsWpLabel = WATERPROOF_LEVELS[gear.effectiveWaterproof.pants]?.shortLabel || '';
-  items.push({
-    emoji: '👖',
-    title: `${pantsLabels[gear.pantsWarmth] || 'Motorbroek'} · ${pantsWpLabel}`,
-    reason:
-      maxRain >= THRESHOLDS.RAIN.TRACE_MM
-        ? zones.pants.label
-        : minTemp < 8 && gear.pantsWarmth === 'jeans'
-          ? `Fris (${minTemp.toFixed(1).replace('.', ',')} °C) — thermolegging of warme broek aangeraden`
-          : `Comfortabel bij ${minTemp.toFixed(0)}–${maxTemp.toFixed(0)} °C`,
-    status: zones.pants.status === 'soaked' ? 'missing' : zones.pants.status === 'borderline' ? 'warn' : 'owned',
-    missingHint:
-      zones.pants.status !== 'dry' && !gear.extras.rain_pants
-        ? 'Niet waterdicht — losse regenbroek meenemen'
-        : null,
-  });
-
-  // 3. Handschoenen
-  const glovesLabels = {
-    summer: 'Zomerhandschoenen',
-    mid: 'Mid-season handschoenen',
-    winter: 'Winterhandschoenen',
-    heated: 'Verwarmde handschoenen',
-  };
-  const glovesWpLabel = WATERPROOF_LEVELS[gear.effectiveWaterproof.gloves]?.shortLabel || '';
-  const glovesTooCold = minTemp < 8 && (gear.glovesWarmth === 'summer' || gear.glovesWarmth === 'mid');
-  items.push({
-    emoji: gear.hasHeatedGloves ? '🔥' : '🧤',
-    title: `${glovesLabels[gear.glovesWarmth] || 'Handschoenen'} · ${glovesWpLabel}`,
-    reason:
-      maxRain >= THRESHOLDS.RAIN.TRACE_MM
-        ? `${zones.gloves.label} · Min. ${minTemp.toFixed(1).replace('.', ',')} °C`
-        : gear.hasHeatedGloves && minTemp < 12
-          ? `Ideaal bij ${minTemp.toFixed(1).replace('.', ',')} °C (compenseert kou)`
-          : `Min. rit-temp ${minTemp.toFixed(1).replace('.', ',')} °C`,
-    status: zones.gloves.status === 'soaked' || glovesTooCold ? 'missing' : zones.gloves.status === 'borderline' ? 'warn' : 'owned',
-    missingHint: glovesTooCold ? 'Te fris voor zomer/mid-handschoenen onder 8 °C' : null,
-  });
-
-  // 4. Laarzen & Natte Sokken check
-  const bootsWpLabel = WATERPROOF_LEVELS[gear.effectiveWaterproof.boots]?.shortLabel || '';
-  items.push({
-    emoji: '🥾',
-    title: `Laarzen / Schoenen · ${bootsWpLabel}`,
-    reason:
-      maxRain >= THRESHOLDS.RAIN.TRACE_MM
-        ? zones.boots.label
-        : 'Droge voeten en sokken verwacht',
-    status: zones.boots.status === 'soaked' ? 'missing' : zones.boots.status === 'borderline' ? 'warn' : 'owned',
-    missingHint:
-      zones.boots.status !== 'dry' && !gear.extras.rain_overshoes
-        ? 'Tip: regenoverschoenen voorkomen natte sokken!'
-        : null,
-  });
-
-  // 5. Vizier
-  if (maxRain >= THRESHOLDS.RAIN.LIGHT_MM) {
-    items.push({
-      emoji: '🪖',
-      title: 'Pinlock anti-condens vizier',
-      reason: 'Voorkomt beslaan tijdens regen',
-      status: gear.extras.extra_pinlock ? 'owned' : 'missing',
-      missingHint: gear.extras.extra_pinlock ? null : 'Pinlock aanbevolen bij regen',
-    });
-  } else if (hasGlare || maxTemp > 20) {
-    items.push({
-      emoji: '🕶️',
-      title: 'Zonnevizier / donker vizier',
-      reason: hasGlare ? 'Laagstaande zon recht in rijrichting!' : 'Helder weer onderweg',
-      status: gear.extras.extra_sunvisor ? 'owned' : 'warn',
-      missingHint: gear.extras.extra_sunvisor ? null : 'Laagstaande zon gedetecteerd',
-    });
-  }
-
-  return items;
-}
-
   global.GRIP = global.GRIP || {};
   global.GRIP.ScoreEngine = {
     getWmoInfo,
     kmhToBeaufort,
     getTripToleranceInfo,
-    getEffectiveGear,
     computeGrip,
     scoreSlot,
     classifyRainExposure,
-    evaluateZoneWaterproofStatus,
-    evaluateAllZonesForExposure,
     classifyCorridorScenario,
     CORRIDOR_SCENARIO_LABELS,
     scoreCommuteTrip,
     scoreDay,
-    computeGearAdvice,
   };
 })(window);

@@ -8,24 +8,26 @@
   const {
     COMMUTE_PRESETS,
     DEDUCTION_RULES,
-    GEAR_EXTRAS_CATALOG,
-    GEAR_ZONES_CONFIG,
     GRIP_LEVELS,
     THRESHOLDS,
     TRIP_RAIN_TOLERANCES,
     UI_CONFIG,
     VALIDATION_BOUNDS,
     VEHICLE_PRESETS,
-    WATERPROOF_LEVELS,
+    WARDROBE_CONFIG,
+    WARDROBE_PRESETS,
     WEATHER_DEFAULTS,
   } = global.GRIP.Config;
   const { CORRIDOR_SCENARIO_LABELS, getWmoInfo, kmhToBeaufort, scoreSlot } = global.GRIP.ScoreEngine;
+  const { computeWardrobeCoverage, getNormalizedWardrobe } = global.GRIP.WardrobeEngine;
 
 const ICONS = {
   dashboard:
     '<svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M4 13h6c.55 0 1-.45 1-1V4c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v8c0 .55.45 1 1 1zm0 8h6c.55 0 1-.45 1-1v-4c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v4c0 .55.45 1 1 1zm10 0h6c.55 0 1-.45 1-1v-8c0-.55-.45-1-1-1h-6c-.55 0-1 .45-1 1v8c0 .55.45 1 1 1zM13 4v4c0 .55.45 1 1 1h6c.55 0 1-.45 1-1V4c0-.55-.45-1-1-1h-6c-.55 0-1 .45-1 1z"/></svg>',
   route:
     '<svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M19 15.18V7c0-2.21-1.79-4-4-4s-4 1.79-4 4v10c0 1.1-.9 2-2 2s-2-.9-2-2V8.82C8.16 8.4 9 7.3 9 6c0-1.66-1.34-3-3-3S3 4.34 3 6c0 1.3.84 2.4 2 2.82V17c0 2.21 1.79 4 4 4s4-1.79 4-4V7c0-1.1.9-2 2-2s2 .9 2 2v8.18c-1.16.41-2 1.51-2 2.82 0 1.66 1.34 3 3 3s3-1.34 3-3c0-1.3-.84-2.4-2-2.82z"/></svg>',
+  wardrobe:
+    '<svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M21.6 18.2L13 11.75v-.91c1.65-.49 2.8-2.17 2.43-4.05-.26-1.31-1.3-2.4-2.61-2.7C10.54 3.57 8.5 5.3 8.5 7.5h2c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5c0 .84-.69 1.52-1.53 1.5-.54-.01-.97.45-.97.99v1.76L2.4 18.2c-.77.58-.36 1.8.6 1.8h18c.96 0 1.37-1.22.6-1.8zM6 18l6-4.5 6 4.5H6z"/></svg>',
   fuel:
     '<svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M19.77 7.23l.01-.01-3.72-3.72L15 4.56l2.11 2.11c-.94.36-1.61 1.26-1.61 2.33 0 1.38 1.12 2.5 2.5 2.5.36 0 .69-.08 1-.21v7.21c0 .55-.45 1-1 1s-1-.45-1-1V14c0-1.1-.9-2-2-2h-1V5c0-1.1-.9-2-2-2H6c-1.1 0-2 .9-2 2v16h10v-7.5h1.5v5c0 1.38 1.12 2.5 2.5 2.5s2.5-1.12 2.5-2.5V9c0-.69-.28-1.32-.73-1.77zM12 10H6V5h6v5z"/></svg>',
   person:
@@ -298,14 +300,49 @@ function verdictLabel(verdict) {
     ? '☀️ Laagstaande zon op route'
     : `Gevoelstemp tot ${fmtNum(minApp, 1)} °C`;
 
-  // Gear advice
-  document.getElementById('cockpit-gear-list').innerHTML = gearAdvice
+  // Gear advice banner + items
+  const req = gearAdvice?.requirementSummary;
+  const gearItems = Array.isArray(gearAdvice?.items) ? gearAdvice.items : Array.isArray(gearAdvice) ? gearAdvice : [];
+  const bannerEl = document.getElementById('cockpit-gear-banner');
+  if (bannerEl) {
+    if (req) {
+      const closetBadgeLabel = req.closetStatus === 'green' ? 'Gedekt' : req.closetStatus === 'yellow' ? 'Let op' : 'Ontbreekt';
+      bannerEl.innerHTML = `
+        <div class="gear-requirement-banner ${escapeHtml(req.closetStatus)}">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <strong style="font-size:0.86rem;">${escapeHtml(req.weatherHeadline)}</strong>
+            <span class="status-badge ${badgeClass(req.closetStatus)}">${closetBadgeLabel}</span>
+          </div>
+          <div style="font-size:0.8rem; color:var(--md-sys-color-on-surface-variant);">${escapeHtml(req.closetVerdict)}</div>
+          ${
+            gearAdvice.splitNotice
+              ? `<div class="gear-split-notice">↔️ ${escapeHtml(gearAdvice.splitNotice)}</div>`
+              : ''
+          }
+        </div>
+      `;
+    } else {
+      bannerEl.innerHTML = '';
+    }
+  }
+
+  const itemBadgeMap = {
+    owned: '',
+    layered: '<span class="status-badge status-blue">Met laag</span>',
+    warn: '<span class="status-badge status-yellow">Compromis</span>',
+    missing: '<span class="status-badge status-red">Ontbreekt</span>',
+  };
+
+  document.getElementById('cockpit-gear-list').innerHTML = gearItems
     .map(
       (g) => `
-      <div class="gear-item ${g.status || (g.owned ? 'owned' : 'missing')}">
+      <div class="gear-item ${g.status || 'owned'}">
         <span class="gear-emoji">${g.emoji}</span>
-        <div>
-          <div style="font-weight:700; font-size:0.88rem;">${escapeHtml(g.title)}</div>
+        <div style="flex:1; min-width:0;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px;">
+            <div style="font-weight:700; font-size:0.88rem;">${escapeHtml(g.title)}</div>
+            ${itemBadgeMap[g.status] || ''}
+          </div>
           <div style="font-size:0.78rem; color:var(--md-sys-color-on-surface-variant);">${escapeHtml(g.reason)}</div>
           ${
             g.missingHint
@@ -825,6 +862,243 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
   `;
 }
 
+  function isPresetActive(wardrobe, preset) {
+  if (wardrobe.items.length !== preset.items.length) return false;
+  const sig = (it) => `${it.zone}|${it.season}|${it.rainRating}|${Boolean(it.removableThermal)}|${Boolean(it.heated)}`;
+  const a = wardrobe.items.map(sig).sort();
+  const b = preset.items.map(sig).sort();
+  return a.every((v, i) => v === b[i]);
+}
+
+  function formatItemCustomRange(it) {
+  if (it.customMinTemp == null && it.customMaxTemp == null) return null;
+  const minTxt = it.customMinTemp != null ? `${it.customMinTemp}°` : '–';
+  const maxTxt = it.customMaxTemp != null ? `${it.customMaxTemp}°` : '–';
+  return `${minTxt}..${maxTxt}C`;
+}
+
+  function renderWardrobeItemCard(it, zoneCfg, isGoretex) {
+  const customRange = formatItemCustomRange(it);
+  const rainToggleLabel =
+    it.rainRating === 'light_shower' ? '🌦️ Kort buitje oké' : '☀️ Alleen droog';
+  return `
+    <div class="wardrobe-item-card ${isGoretex ? 'goretex' : ''}">
+      <div class="wardrobe-item-top">
+        <strong class="wardrobe-item-name">${isGoretex ? '💧 ' : ''}${escapeHtml(it.label)}</strong>
+        <div class="wardrobe-item-actions">
+          <button class="wardrobe-icon-btn" type="button" data-item-edit="${escapeHtml(it.id)}" title="Naam, eigenschappen of temperatuurbereik bewerken">✏️</button>
+          <button class="wardrobe-icon-btn danger" type="button" data-item-delete="${escapeHtml(it.id)}" title="Verwijder uit kast">×</button>
+        </div>
+      </div>
+      <div class="wardrobe-item-pills">
+        ${
+          isGoretex
+            ? '<span class="wardrobe-mini-pill wp-badge">Gore-Tex / 100%</span>'
+            : `<button class="wardrobe-mini-pill ${it.rainRating === 'light_shower' ? 'active' : ''}" type="button" data-item-toggle="${escapeHtml(it.id)}:rainRating" title="Wissel tussen alleen droog en kort buitje (5–10 min)">${rainToggleLabel}</button>`
+        }
+        ${
+          zoneCfg.canHaveRemovableThermal
+            ? `<button class="wardrobe-mini-pill ${it.removableThermal ? 'active' : ''}" type="button" data-item-toggle="${escapeHtml(it.id)}:removableThermal" title="Uitneembare thermovoering (verruimt naar 1 seizoen kouder)">+ Thermo</button>`
+            : ''
+        }
+        ${
+          zoneCfg.canBeHeated
+            ? `<button class="wardrobe-mini-pill ${it.heated ? 'active-warm' : ''}" type="button" data-item-toggle="${escapeHtml(it.id)}:heated" title="Elektrisch verwarmd">🔥 Verwarmd</button>`
+            : ''
+        }
+        ${
+          customRange
+            ? `<button class="wardrobe-mini-pill active mono" type="button" data-item-edit="${escapeHtml(it.id)}" title="Eigen temperatuurbereik">${escapeHtml(customRange)}</button>`
+            : ''
+        }
+      </div>
+    </div>
+  `;
+}
+
+  function renderWardrobeView(ctx) {
+  const { profile } = ctx;
+  const wardrobe = getNormalizedWardrobe(profile);
+  const t = wardrobe.tempThresholds;
+
+  // 1. Startpresets
+  const presetsWrap = document.getElementById('wardrobe-presets-row');
+  if (presetsWrap) {
+    presetsWrap.innerHTML = Object.values(WARDROBE_PRESETS)
+      .map((preset) => {
+        const active = isPresetActive(wardrobe, preset);
+        return `
+          <button class="m3-chip ${active ? 'selected' : ''}" type="button" data-wardrobe-preset="${preset.id}" title="${escapeHtml(preset.desc)}">
+            <span>${escapeHtml(preset.label)}</span>
+          </button>
+        `;
+      })
+      .join('');
+  }
+
+  // 2. Live 3-seizoenen dekkingsmatrix
+  const coverageWrap = document.getElementById('wardrobe-coverage-wrap');
+  if (coverageWrap) {
+    const coverage = computeWardrobeCoverage(wardrobe);
+    const statusMap = {
+      optimal: { cls: 'status-green', txt: 'Volledig' },
+      layered: { cls: 'status-blue', txt: 'Met laag' },
+      compromise: { cls: 'status-yellow', txt: 'Compromis' },
+      missing: { cls: 'status-red', txt: 'Ontbreekt' },
+    };
+    const rainCols = [
+      { id: 'DRY', label: '☀️ Droog' },
+      { id: 'LIGHT_RAIN', label: '🌦️ Klein buitje' },
+      { id: 'REAL_RAIN', label: '🌧️ Echte regen' },
+    ];
+    coverageWrap.innerHTML = coverage
+      .map((row) => {
+        const colsHtml = rainCols
+          .map((rc) => {
+            const c = row.cells[rc.id];
+            const sm = statusMap[c.status] || statusMap.missing;
+            const titleHint = c.missingLabels.length ? `Let op / ontbreekt: ${c.missingLabels.join(', ')}` : 'Alle 4 zones gedekt';
+            return `
+              <div class="coverage-cell" title="${escapeHtml(titleHint)}">
+                <span class="coverage-rain-label">${rc.label}</span>
+                <span class="status-badge ${sm.cls}">${sm.txt} (${c.coveredCount}/4)</span>
+              </div>
+            `;
+          })
+          .join('');
+        return `
+          <div class="coverage-season-card">
+            <strong style="font-size:0.86rem;">${escapeHtml(row.label)}</strong>
+            <div class="coverage-cells-row">${colsHtml}</div>
+          </div>
+        `;
+      })
+      .join('');
+  }
+
+  // 3. Temperatuursliders
+  const winterSlider = document.getElementById('slider-winter-max');
+  const midSlider = document.getElementById('slider-mid-max');
+  if (winterSlider) winterSlider.value = String(t.winterMaxC);
+  if (midSlider) midSlider.value = String(t.midMaxC);
+  const winterLabel = document.getElementById('label-winter-max');
+  const midLabel = document.getElementById('label-mid-max');
+  if (winterLabel) winterLabel.textContent = `< ${t.winterMaxC} °C = Winter`;
+  if (midLabel) midLabel.textContent = `${t.winterMaxC} – ${t.midMaxC} °C · > ${t.midMaxC} °C zomer`;
+
+  // 4. 4-Zone 3x2 Matrix (Zomer/Mid/Winter x Regulier/Gore-Tex)
+  const zonesWrap = document.getElementById('wardrobe-zones-wrap');
+  if (zonesWrap) {
+    const seasonRanges = {
+      summer: `> ${t.midMaxC} °C`,
+      mid: `${t.winterMaxC}–${t.midMaxC} °C`,
+      winter: `< ${t.winterMaxC} °C`,
+    };
+    zonesWrap.innerHTML = WARDROBE_CONFIG.zones.map((zoneCfg) => {
+      const zoneItems = wardrobe.items.filter((it) => it.zone === zoneCfg.id);
+      const rowsHtml = WARDROBE_CONFIG.seasons
+        .map((seasonCfg) => {
+          const regularItems = zoneItems.filter(
+            (it) => it.season === seasonCfg.id && it.rainRating !== 'waterproof'
+          );
+          const wpItems = zoneItems.filter(
+            (it) => it.season === seasonCfg.id && it.rainRating === 'waterproof'
+          );
+
+          const regularCellHtml = regularItems.length
+            ? regularItems.map((it) => renderWardrobeItemCard(it, zoneCfg, false)).join('')
+            : `<button class="wardrobe-add-cell-btn" type="button" data-wardrobe-quick-add="${zoneCfg.id}:${seasonCfg.id}:regular">+ Regulier toevoegen</button>`;
+
+          const wpCellHtml = wpItems.length
+            ? wpItems.map((it) => renderWardrobeItemCard(it, zoneCfg, true)).join('')
+            : `<button class="wardrobe-add-cell-btn goretex" type="button" data-wardrobe-quick-add="${zoneCfg.id}:${seasonCfg.id}:waterproof">+ Gore-Tex toevoegen</button>`;
+
+          return `
+            <div class="wardrobe-matrix-row">
+              <div class="wardrobe-season-label">
+                <strong>${seasonCfg.emoji} ${escapeHtml(seasonCfg.label)}</strong>
+                <span class="mono" style="font-size:0.74rem; color:var(--md-sys-color-on-surface-variant);">${escapeHtml(seasonRanges[seasonCfg.id])}</span>
+              </div>
+              <div class="wardrobe-cell">${regularCellHtml}</div>
+              <div class="wardrobe-cell goretex-col">${wpCellHtml}</div>
+            </div>
+          `;
+        })
+        .join('');
+
+      return `
+        <div class="gear-zone-card wardrobe-zone-card">
+          <div class="card-header" style="align-items:center;">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span style="font-size:1.35rem;">${zoneCfg.emoji}</span>
+              <strong style="font-size:1rem;">${escapeHtml(zoneCfg.label)}</strong>
+              <span class="status-badge status-neutral mono">${zoneItems.length} item${zoneItems.length === 1 ? '' : 's'}</span>
+            </div>
+            <button class="m3-btn m3-btn-tonal" style="height:34px; padding:0 14px; font-size:0.8rem;" type="button" data-wardrobe-add-zone="${zoneCfg.id}">+ Extra ${escapeHtml(zoneCfg.singular.toLowerCase())}</button>
+          </div>
+          <div class="wardrobe-matrix">
+            <div class="wardrobe-matrix-head">
+              <span>Seizoen</span>
+              <span>☀️ / 🌦️ Regulier (droog of kort buitje)</span>
+              <span>💧 Waterdicht (Gore-Tex)</span>
+            </div>
+            ${rowsHtml}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // 5. Losse lagen & extra's in 3 groepen
+  const extrasWrap = document.getElementById('wardrobe-extras-wrap');
+  if (extrasWrap) {
+    extrasWrap.innerHTML = WARDROBE_CONFIG.extrasGroups
+      .map((grp) => {
+        const chipsHtml = grp.items
+          .map((g) => {
+            const owned = Boolean(wardrobe.extras[g.id]);
+            return `
+              <button class="m3-chip ${owned ? 'selected' : ''}" type="button" data-wardrobe-extra="${g.id}">
+                <span>${g.emoji}</span>
+                <span>${escapeHtml(g.label)}</span>
+                ${owned ? '<strong>✓</strong>' : ''}
+              </button>
+            `;
+          })
+          .join('');
+        return `
+          <div class="wardrobe-extras-group">
+            <p class="card-subtitle" style="margin-bottom:8px; font-weight:700;">${escapeHtml(grp.title)}</p>
+            <div class="gear-toggle-grid">${chipsHtml}</div>
+          </div>
+        `;
+      })
+      .join('');
+  }
+}
+
+  function populateWardrobeItemDialog(item, isNew = false, defaultZone = 'jacket') {
+  const zoneId = item?.zone || defaultZone || 'jacket';
+  const zoneCfg = WARDROBE_CONFIG.zones.find((z) => z.id === zoneId) || WARDROBE_CONFIG.zones[0];
+
+  document.getElementById('wardrobe-dialog-title').textContent = isNew
+    ? 'Nieuw kledingstuk toevoegen'
+    : 'Kledingstuk bewerken';
+  document.getElementById('wardrobe-item-id').value = item?.id || '';
+  document.getElementById('wardrobe-item-zone').value = zoneId;
+  document.getElementById('wardrobe-item-label').value = item?.label || '';
+  document.getElementById('wardrobe-item-season').value = item?.season || 'mid';
+  document.getElementById('wardrobe-item-rain').value = item?.rainRating || 'none';
+  document.getElementById('wardrobe-item-thermal').checked = Boolean(item?.removableThermal);
+  document.getElementById('wardrobe-item-heated').checked = Boolean(item?.heated);
+  document.getElementById('wardrobe-item-min-temp').value = item?.customMinTemp != null ? String(item.customMinTemp) : '';
+  document.getElementById('wardrobe-item-max-temp').value = item?.customMaxTemp != null ? String(item.customMaxTemp) : '';
+
+  document.getElementById('wrap-flag-thermal').hidden = !zoneCfg.canHaveRemovableThermal;
+  document.getElementById('wrap-flag-heated').hidden = !zoneCfg.canBeHeated;
+  document.getElementById('btn-wardrobe-item-delete').hidden = Boolean(isNew);
+}
+
   function renderProfilesView(ctx) {
   const { state, profile } = ctx;
 
@@ -832,6 +1106,8 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
   document.getElementById('profiles-list').innerHTML = state.profiles
     .map((p) => {
       const isActive = p.id === profile.id;
+      const wpCount = (p.wardrobe?.items || []).filter((i) => i.rainRating === 'waterproof').length;
+      const totalItems = (p.wardrobe?.items || []).length;
       return `
         <div class="profile-card ${isActive ? 'active' : ''}" data-select-profile="${escapeHtml(p.id)}">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
@@ -844,6 +1120,7 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
           <div style="font-size:0.8rem; color:var(--md-sys-color-on-surface-variant);">
             <div>🛣️ ${escapeHtml(p.route.origin.name)} → ${escapeHtml(p.route.destination.name)} (${p.route.morningTime} / ${p.route.eveningTime})</div>
             <div>🏍️ ${escapeHtml(p.garage.motorcycle.name)} (${fmtNum(p.garage.motorcycle.consumption, 1)} L/100km)</div>
+            <div>🧥 ${totalItems} kledingstukken (${wpCount} Gore-Tex)</div>
           </div>
           ${
             state.profiles.length > 1
@@ -862,54 +1139,24 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
   if (document.activeElement !== nameIn) nameIn.value = profile.name;
   if (document.activeElement !== tagIn) tagIn.value = profile.riderTag;
 
-  // 4-Zone Gear Closet Matrix
-  const zones = profile.gearZones || {};
-  document.getElementById('gear-zones-wrap').innerHTML = GEAR_ZONES_CONFIG.map((zone) => {
-    const zState = zones[zone.id] || {};
-    const wpOptions = Object.values(WATERPROOF_LEVELS);
-    return `
-      <div class="gear-zone-card">
-        <div style="display:flex; align-items:center; gap:8px;">
-          <span style="font-size:1.3rem;">${zone.emoji}</span>
-          <strong>${escapeHtml(zone.label)}</strong>
-        </div>
-        <div class="${zone.warmthOptions ? 'grid-2' : ''}" style="gap:10px;">
-          ${
-            zone.warmthOptions
-              ? `<div class="m3-field">
-                   <label for="zone-${zone.id}-warmth">Warmte / Type</label>
-                   <select class="m3-select" id="zone-${zone.id}-warmth" data-gear-zone="${zone.id}:warmth">
-                     ${zone.warmthOptions
-                       .map((o) => `<option value="${o.id}" ${zState.warmth === o.id ? 'selected' : ''}>${escapeHtml(o.label)}</option>`)
-                       .join('')}
-                   </select>
-                 </div>`
-              : ''
-          }
-          <div class="m3-field">
-            <label for="zone-${zone.id}-wp">Waterdichtheid</label>
-            <select class="m3-select" id="zone-${zone.id}-wp" data-gear-zone="${zone.id}:waterproof">
-              ${wpOptions
-                .map((wp) => `<option value="${wp.id}" ${zState.waterproof === wp.id ? 'selected' : ''}>${escapeHtml(wp.label)}</option>`)
-                .join('')}
-            </select>
-          </div>
-        </div>
+  // Compacte kledingkast-samenvatting op Profielen
+  const summaryEl = document.getElementById('profile-wardrobe-summary');
+  if (summaryEl) {
+    const w = getNormalizedWardrobe(profile);
+    const totalCount = w.items.length;
+    const wpCount = w.items.filter((i) => i.rainRating === 'waterproof').length;
+    const regCount = totalCount - wpCount;
+    const activeExtras = Object.values(w.extras).filter(Boolean).length;
+    summaryEl.innerHTML = `
+      <div class="gear-toggle-grid">
+        <span class="status-badge status-neutral mono">👕 ${totalCount} items totaal</span>
+        <span class="status-badge status-blue mono">💧 ${wpCount} waterdicht (Gore-Tex)</span>
+        <span class="status-badge status-neutral mono">☀️ ${regCount} regulier</span>
+        <span class="status-badge status-neutral mono">☔ ${activeExtras} extra lagen/opties</span>
+        <span class="status-badge status-neutral mono">🌡️ Winter &lt; ${w.tempThresholds.winterMaxC}° · Mid ${w.tempThresholds.winterMaxC}–${w.tempThresholds.midMaxC}° · Zomer &gt; ${w.tempThresholds.midMaxC}°</span>
       </div>
     `;
-  }).join('');
-
-  // Loose rain gear & helmet extras
-  document.getElementById('gear-extras-wrap').innerHTML = GEAR_EXTRAS_CATALOG.map((g) => {
-    const owned = Boolean(profile.gear[g.id]);
-    return `
-      <button class="m3-chip ${owned ? 'selected' : ''}" type="button" data-gear-extra="${g.id}">
-        <span>${g.emoji}</span>
-        <span>${escapeHtml(g.label)}</span>
-        ${owned ? '<strong>✓</strong>' : ''}
-      </button>
-    `;
-  }).join('');
+  }
 
   // Split Morning vs Evening Rain Tolerance
   const renderTolColumn = (containerId, direction, currentId) => {
@@ -975,10 +1222,17 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
       </div>
     </div>
 
-    <div style="display:flex; flex-wrap:wrap; gap:8px;">
-      ${dayScore.gearAdvice
-        .map((g) => `<span class="trip-pill">${g.emoji} ${escapeHtml(g.title)}</span>`)
-        .join('')}
+    <div style="display:flex; flex-direction:column; gap:8px;">
+      ${
+        dayScore.gearAdvice?.requirementSummary
+          ? `<div style="font-size:0.88rem; font-weight:700;">🧥 ${escapeHtml(dayScore.gearAdvice.requirementSummary.weatherHeadline)} · ${escapeHtml(dayScore.gearAdvice.requirementSummary.closetVerdict)}</div>`
+          : ''
+      }
+      <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        ${(dayScore.gearAdvice?.items || [])
+          .map((g) => `<span class="trip-pill">${g.emoji} ${escapeHtml(g.title)}</span>`)
+          .join('')}
+      </div>
     </div>
   `;
 }
@@ -1052,8 +1306,8 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
           <p>Eén glad of koud kwartier kan je rit bepalen: het zwakste checkpoint bepaalt de ritscore, en de laagste rit van heen en terug bepaalt je dagadvies. Bij regen zoekt GRIP direct slimmere vertrektijden (-30 tot +90 min).</p>
         </div>
         <div class="info-step-card">
-          <strong>🧥 4. Kledingkast &amp; Natte-Sokken Check</strong>
-          <p>Geef voor jas, broek, handschoenen en laarzen aan wat het aankan (<em>niet</em>, <em>kort buitje 5–10m</em> of <em>100% waterdicht</em>). Apart stel je in of regen in de ochtend anders weegt dan op de terugrit naar huis.</p>
+          <strong>🧥 4. Kledingkast (Regulier vs. Gore-Tex)</strong>
+          <p>In je eigen Kledingkast leg je per onderdeel vast welke zomer-, mid-season- en winterkleding je bezit (regulier of waterdicht met Gore-Tex). GRIP kiest automatisch de beste combinatie uit je kast en waarschuwt bij tekorten of natte sokken.</p>
         </div>
         <div class="info-step-card">
           <strong>⛽ 5. Garage &amp; Pompkoers</strong>
@@ -1108,7 +1362,8 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
             <tr><td>Koud &amp; nat asfalt (verminderde bandengrip)</td><td class="mono">≤ ${fmtNum(t.TEMP.COMPOUND_COLD_WET, 1)} °C + nat</td><td class="mono">${r.COMPOUND.coldWet} pt</td></tr>
             <tr><td>Onder min. temperatuur (met vs. zonder verwarmde handschoenen ≥ ${fmtNum(t.TEMP.HEATED_GLOVES_FLOOR, 0)} °C)</td><td class="mono">&lt; minTemp</td><td class="mono">${r.COMPOUND.coldHeatedGloves} vs ${r.COMPOUND.coldNoHeatedGloves} pt</td></tr>
             <tr><td>Herfstbladerdek (sept–dec bij neerslag of wind &gt; ${t.WIND.MODERATE_GUSTS} km/u)</td><td class="mono">Seizoen</td><td class="mono">${r.COMPOUND.autumnLeaves} pt</td></tr>
-            <tr><td>Langdurige regen op niet-volledig waterdichte zones (jas/broek/laarzen/handsch.)</td><td class="mono">&gt; 15m bui</td><td class="mono">${r.TRIP_EXPOSURE.jacketSoak} / ${r.TRIP_EXPOSURE.pantsSoak} / ${r.TRIP_EXPOSURE.bootsSoak} / ${r.TRIP_EXPOSURE.glovesSoak} pt</td></tr>
+            <tr><td>Echte regen zonder Gore-Tex of losse regenlaag (jas/broek/laarzen/handsch.)</td><td class="mono">Echte regen</td><td class="mono">${r.WARDROBE.soakRealRain.jacket} / ${r.WARDROBE.soakRealRain.pants} / ${r.WARDROBE.soakRealRain.boots} / ${r.WARDROBE.soakRealRain.gloves} pt</td></tr>
+            <tr><td>Verkeerde seizoenstemperatuur (zonder winter-/zomerset of thermolaag)</td><td class="mono">Seizoensgrens</td><td class="mono">max ${r.WARDROBE.wrongSeasonCold.maxTotal} / ${r.WARDROBE.wrongSeasonHot.maxTotal} pt</td></tr>
           </tbody>
         </table>
       </div>
@@ -1143,7 +1398,7 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
           <div class="tech-meta-item">
             <span class="tech-meta-label">Actief profiel</span>
             <span>${escapeHtml(profile.name)}</span>
-            <span style="opacity:0.75;">Min. ${profile.preferences.minTemp} °C · Max. ${profile.preferences.maxGusts} km/u · ${profile.gearZones?.gloves?.warmth === 'heated' ? 'Verwarmde handschoenen aan' : 'Standaard handschoenen'}</span>
+            <span style="opacity:0.75;">Min. ${profile.preferences.minTemp} °C · Max. ${profile.preferences.maxGusts} km/u · ${(profile.wardrobe?.items || []).length} kastitems (${(profile.wardrobe?.items || []).filter((i) => i.rainRating === 'waterproof').length} Gore-Tex)</span>
           </div>
           <div class="tech-meta-item">
             <span class="tech-meta-label">Weergavemodus</span>
@@ -1189,6 +1444,8 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
     applyTheme,
     renderCockpit,
     renderRouteView,
+    renderWardrobeView,
+    populateWardrobeItemDialog,
     renderGarageView,
     renderProfilesView,
     renderSettingsView,
