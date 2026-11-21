@@ -306,12 +306,22 @@ button, input, select {
 .icon-svg {
   width: 22px;
   height: 22px;
+  display: block;
   flex-shrink: 0;
 }
 
 .icon-svg-sm {
   width: 18px;
   height: 18px;
+  display: block;
+  flex-shrink: 0;
+}
+
+[data-icon-sm] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
   flex-shrink: 0;
 }
 
@@ -379,6 +389,16 @@ button, input, select {
   align-items: center;
   gap: var(--md-space-2);
   flex-wrap: wrap;
+}
+
+.top-bar-actions .m3-chip.pill {
+  min-block-size: 44px;
+  padding: 0 16px;
+}
+
+.top-bar-actions .icon-btn {
+  width: 44px;
+  height: 44px;
 }
 
 /* ==========================================================================
@@ -478,10 +498,12 @@ button, input, select {
   border-radius: var(--md-sys-shape-corner-small);
   font-size: 0.82rem;
   font-weight: 700;
+  line-height: 1;
   color: var(--md-sys-color-on-surface-variant);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   transition: background-color var(--md-sys-motion-duration-short),
               color var(--md-sys-motion-duration-short),
@@ -502,6 +524,7 @@ button, input, select {
 .m3-chip {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   min-block-size: 36px;
   padding: 6px 14px;
@@ -511,6 +534,7 @@ button, input, select {
   color: var(--md-sys-color-on-surface);
   font-size: 0.82rem;
   font-weight: 600;
+  line-height: 1;
   white-space: nowrap;
   flex-shrink: 0;
   cursor: pointer;
