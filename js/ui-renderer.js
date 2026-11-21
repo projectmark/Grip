@@ -7,6 +7,8 @@
 
   const {
     API_CONFIG,
+    CATPPUCCIN_ACCENTS,
+    CATPPUCCIN_PALETTES,
     COMMUTE_PRESETS,
     DEDUCTION_RULES,
     FUEL_TYPES_META,
@@ -232,15 +234,49 @@ function animateHeroScore(targetScore, animate = true) {
 
   const systemThemeQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
-  function applyTheme(themeSetting) {
-  let effective = themeSetting;
-  if (effective === 'auto') {
-    effective = systemThemeQuery?.matches ? 'dark' : 'light';
+  function resolveThemeSettings(themeOrSettings) {
+  const s =
+    themeOrSettings && typeof themeOrSettings === 'object'
+      ? themeOrSettings
+      : { theme: typeof themeOrSettings === 'string' ? themeOrSettings : 'light' };
+  const theme = s.theme || 'light';
+  const effectiveMode = theme === 'auto' ? (systemThemeQuery?.matches ? 'dark' : 'light') : theme;
+  const isDark = effectiveMode === 'dark';
+  const themePack = s.themePack === 'catppuccin' ? 'catppuccin' : 'original';
+  const catppuccinDarkFlavor = ['mocha', 'macchiato', 'frappe'].includes(s.catppuccinDarkFlavor)
+    ? s.catppuccinDarkFlavor
+    : 'mocha';
+  const catppuccinAccent = CATPPUCCIN_PALETTES?.mocha?.[s.catppuccinAccent] ? s.catppuccinAccent : 'mauve';
+  const catppuccinFlavor = isDark ? catppuccinDarkFlavor : 'latte';
+  return {
+    theme,
+    isDark,
+    themePack,
+    catppuccinDarkFlavor,
+    catppuccinAccent,
+    catppuccinFlavor,
+  };
+}
+
+  function applyTheme(themeOrSettings) {
+  const resolved = resolveThemeSettings(themeOrSettings);
+  const rootEl = document.documentElement;
+  rootEl.setAttribute('data-theme', resolved.isDark ? 'dark' : 'light');
+  rootEl.setAttribute('data-theme-pack', resolved.themePack);
+  if (resolved.themePack === 'catppuccin') {
+    rootEl.setAttribute('data-catppuccin-flavor', resolved.catppuccinFlavor);
+    rootEl.setAttribute('data-catppuccin-accent', resolved.catppuccinAccent);
+  } else {
+    rootEl.removeAttribute('data-catppuccin-flavor');
+    rootEl.removeAttribute('data-catppuccin-accent');
   }
-  const isDark = effective === 'dark';
-  document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
-  document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
-  getExpressive()?.applyDynamicSeedPalette(isDark);
+  rootEl.style.colorScheme = resolved.isDark ? 'dark' : 'light';
+  getExpressive()?.applyThemePalette({
+    isDark: resolved.isDark,
+    themePack: resolved.themePack,
+    catppuccinDarkFlavor: resolved.catppuccinDarkFlavor,
+    catppuccinAccent: resolved.catppuccinAccent,
+  });
 }
 
 function badgeClass(verdict) {
@@ -2382,11 +2418,45 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
 }
 
   function renderSettingsView(ctx) {
-    const settings = ctx.state?.settings || {};
-    const theme = settings.theme || 'light';
-    document.querySelectorAll('#settings-theme-seg [data-theme-choice]').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.themeChoice === theme);
+    const settings = ctx?.state?.settings || {};
+    const resolved = resolveThemeSettings(settings);
+
+    document.querySelectorAll('#settings-theme-pack-seg [data-theme-pack]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.themePack === resolved.themePack);
     });
+    document.querySelectorAll('#settings-theme-seg [data-theme-choice]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.themeChoice === resolved.theme);
+    });
+
+    const catppuccinPanel = document.getElementById('settings-catppuccin-panel');
+    if (catppuccinPanel) {
+      catppuccinPanel.hidden = resolved.themePack !== 'catppuccin';
+    }
+
+    document.querySelectorAll('#settings-catppuccin-flavor-seg [data-catppuccin-flavor]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.catppuccinFlavor === resolved.catppuccinDarkFlavor);
+    });
+
+    const accentWrap = document.getElementById('settings-catppuccin-accents');
+    if (accentWrap && CATPPUCCIN_ACCENTS && CATPPUCCIN_PALETTES) {
+      const activePal = CATPPUCCIN_PALETTES[resolved.catppuccinFlavor] || CATPPUCCIN_PALETTES.mocha;
+      accentWrap.innerHTML = CATPPUCCIN_ACCENTS.map((accent) => {
+        const hex = activePal[accent.id] || activePal.mauve;
+        const isActive = accent.id === resolved.catppuccinAccent;
+        return `
+          <button
+            class="catppuccin-swatch-btn${isActive ? ' active' : ''}"
+            type="button"
+            role="radio"
+            aria-checked="${isActive ? 'true' : 'false'}"
+            data-catppuccin-accent="${escapeHtml(accent.id)}"
+            title="${escapeHtml(`${accent.label} (${hex})`)}">
+            <span class="catppuccin-swatch-dot" style="--swatch-color:${escapeHtml(hex)};" aria-hidden="true"></span>
+            <span>${escapeHtml(accent.label)}</span>
+          </button>`;
+      }).join('');
+    }
+
     const lang = settings.language || (getI18n() ? getI18n().getLanguage() : 'nl');
     document.querySelectorAll('#settings-lang-seg [data-lang-choice]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.langChoice === lang);

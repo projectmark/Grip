@@ -7,6 +7,8 @@
 
   const {
     APP_META,
+    CATPPUCCIN_ACCENTS,
+    CATPPUCCIN_PALETTES,
     COMMUTE_PRESETS,
     FUEL_CONFIG,
     UI_CONFIG,
@@ -134,7 +136,7 @@ async function refreshAll(forceRefresh = false, animate = true) {
   refreshBtn?.classList.add('is-spinning');
 
   const profile = store.getActiveProfile();
-  const { dayMode, theme } = store.state.settings;
+  const { dayMode } = store.state.settings;
   const { fuelSettings } = store.state;
   const targetDate = getTargetCommuteDate(dayMode, profile.route.workdays);
 
@@ -163,7 +165,7 @@ async function refreshAll(forceRefresh = false, animate = true) {
       fetchFuelPrices(forceRefresh),
     ]);
 
-    applyTheme(theme);
+    applyTheme(store.state.settings);
 
     const dayScore = scoreDay(morningTrip, eveningTrip, profile);
     const effectivePrices = getEffectiveLiterPrices(fuelData, fuelSettings);
@@ -337,15 +339,34 @@ function setupEventListeners() {
     });
   });
 
-  // Settings view: theme & hide intermediate scores
+  // Settings view: theme pack, mode, Catppuccin flavor/accent & hide intermediate scores
+  const syncThemeAndSettingsView = () => {
+    applyTheme(store.state.settings);
+    if (latestContext) latestContext.state = store.state;
+    renderSettingsView(latestContext || { state: store.state });
+  };
+
+  document.getElementById('settings-theme-pack-seg')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-theme-pack]');
+    if (!btn) return;
+    M3Expressive?.animateStatePulse(btn);
+    const nextPack = btn.dataset.themePack;
+    store.updateSettings({ themePack: nextPack });
+    syncThemeAndSettingsView();
+    const packLabel =
+      nextPack === 'catppuccin'
+        ? tr('settings.packCatppuccin', {}, 'Catppuccin')
+        : tr('settings.packOriginal', {}, 'Original');
+    showSnackbar(tr('msg.themePackChanged', { pack: packLabel }, `Themastijl: ${packLabel}`));
+  });
+
   document.getElementById('settings-theme-seg').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-theme-choice]');
     if (!btn) return;
     M3Expressive?.animateStatePulse(btn);
     const next = btn.dataset.themeChoice;
     store.updateSettings({ theme: next });
-    applyTheme(next);
-    if (latestContext) renderSettingsView(latestContext);
+    syncThemeAndSettingsView();
     const themeName =
       next === 'auto'
         ? tr('msg.themeAutoName', {}, 'Automatisch (systeem)')
@@ -355,9 +376,31 @@ function setupEventListeners() {
     showSnackbar(tr('msg.themeChanged', { theme: themeName }, `Thema: ${themeName}`));
   });
 
+  document.getElementById('settings-catppuccin-flavor-seg')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-catppuccin-flavor]');
+    if (!btn) return;
+    M3Expressive?.animateStatePulse(btn);
+    const nextFlavor = btn.dataset.catppuccinFlavor;
+    store.updateSettings({ catppuccinDarkFlavor: nextFlavor });
+    syncThemeAndSettingsView();
+    const flavorLabel = CATPPUCCIN_PALETTES?.[nextFlavor]?.label || nextFlavor;
+    showSnackbar(tr('msg.catppuccinFlavorChanged', { flavor: flavorLabel }, `Catppuccin variant: ${flavorLabel}`));
+  });
+
+  document.getElementById('settings-catppuccin-accents')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-catppuccin-accent]');
+    if (!btn) return;
+    M3Expressive?.animateStatePulse(btn);
+    const nextAccent = btn.dataset.catppuccinAccent;
+    store.updateSettings({ catppuccinAccent: nextAccent });
+    syncThemeAndSettingsView();
+    const accentLabel = CATPPUCCIN_ACCENTS?.find((a) => a.id === nextAccent)?.label || nextAccent;
+    showSnackbar(tr('msg.catppuccinAccentChanged', { accent: accentLabel }, `Accentkleur: ${accentLabel}`));
+  });
+
   window.matchMedia?.('(prefers-color-scheme: dark)')?.addEventListener('change', () => {
     if (store.state.settings.theme === 'auto') {
-      applyTheme('auto');
+      syncThemeAndSettingsView();
     }
   });
 
@@ -389,7 +432,8 @@ function setupEventListeners() {
     I18n?.setLanguage(nextState.settings.language);
     I18n?.applyStaticTranslations();
     syncStaticBoundsFromConfig();
-    applyTheme(nextState.settings.theme);
+    applyTheme(nextState.settings);
+    renderSettingsView({ state: nextState });
     syncViewUI();
     showSnackbar(tr('msg.resetDone', {}, 'Standaardwaarden hersteld (anoniem profiel)'));
     refreshAll(true, true);
@@ -1029,7 +1073,8 @@ function setupEventListeners() {
       I18n?.setLanguage(nextLang);
       I18n?.applyStaticTranslations();
       syncStaticBoundsFromConfig();
-      applyTheme(store.state.settings.theme);
+      applyTheme(store.state.settings);
+      renderSettingsView({ state: store.state });
       const lang = I18n ? I18n.getLanguage() : nextLang;
       const plural = lang === 'en' ? (count === 1 ? '' : 's') : count === 1 ? '' : 'en';
       showSnackbar(tr('msg.backupImported', { count, plural }, `Back-up hersteld (${count} profiel${count === 1 ? '' : 'en'})`));
@@ -1115,7 +1160,8 @@ function init() {
   I18n?.setLanguage(store.state.settings.language);
   I18n?.applyStaticTranslations();
   syncStaticBoundsFromConfig();
-  applyTheme(store.state.settings.theme);
+  applyTheme(store.state.settings);
+  renderSettingsView({ state: store.state });
   handleHashNavigation();
   syncViewUI();
   M3Expressive?.animateViewEntrance(document.querySelector('.view-panel.active'));

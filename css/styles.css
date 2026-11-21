@@ -1647,6 +1647,112 @@ button, input, select {
   line-height: 1;
 }
 
+.settings-theme-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--md-space-4) var(--md-space-6);
+  align-items: flex-start;
+}
+
+.settings-theme-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--md-space-2);
+  min-width: 0;
+}
+
+.settings-theme-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.catppuccin-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-space-4);
+  padding: var(--md-space-4);
+  border-radius: var(--md-sys-shape-corner-large);
+  background: var(--md-sys-color-surface-container-high);
+}
+
+.catppuccin-panel[hidden] {
+  display: none;
+}
+
+.catppuccin-panel .settings-theme-group {
+  width: 100%;
+}
+
+.catppuccin-flavor-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: var(--md-sys-shape-corner-full);
+  display: inline-block;
+  flex-shrink: 0;
+  border: 1.5px solid var(--md-sys-color-outline);
+}
+
+.catppuccin-flavor-dot--mocha {
+  background: #1e1e2e;
+}
+
+.catppuccin-flavor-dot--macchiato {
+  background: #24273a;
+}
+
+.catppuccin-flavor-dot--frappe {
+  background: #303446;
+}
+
+.catppuccin-accent-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+  gap: var(--md-space-2);
+  width: 100%;
+}
+
+.catppuccin-swatch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 42px;
+  padding: 8px 12px;
+  border-radius: var(--md-sys-shape-corner-medium);
+  border: 2px solid transparent;
+  background: var(--md-sys-color-surface-container-lowest);
+  color: var(--md-sys-color-on-surface);
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--md-sys-motion-duration-short),
+              border-color var(--md-sys-motion-duration-short),
+              color var(--md-sys-motion-duration-short),
+              transform var(--md-sys-motion-spring-duration) var(--md-sys-motion-spring-linear);
+}
+
+.catppuccin-swatch-btn:hover {
+  background: var(--md-sys-color-surface-container-highest);
+}
+
+.catppuccin-swatch-btn.active {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  border-color: var(--md-sys-color-primary);
+}
+
+.catppuccin-swatch-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: var(--md-sys-shape-corner-full);
+  flex-shrink: 0;
+  background: var(--swatch-color, var(--md-sys-color-primary));
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
+}
+
 /* ==========================================================================
    15-Minute Route Checkpoint Timeline
    ========================================================================== */
@@ -2967,6 +3073,7 @@ body.mode-simple .app-shell {
   .m3-btn,
   .m3-chip,
   .m3-seg-btn,
+  .catppuccin-swatch-btn,
   .nav-pill,
   .icon-btn,
   .progress-fill,
@@ -2991,6 +3098,7 @@ body.mode-simple .app-shell {
   .m3-btn,
   .m3-chip,
   .m3-seg-btn,
+  .catppuccin-swatch-btn,
   .m3-input,
   .m3-select,
   .checkpoint-card,
@@ -3002,7 +3110,8 @@ body.mode-simple .app-shell {
   }
   .nav-item.active .nav-pill,
   .m3-seg-btn.active,
-  .m3-chip.selected {
+  .m3-chip.selected,
+  .catppuccin-swatch-btn.active {
     outline: 2px solid Highlight;
   }
 }

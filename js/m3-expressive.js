@@ -8,6 +8,23 @@
 
   const DEFAULT_SEED_HEX = '#2563eb';
 
+  const CATPPUCCIN_ACCENT_PAIRS = Object.freeze({
+    rosewater: ['flamingo', 'peach'],
+    flamingo: ['pink', 'rosewater'],
+    pink: ['mauve', 'flamingo'],
+    mauve: ['lavender', 'sapphire'],
+    red: ['maroon', 'flamingo'],
+    maroon: ['red', 'peach'],
+    peach: ['maroon', 'yellow'],
+    yellow: ['peach', 'green'],
+    green: ['teal', 'yellow'],
+    teal: ['green', 'sky'],
+    sky: ['teal', 'sapphire'],
+    sapphire: ['sky', 'blue'],
+    blue: ['sapphire', 'teal'],
+    lavender: ['blue', 'mauve'],
+  });
+
   const SPRING_PHYSICS = Object.freeze({
     type: 'spring',
     stiffness: 400,
@@ -15,7 +32,7 @@
   });
 
   const MORPH_SELECTORS =
-    '.m3-btn, .m3-chip, .m3-seg-btn, .trip-pill, .alt-chip, .wardrobe-mini-pill, .gear-extra-chip, .fuel-series-pill, .cockpit-alt-tip, .icon-btn';
+    '.m3-btn, .m3-chip, .m3-seg-btn, .trip-pill, .alt-chip, .wardrobe-mini-pill, .gear-extra-chip, .fuel-series-pill, .cockpit-alt-tip, .icon-btn, .catppuccin-swatch-btn';
 
   const CARD_HOVER_SELECTORS =
     '.metric-tile, .gear-row, .live-weather-hero, .checkpoint-card, .hour-pill, .daily-row, .profile-card, .coverage-season-card, .info-step-card, .commute-leg-card, .cockpit-vehicle-box, .cockpit-sparkline-row';
@@ -39,13 +56,60 @@
     return global.MaterialColorUtilities || null;
   }
 
+  function hexToRgb(hex) {
+    const clean = String(hex || '').replace('#', '');
+    if (clean.length !== 6) return { r: 0, g: 0, b: 0 };
+    return {
+      r: parseInt(clean.slice(0, 2), 16),
+      g: parseInt(clean.slice(2, 4), 16),
+      b: parseInt(clean.slice(4, 6), 16),
+    };
+  }
+
+  function rgbToHex(r, g, b) {
+    const toByte = (v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+    return `#${toByte(r)}${toByte(g)}${toByte(b)}`;
+  }
+
+  function mixHex(hexA, hexB, weightA = 0.5) {
+    const a = hexToRgb(hexA);
+    const b = hexToRgb(hexB);
+    const w = Math.max(0, Math.min(1, weightA));
+    return rgbToHex(
+      a.r * w + b.r * (1 - w),
+      a.g * w + b.g * (1 - w),
+      a.b * w + b.b * (1 - w)
+    );
+  }
+
+  function relativeLuminance(hex) {
+    const { r, g, b } = hexToRgb(hex);
+    const toLinear = (c) => {
+      const s = c / 255;
+      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    };
+    return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+  }
+
+  function contrastRatio(hexA, hexB) {
+    const lumA = relativeLuminance(hexA);
+    const lumB = relativeLuminance(hexB);
+    const lighter = Math.max(lumA, lumB);
+    const darker = Math.min(lumA, lumB);
+    return (lighter + 0.05) / (darker + 0.05);
+  }
+
+  function pickContrastColor(bgHex, lightHex, darkHex) {
+    return contrastRatio(bgHex, lightHex) >= contrastRatio(bgHex, darkHex) ? lightHex : darkHex;
+  }
+
   /**
    * Build Grip's fixed Material 3 tonal palette (Sky/Ice-Blue Light & Deep Navy-Slate Dark)
    * from DEFAULT_SEED_HEX using @material/material-color-utilities.
    */
   function applyDynamicSeedPalette(isDark = false) {
     const cleanSeed = DEFAULT_SEED_HEX;
-    const paletteKey = `${cleanSeed}:${isDark ? 'dark' : 'light'}`;
+    const paletteKey = `original:${cleanSeed}:${isDark ? 'dark' : 'light'}`;
     if (paletteKey === lastPaletteKey) return cleanSeed;
 
     const mcu = getColorUtils();
@@ -232,6 +296,171 @@
   }
 
   /**
+   * Apply an official Catppuccin flavor (Latte for light; Frappe, Macchiato, or Mocha
+   * for dark) and one of the 14 official accent colors, following Catppuccin Style Guide
+   * surface, typography, and semantic status mappings.
+   */
+  function applyCatppuccinPalette(flavorId = 'mocha', accentId = 'mauve') {
+    const palettes = global.GRIP?.Config?.CATPPUCCIN_PALETTES;
+    const pal = palettes?.[flavorId] || palettes?.mocha;
+    if (!pal) return DEFAULT_SEED_HEX;
+
+    const cleanAccent = pal[accentId] ? accentId : 'mauve';
+    const paletteKey = `catppuccin:${pal.id}:${cleanAccent}`;
+    if (paletteKey === lastPaletteKey) return pal[cleanAccent];
+
+    const isDark = Boolean(pal.isDark);
+    const rootStyle = document.documentElement.style;
+    const setToken = (name, value) => {
+      rootStyle.setProperty(name, value);
+    };
+
+    const [secondaryKey, tertiaryKey] = CATPPUCCIN_ACCENT_PAIRS[cleanAccent] || ['lavender', 'sapphire'];
+    const primary = pal[cleanAccent];
+    const secondary = pal[secondaryKey] || pal.sapphire;
+    const tertiary = pal[tertiaryKey] || pal.teal;
+    const lightOnCandidate = isDark ? pal.text : pal.base;
+    const darkOnCandidate = isDark ? pal.crust : pal.text;
+
+    const surfaceTokens = isDark
+      ? {
+          '--md-sys-color-background': pal.crust,
+          '--md-sys-color-on-background': pal.text,
+          '--md-sys-color-surface': pal.crust,
+          '--md-sys-color-surface-dim': pal.crust,
+          '--md-sys-color-surface-bright': pal.surface2,
+          '--md-sys-color-surface-container-lowest': pal.base,
+          '--md-sys-color-surface-container-low': pal.mantle,
+          '--md-sys-color-surface-container': pal.base,
+          '--md-sys-color-surface-container-high': pal.surface0,
+          '--md-sys-color-surface-container-highest': pal.surface1,
+          '--md-sys-color-on-surface': pal.text,
+          '--md-sys-color-on-surface-variant': pal.subtext0,
+          '--md-sys-color-outline': pal.overlay0,
+          '--md-sys-color-outline-variant': pal.surface2,
+          '--md-sys-color-inverse-surface': pal.text,
+          '--md-sys-color-inverse-on-surface': pal.crust,
+        }
+      : {
+          '--md-sys-color-background': pal.mantle,
+          '--md-sys-color-on-background': pal.text,
+          '--md-sys-color-surface': pal.mantle,
+          '--md-sys-color-surface-dim': pal.crust,
+          '--md-sys-color-surface-bright': pal.base,
+          '--md-sys-color-surface-container-lowest': pal.base,
+          '--md-sys-color-surface-container-low': pal.crust,
+          '--md-sys-color-surface-container': pal.mantle,
+          '--md-sys-color-surface-container-high': pal.crust,
+          '--md-sys-color-surface-container-highest': pal.surface0,
+          '--md-sys-color-on-surface': pal.text,
+          '--md-sys-color-on-surface-variant': pal.subtext0,
+          '--md-sys-color-outline': pal.overlay0,
+          '--md-sys-color-outline-variant': pal.surface1,
+          '--md-sys-color-inverse-surface': pal.text,
+          '--md-sys-color-inverse-on-surface': pal.base,
+        };
+
+    for (const [cssVar, val] of Object.entries(surfaceTokens)) {
+      setToken(cssVar, val);
+    }
+
+    const scrimRgb = hexToRgb(isDark ? pal.crust : pal.text);
+    const scrimAlpha = isDark ? 0.72 : 0.42;
+    setToken('--md-sys-color-scrim', `rgba(${scrimRgb.r}, ${scrimRgb.g}, ${scrimRgb.b}, ${scrimAlpha})`);
+    setToken('--md-sys-seed-color', primary);
+
+    const containerWeight = isDark ? 0.24 : 0.18;
+    const primaryContainer = mixHex(primary, pal.base, containerWeight);
+    const secondaryContainer = mixHex(secondary, pal.base, containerWeight);
+    const tertiaryContainer = mixHex(tertiary, pal.base, containerWeight);
+
+    const onPrimaryContainer = isDark ? pal.text : mixHex(primary, pal.text, 0.45);
+    const onSecondaryContainer = isDark ? pal.text : mixHex(secondary, pal.text, 0.45);
+    const onTertiaryContainer = isDark ? pal.text : mixHex(tertiary, pal.text, 0.45);
+
+    const accentTokens = {
+      '--md-sys-color-primary': primary,
+      '--md-sys-color-on-primary': pickContrastColor(primary, lightOnCandidate, darkOnCandidate),
+      '--md-sys-color-primary-container': primaryContainer,
+      '--md-sys-color-on-primary-container': onPrimaryContainer,
+      '--md-sys-color-inverse-primary': isDark
+        ? mixHex(primary, pal.crust, 0.72)
+        : mixHex(primary, pal.base, 0.65),
+      '--md-sys-color-secondary': secondary,
+      '--md-sys-color-on-secondary': pickContrastColor(secondary, lightOnCandidate, darkOnCandidate),
+      '--md-sys-color-secondary-container': secondaryContainer,
+      '--md-sys-color-on-secondary-container': onSecondaryContainer,
+      '--md-sys-color-tertiary': tertiary,
+      '--md-sys-color-on-tertiary': pickContrastColor(tertiary, lightOnCandidate, darkOnCandidate),
+      '--md-sys-color-tertiary-container': tertiaryContainer,
+      '--md-sys-color-on-tertiary-container': onTertiaryContainer,
+      '--md-sys-color-error': pal.red,
+      '--md-sys-color-on-error': pickContrastColor(pal.red, lightOnCandidate, darkOnCandidate),
+      '--md-sys-color-error-container': mixHex(pal.red, pal.base, isDark ? 0.22 : 0.16),
+      '--md-sys-color-on-error-container': isDark ? pal.text : mixHex(pal.red, pal.text, 0.4),
+    };
+
+    for (const [cssVar, val] of Object.entries(accentTokens)) {
+      setToken(cssVar, val);
+    }
+
+    const statusBases = {
+      green: pal.green,
+      yellow: pal.yellow,
+      red: pal.red,
+    };
+
+    for (const [key, mainHex] of Object.entries(statusBases)) {
+      const onHex = pickContrastColor(mainHex, lightOnCandidate, darkOnCandidate);
+      const containerHex = mixHex(mainHex, pal.base, isDark ? 0.22 : 0.16);
+      const onContainerHex = isDark ? pal.text : mixHex(mainHex, pal.text, 0.4);
+      const gradStart = mixHex(mainHex, pal.base, isDark ? 0.14 : 0.10);
+      const gradEnd = mixHex(mainHex, pal.base, isDark ? 0.24 : 0.20);
+      const orbHex = mixHex(mainHex, pal.base, isDark ? 0.36 : 0.30);
+
+      setToken(`--m3-status-${key}-main`, mainHex);
+      setToken(`--m3-status-${key}-on`, onHex);
+      setToken(`--m3-status-${key}-container`, containerHex);
+      setToken(`--m3-status-${key}-on-container`, onContainerHex);
+
+      setToken(`--verdict-${key}-bg`, `linear-gradient(135deg, ${gradStart} 0%, ${gradEnd} 100%)`);
+      setToken(`--verdict-${key}-fg`, onContainerHex);
+      setToken(`--verdict-${key}-accent`, mainHex);
+      setToken(`--verdict-${key}-orb`, orbHex);
+    }
+
+    setToken('--verdict-neutral-bg', `linear-gradient(135deg, ${pal.base} 0%, ${primaryContainer} 100%)`);
+    setToken('--verdict-neutral-fg', onPrimaryContainer);
+    setToken('--verdict-neutral-accent', primary);
+    setToken('--verdict-neutral-orb', tertiary);
+
+    setToken('--fuel-color-e95', primary);
+    setToken('--fuel-color-e98', tertiary);
+    setToken('--fuel-color-diesel', secondary);
+
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute('content', surfaceTokens['--md-sys-color-surface-container-low']);
+    }
+
+    lastPaletteKey = paletteKey;
+    return primary;
+  }
+
+  function applyThemePalette({
+    isDark = false,
+    themePack = 'original',
+    catppuccinDarkFlavor = 'mocha',
+    catppuccinAccent = 'mauve',
+  } = {}) {
+    if (themePack === 'catppuccin') {
+      const flavorId = isDark ? catppuccinDarkFlavor || 'mocha' : 'latte';
+      return applyCatppuccinPalette(flavorId, catppuccinAccent || 'mauve');
+    }
+    return applyDynamicSeedPalette(isDark);
+  }
+
+  /**
    * Expose the Motion-computed CSS linear() spring curve (stiffness: 400, damping: 25)
    * onto :root so CSS-driven fallback transitions also share exact overshoot physics.
    */
@@ -253,7 +482,13 @@
   function isPillRestElement(el) {
     if (!el) return false;
     if (el.classList.contains('m3-seg-btn')) return el.classList.contains('active');
-    if (el.classList.contains('alt-chip') || el.classList.contains('fuel-series-pill')) return false;
+    if (
+      el.classList.contains('alt-chip') ||
+      el.classList.contains('fuel-series-pill') ||
+      el.classList.contains('catppuccin-swatch-btn')
+    ) {
+      return false;
+    }
     if (el.classList.contains('m3-chip') && el.classList.contains('selected')) return false;
     return true;
   }
@@ -262,7 +497,11 @@
     if (el.classList.contains('m3-seg-btn')) {
       return el.classList.contains('active') ? Math.max(18, Math.round(el.offsetHeight / 2) || 20) : 12;
     }
-    if (el.classList.contains('alt-chip') || el.classList.contains('fuel-series-pill')) {
+    if (
+      el.classList.contains('alt-chip') ||
+      el.classList.contains('fuel-series-pill') ||
+      el.classList.contains('catppuccin-swatch-btn')
+    ) {
       return 16;
     }
     if (el.classList.contains('m3-chip') && el.classList.contains('selected')) {
@@ -276,7 +515,8 @@
     if (
       (el.classList.contains('m3-chip') && el.classList.contains('selected')) ||
       el.classList.contains('alt-chip') ||
-      el.classList.contains('fuel-series-pill')
+      el.classList.contains('fuel-series-pill') ||
+      el.classList.contains('catppuccin-swatch-btn')
     ) {
       return { hoverPx: 20, pressPx: 10 };
     }
@@ -629,6 +869,8 @@
     DEFAULT_SEED_HEX,
     SPRING_PHYSICS,
     applyDynamicSeedPalette,
+    applyCatppuccinPalette,
+    applyThemePalette,
     publishSpringTokens,
     bindExpressiveInteractions,
     animateViewEntrance,

@@ -19,6 +19,13 @@
   return {
     language: VALIDATION_BOUNDS.validLanguages.includes(raw.language) ? raw.language : base.language,
     theme: VALIDATION_BOUNDS.validThemes.includes(raw.theme) ? raw.theme : base.theme,
+    themePack: VALIDATION_BOUNDS.validThemePacks.includes(raw.themePack) ? raw.themePack : base.themePack,
+    catppuccinDarkFlavor: VALIDATION_BOUNDS.validCatppuccinDarkFlavors.includes(raw.catppuccinDarkFlavor)
+      ? raw.catppuccinDarkFlavor
+      : base.catppuccinDarkFlavor,
+    catppuccinAccent: VALIDATION_BOUNDS.validCatppuccinAccents.includes(raw.catppuccinAccent)
+      ? raw.catppuccinAccent
+      : base.catppuccinAccent,
     activeView: VALIDATION_BOUNDS.validViews.includes(raw.activeView) ? raw.activeView : base.activeView,
     dayMode: VALIDATION_BOUNDS.validDayModes.includes(raw.dayMode) ? raw.dayMode : base.dayMode,
     hideIntermediateScores:

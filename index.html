@@ -597,13 +597,53 @@
             <div class="card-header">
               <div>
                 <h3 class="card-title" data-i18n="settings.appearanceTitle">Uiterlijk en thema</h3>
-                <p class="card-subtitle" data-i18n="settings.appearanceSubtitle">Kies een licht, donker of automatisch thema</p>
+                <p class="card-subtitle" data-i18n="settings.appearanceSubtitle">Kies tussen Original of Catppuccin (licht, donker en accentkleur)</p>
               </div>
             </div>
-            <div class="m3-segmented" id="settings-theme-seg" role="group" data-i18n-aria="settings.themeAria" aria-label="Themakeuze" style="align-self:flex-start;">
-              <button class="m3-seg-btn active" type="button" data-theme-choice="light" data-i18n="settings.themeLight">☀️ Licht</button>
-              <button class="m3-seg-btn" type="button" data-theme-choice="auto" data-i18n="settings.themeAuto">🌓 Automatisch</button>
-              <button class="m3-seg-btn" type="button" data-theme-choice="dark" data-i18n="settings.themeDark">🌙 Donker</button>
+
+            <div class="settings-theme-controls">
+              <div class="settings-theme-group">
+                <span class="settings-theme-label" data-i18n="settings.packLabel">Themastijl</span>
+                <div class="m3-segmented" id="settings-theme-pack-seg" role="group" data-i18n-aria="settings.packAria" aria-label="Themastijl">
+                  <button class="m3-seg-btn active" type="button" data-theme-pack="original" data-i18n="settings.packOriginal">Original</button>
+                  <button class="m3-seg-btn" type="button" data-theme-pack="catppuccin" data-i18n="settings.packCatppuccin">Catppuccin</button>
+                </div>
+              </div>
+
+              <div class="settings-theme-group">
+                <span class="settings-theme-label" data-i18n="settings.modeLabel">Licht / Donker</span>
+                <div class="m3-segmented" id="settings-theme-seg" role="group" data-i18n-aria="settings.themeAria" aria-label="Themakeuze">
+                  <button class="m3-seg-btn active" type="button" data-theme-choice="light" data-i18n="settings.themeLight">☀️ Licht</button>
+                  <button class="m3-seg-btn" type="button" data-theme-choice="auto" data-i18n="settings.themeAuto">🌓 Automatisch</button>
+                  <button class="m3-seg-btn" type="button" data-theme-choice="dark" data-i18n="settings.themeDark">🌙 Donker</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="catppuccin-panel" id="settings-catppuccin-panel" hidden>
+              <div class="settings-theme-group">
+                <span class="settings-theme-label" data-i18n="settings.catppuccinFlavorLabel">Donkere Catppuccin-variant (licht gebruikt Latte)</span>
+                <div class="m3-segmented" id="settings-catppuccin-flavor-seg" role="group" data-i18n-aria="settings.catppuccinFlavorAria" aria-label="Catppuccin donkere variant">
+                  <button class="m3-seg-btn active" type="button" data-catppuccin-flavor="mocha">
+                    <span class="catppuccin-flavor-dot catppuccin-flavor-dot--mocha" aria-hidden="true"></span>
+                    <span>Mocha</span>
+                  </button>
+                  <button class="m3-seg-btn" type="button" data-catppuccin-flavor="macchiato">
+                    <span class="catppuccin-flavor-dot catppuccin-flavor-dot--macchiato" aria-hidden="true"></span>
+                    <span>Macchiato</span>
+                  </button>
+                  <button class="m3-seg-btn" type="button" data-catppuccin-flavor="frappe">
+                    <span class="catppuccin-flavor-dot catppuccin-flavor-dot--frappe" aria-hidden="true"></span>
+                    <span>Frappé</span>
+                  </button>
+                </div>
+                <p class="card-subtitle" data-i18n="settings.catppuccinFlavorHint">In lichte modus wordt automatisch Catppuccin Latte gebruikt; in donkere modus de gekozen variant.</p>
+              </div>
+
+              <div class="settings-theme-group">
+                <span class="settings-theme-label" data-i18n="settings.catppuccinAccentLabel">Accentkleur (Catppuccin Style Guide)</span>
+                <div class="catppuccin-accent-grid" id="settings-catppuccin-accents" role="radiogroup" data-i18n-aria="settings.catppuccinAccentAria" aria-label="Catppuccin accentkleur"></div>
+              </div>
             </div>
           </article>
 
