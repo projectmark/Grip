@@ -8,13 +8,19 @@
   const { API_CONFIG, APP_META, NL_CITIES, ROUTE_CONFIG, THRESHOLDS } = global.GRIP.Config;
   const { scoreCommuteTrip } = global.GRIP.ScoreEngine;
   const { extractSlotFromForecast, fetchPointForecast } = global.GRIP.WeatherService;
+  const { createTieredCache } = global.GRIP.CacheStore;
 
-const ROUTE_CACHE = new Map();
-const ROUTE_INFLIGHT = new Map();
+const routeStore = createTieredCache({
+  prefix: APP_META.routeCachePrefix,
+  ttlMs: API_CONFIG.cache.routeTtlMs,
+  fallbackRetryMs: API_CONFIG.cache.fallbackRetryMs,
+  minForceIntervalMs: API_CONFIG.minForceIntervalMs,
+  validate: (entry) => Boolean(entry?.data?.coordinates?.length),
+});
 const DEG_TO_RAD = Math.PI / 180;
 const RAD_TO_DEG = 180 / Math.PI;
 const CLOCK_FMT = new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2-digit' });
-const tr = (key, params, fallback) => (global.GRIP.I18n ? global.GRIP.I18n.t(key, params) : fallback);
+const tr = (key, params, fallback) => (global.GRIP.I18n ? global.GRIP.I18n.tr(key, params, fallback) : fallback);
 
   function haversineKm(lat1, lon1, lat2, lon2) {
   const R = ROUTE_CONFIG.earthRadiusKm;
@@ -76,43 +82,7 @@ const tr = (key, params, fallback) => (global.GRIP.I18n ? global.GRIP.I18n.t(key
 }
 
   function clearRouteCache() {
-  ROUTE_CACHE.clear();
-  try {
-    const toRemove = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && k.startsWith(APP_META.routeCachePrefix)) {
-        toRemove.push(k);
-      }
-    }
-    toRemove.forEach((k) => localStorage.removeItem(k));
-  } catch {
-    // Ignore storage errors
-  }
-}
-
-function readRouteL2Cache(cacheKey) {
-  try {
-    const raw = localStorage.getItem(APP_META.routeCachePrefix + cacheKey);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (!parsed || !parsed.timestamp || !parsed.data?.coordinates?.length) return null;
-    if (Date.now() - parsed.timestamp > API_CONFIG.cache.routeTtlMs) return null;
-    return parsed;
-  } catch {
-    return null;
-  }
-}
-
-function writeRouteL2Cache(cacheKey, data, timestamp = Date.now()) {
-  try {
-    localStorage.setItem(
-      APP_META.routeCachePrefix + cacheKey,
-      JSON.stringify({ timestamp, data })
-    );
-  } catch {
-    // Ignore quota errors
-  }
+  routeStore.clear();
 }
 
   async function fetchRouteGeometry(origin, destination, options = {}) {
@@ -120,18 +90,15 @@ function writeRouteL2Cache(cacheKey, data, timestamp = Date.now()) {
   const cacheKey = `${origin.lat.toFixed(4)},${origin.lon.toFixed(4)}->${destination.lat.toFixed(4)},${destination.lon.toFixed(4)}`;
   const now = Date.now();
 
-  const existingL1 = ROUTE_CACHE.get(cacheKey);
+  const existingL1 = routeStore.getL1(cacheKey, forceRefresh);
   if (existingL1) {
-    const maxAge = existingL1.isFallback ? API_CONFIG.cache.fallbackRetryMs : API_CONFIG.cache.routeTtlMs;
-    if ((!forceRefresh || existingL1.timestamp > now - API_CONFIG.minForceIntervalMs) && now - existingL1.timestamp < maxAge) {
-      return { ...existingL1.data, _cacheStatus: existingL1.isFallback ? 'fallback' : 'memory' };
-    }
+    return { ...existingL1.data, _cacheStatus: existingL1.isFallback ? 'fallback' : 'memory' };
   }
 
   if (!forceRefresh) {
-    const l2 = readRouteL2Cache(cacheKey);
+    const l2 = routeStore.readL2(cacheKey);
     if (l2) {
-      ROUTE_CACHE.set(cacheKey, { timestamp: l2.timestamp, isFallback: false, data: l2.data });
+      routeStore.setL1(cacheKey, l2.data, { timestamp: l2.timestamp, isFallback: false });
       return { ...l2.data, _cacheStatus: 'storage' };
     }
   }
@@ -149,12 +116,12 @@ function writeRouteL2Cache(cacheKey, data, timestamp = Date.now()) {
       source: tr('routeEngine.sourceLocal', {}, 'Lokale rit'),
       _cacheStatus: 'local',
     };
-    ROUTE_CACHE.set(cacheKey, { timestamp: now, isFallback: false, data: localRoute });
+    routeStore.setL1(cacheKey, localRoute, { timestamp: now, isFallback: false });
     return localRoute;
   }
 
-  if (ROUTE_INFLIGHT.has(cacheKey)) {
-    return ROUTE_INFLIGHT.get(cacheKey);
+  if (routeStore.getInflight(cacheKey)) {
+    return routeStore.getInflight(cacheKey);
   }
 
   const requestPromise = (async () => {
@@ -178,8 +145,8 @@ function writeRouteL2Cache(cacheKey, data, timestamp = Date.now()) {
         source: tr('routeEngine.sourceOsrm', {}, 'OSRM (echte wegroute)'),
       };
       const ts = Date.now();
-      ROUTE_CACHE.set(cacheKey, { timestamp: ts, isFallback: false, data: result });
-      writeRouteL2Cache(cacheKey, result, ts);
+      routeStore.setL1(cacheKey, result, { timestamp: ts, isFallback: false });
+      routeStore.writeL2(cacheKey, { timestamp: ts, data: result });
       return { ...result, _cacheStatus: 'network' };
     } catch (err) {
       console.warn('OSRM fallback geactiveerd:', err.message);
@@ -201,16 +168,16 @@ function writeRouteL2Cache(cacheKey, data, timestamp = Date.now()) {
         coordinates: coords,
         source: tr('routeEngine.sourceFallback', {}, 'Geschatte wegroute (offline fallback)'),
       };
-      ROUTE_CACHE.set(cacheKey, { timestamp: Date.now(), isFallback: true, data: fallback });
+      routeStore.setL1(cacheKey, fallback, { timestamp: Date.now(), isFallback: true });
       return { ...fallback, _cacheStatus: 'fallback' };
     }
   })();
 
-  ROUTE_INFLIGHT.set(cacheKey, requestPromise);
+  routeStore.setInflight(cacheKey, requestPromise);
   try {
     return await requestPromise;
   } finally {
-    ROUTE_INFLIGHT.delete(cacheKey);
+    routeStore.deleteInflight(cacheKey);
   }
 }
 

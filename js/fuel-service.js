@@ -6,19 +6,20 @@
   'use strict';
 
   const { API_CONFIG, APP_META, FUEL_CONFIG, FUEL_TYPES_META } = global.GRIP.Config;
+  const { createTieredCache } = global.GRIP.CacheStore;
 
-const FUEL_CACHE_TTL_MS = API_CONFIG.cache.fuelTtlMs;
-let L1_FUEL_CACHE = null;
-let FUEL_INFLIGHT = null;
-const tr = (key, params, fallback) => (global.GRIP.I18n ? global.GRIP.I18n.t(key, params) : fallback);
+const fuelStore = createTieredCache({
+  prefix: '',
+  ttlMs: API_CONFIG.cache.fuelTtlMs,
+  fallbackRetryMs: API_CONFIG.cache.fallbackRetryMs,
+  minForceIntervalMs: API_CONFIG.minForceIntervalMs,
+  validate: (entry) => Boolean(entry?.data?.series?.length),
+});
+const FUEL_CACHE_KEY = 'latest';
+const tr = (key, params, fallback) => (global.GRIP.I18n ? global.GRIP.I18n.tr(key, params, fallback) : fallback);
 
   function clearFuelCache() {
-  L1_FUEL_CACHE = null;
-  try {
-    localStorage.removeItem(APP_META.fuelCacheKey);
-  } catch {
-    // Ignore storage errors
-  }
+  fuelStore.clear([APP_META.fuelCacheKey]);
 }
 
 // Realistische fallback-reeks (90 dagen) indien CBS OData tijdelijk niet bereikbaar of geblokkeerd is
@@ -54,14 +55,9 @@ function parseCbsPeriod(periodStr) {
 }
 
   async function fetchFuelPrices(forceRefresh = false) {
-  const now = Date.now();
-  if (!forceRefresh && L1_FUEL_CACHE) {
-    const ttl = L1_FUEL_CACHE.isFallback ? API_CONFIG.cache.fallbackRetryMs : FUEL_CACHE_TTL_MS;
-    if (now - L1_FUEL_CACHE.timestamp < ttl) {
-      return { ...L1_FUEL_CACHE.data, _cacheStatus: L1_FUEL_CACHE.isFallback ? 'fallback' : 'memory' };
-    }
-  } else if (forceRefresh && L1_FUEL_CACHE && now - L1_FUEL_CACHE.timestamp < API_CONFIG.minForceIntervalMs) {
-    return { ...L1_FUEL_CACHE.data, _cacheStatus: L1_FUEL_CACHE.isFallback ? 'fallback' : 'memory' };
+  const existingL1 = fuelStore.getL1(FUEL_CACHE_KEY, forceRefresh);
+  if (existingL1) {
+    return { ...existingL1.data, _cacheStatus: existingL1.isFallback ? 'fallback' : 'memory' };
   }
 
   if (!forceRefresh) {
@@ -69,8 +65,8 @@ function parseCbsPeriod(periodStr) {
       const raw = localStorage.getItem(APP_META.fuelCacheKey);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && Date.now() - parsed.timestamp < FUEL_CACHE_TTL_MS && parsed.data?.series?.length) {
-          L1_FUEL_CACHE = { timestamp: parsed.timestamp, isFallback: false, data: parsed.data };
+        if (parsed && Date.now() - parsed.timestamp < API_CONFIG.cache.fuelTtlMs && parsed.data?.series?.length) {
+          fuelStore.setL1(FUEL_CACHE_KEY, parsed.data, { timestamp: parsed.timestamp, isFallback: false });
           return { ...parsed.data, _cacheStatus: 'storage' };
         }
       }
@@ -79,11 +75,11 @@ function parseCbsPeriod(periodStr) {
     }
   }
 
-  if (FUEL_INFLIGHT) {
-    return FUEL_INFLIGHT;
+  if (fuelStore.getInflight(FUEL_CACHE_KEY)) {
+    return fuelStore.getInflight(FUEL_CACHE_KEY);
   }
 
-  FUEL_INFLIGHT = (async () => {
+  const requestPromise = (async () => {
     try {
       // CBS StatLine 80416NED: Filter op laatste cbsLookbackDays dagen (ODataApi ondersteunt geen $orderby desc op Perioden)
       const sinceDate = new Date();
@@ -131,7 +127,7 @@ function parseCbsPeriod(periodStr) {
         series,
       };
 
-      L1_FUEL_CACHE = { timestamp: fetchedTs, isFallback: false, data };
+      fuelStore.setL1(FUEL_CACHE_KEY, data, { timestamp: fetchedTs, isFallback: false });
       try {
         localStorage.setItem(APP_META.fuelCacheKey, JSON.stringify({ timestamp: fetchedTs, data }));
       } catch {
@@ -148,15 +144,16 @@ function parseCbsPeriod(periodStr) {
         latest: series[series.length - 1],
         series,
       };
-      L1_FUEL_CACHE = { timestamp: Date.now(), isFallback: true, data: fallbackData };
+      fuelStore.setL1(FUEL_CACHE_KEY, fallbackData, { timestamp: Date.now(), isFallback: true });
       return { ...fallbackData, _cacheStatus: 'fallback' };
     }
   })();
 
+  fuelStore.setInflight(FUEL_CACHE_KEY, requestPromise);
   try {
-    return await FUEL_INFLIGHT;
+    return await requestPromise;
   } finally {
-    FUEL_INFLIGHT = null;
+    fuelStore.deleteInflight(FUEL_CACHE_KEY);
   }
 }
 

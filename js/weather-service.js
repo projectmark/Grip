@@ -6,12 +6,17 @@
   'use strict';
 
   const { API_CONFIG, APP_META, NL_CITIES, THRESHOLDS, WEATHER_DEFAULTS } = global.GRIP.Config;
+  const { clearLocalStoragePrefixes, createTieredCache } = global.GRIP.CacheStore;
 
 const L1_CACHE = new Map();
 const INFLIGHT = new Map();
-const GEOCODE_CACHE = new Map();
+const geocodeStore = createTieredCache({
+  prefix: APP_META.geocodeCachePrefix,
+  ttlMs: API_CONFIG.cache.geocodeTtlMs,
+  validate: (entry) => Array.isArray(entry?.data),
+});
 const CACHE_TTL_MS = API_CONFIG.cache.weatherTtlMs;
-const tr = (key, params, fallback) => (global.GRIP.I18n ? global.GRIP.I18n.t(key, params) : fallback);
+const tr = (key, params, fallback) => (global.GRIP.I18n ? global.GRIP.I18n.tr(key, params, fallback) : fallback);
 
   function pruneStaleWeatherCache() {
   const today = getTodayDateString();
@@ -52,27 +57,13 @@ const tr = (key, params, fallback) => (global.GRIP.I18n ? global.GRIP.I18n.t(key
 
   function clearAllApiCaches() {
   L1_CACHE.clear();
-  GEOCODE_CACHE.clear();
+  geocodeStore.clear();
   global.GRIP.RouteEngine?.clearRouteCache?.();
   global.GRIP.FuelService?.clearFuelCache?.();
-  try {
-    const toRemove = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (!k) continue;
-      if (
-        k.startsWith(APP_META.weatherCachePrefix) ||
-        k.startsWith(APP_META.routeCachePrefix) ||
-        k.startsWith(APP_META.geocodeCachePrefix) ||
-        k === APP_META.fuelCacheKey
-      ) {
-        toRemove.push(k);
-      }
-    }
-    toRemove.forEach((k) => localStorage.removeItem(k));
-  } catch {
-    // Ignore storage errors
-  }
+  clearLocalStoragePrefixes(
+    [APP_META.weatherCachePrefix, APP_META.routeCachePrefix, APP_META.geocodeCachePrefix],
+    [APP_META.fuelCacheKey]
+  );
 }
 
 function coordKey(lat, lon, slim = false) {
@@ -342,22 +333,15 @@ function writeL2Alias(aliasKey, targetKey, timestamp = Date.now(), date = getTod
     return localMatches;
   }
 
-  const l1Geo = GEOCODE_CACHE.get(qLower);
-  if (l1Geo && Date.now() - l1Geo.timestamp < API_CONFIG.cache.geocodeTtlMs) {
-    return l1Geo.results;
+  const l1Geo = geocodeStore.getL1(qLower);
+  if (l1Geo) {
+    return l1Geo.data;
   }
 
-  try {
-    const rawGeo = localStorage.getItem(APP_META.geocodeCachePrefix + qLower);
-    if (rawGeo) {
-      const parsedGeo = JSON.parse(rawGeo);
-      if (parsedGeo && Date.now() - parsedGeo.timestamp < API_CONFIG.cache.geocodeTtlMs && Array.isArray(parsedGeo.results)) {
-        GEOCODE_CACHE.set(qLower, parsedGeo);
-        return parsedGeo.results;
-      }
-    }
-  } catch {
-    // Ignore geocode cache errors
+  const l2Geo = geocodeStore.readL2(qLower);
+  if (l2Geo) {
+    geocodeStore.setL1(qLower, l2Geo.data, { timestamp: l2Geo.timestamp });
+    return l2Geo.data;
   }
 
   try {
@@ -383,13 +367,9 @@ function writeL2Alias(aliasKey, targetKey, timestamp = Date.now(), date = getTod
       }
     }
     const finalList = merged.slice(0, API_CONFIG.citySuggestionLimit);
-    const cacheEntry = { timestamp: Date.now(), results: finalList };
-    GEOCODE_CACHE.set(qLower, cacheEntry);
-    try {
-      localStorage.setItem(APP_META.geocodeCachePrefix + qLower, JSON.stringify(cacheEntry));
-    } catch {
-      // Ignore storage errors
-    }
+    const ts = Date.now();
+    geocodeStore.setL1(qLower, finalList, { timestamp: ts });
+    geocodeStore.writeL2(qLower, { timestamp: ts, data: finalList });
     return finalList;
   } catch {
     return localMatches;

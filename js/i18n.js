@@ -1985,6 +1985,7 @@
     getLocale,
     setLanguage,
     t,
+    tr: (keyPath, params, fallback) => t(keyPath, params) ?? fallback ?? keyPath,
     fmtNum,
     fmtEur,
     fmtDate,
