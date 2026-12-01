@@ -185,26 +185,37 @@ function setActiveView(viewName) {
   const applyDomUpdate = () => {
     store.updateSettings({ activeView: viewName });
     if (latestContext && dirtyViews.has(viewName)) {
-      renderViewByName(viewName, latestContext);
+      renderViewByName(viewName, { ...latestContext, animate: false });
     }
     syncViewUI();
+    if (isChanged) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
   };
 
-  const afterSwitch = () => {
+  const focusActiveHeading = () => {
     if (!isChanged) return;
-    M3Expressive?.animateNavSwitch(viewName);
     const activePanel = document.querySelector(`.view-panel[data-view="${viewName}"]`);
-    M3Expressive?.animateViewEntrance(activePanel);
     const heading = activePanel?.querySelector('h2[tabindex="-1"], h3[tabindex="-1"]');
     heading?.focus({ preventScroll: true });
   };
 
   if (isChanged && typeof document.startViewTransition === 'function' && !prefersReduced) {
     const vt = document.startViewTransition(applyDomUpdate);
-    vt.finished.finally(afterSwitch);
+    vt.ready
+      .then(() => {
+        M3Expressive?.animateNavSwitch(viewName);
+      })
+      .catch(() => {});
+    vt.finished.finally(focusActiveHeading);
   } else {
     applyDomUpdate();
-    afterSwitch();
+    if (isChanged) {
+      M3Expressive?.animateNavSwitch(viewName);
+      const activePanel = document.querySelector(`.view-panel[data-view="${viewName}"]`);
+      M3Expressive?.animateViewEntrance(activePanel);
+      focusActiveHeading();
+    }
   }
 }
 
@@ -473,14 +484,18 @@ function setupEventListeners() {
   document.querySelectorAll('[data-nav]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const targetView = btn.dataset.nav;
+      const alreadyActive = store.state.settings.activeView === targetView;
       if (targetView === 'guide') {
         activeGuideCategory = 'all';
-        if (latestContext) {
-          renderGuideView(latestContext, { category: activeGuideCategory, query: guideSearchQuery });
-        }
+        dirtyViews.add('guide');
       }
       setActiveView(targetView);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (alreadyActive) {
+        if (targetView === 'guide' && latestContext) {
+          renderGuideView(latestContext, { category: activeGuideCategory, query: guideSearchQuery, animate: false });
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     });
   });
   document.getElementById('brand-home-btn').addEventListener('click', () => setActiveView('cockpit'));
@@ -673,11 +688,13 @@ function setupEventListeners() {
   // Uitleg & Documentatie pagina (vervangt voormalige modal)
   const openGuidePage = (category = 'all') => {
     activeGuideCategory = category;
+    const alreadyGuide = store.state.settings.activeView === 'guide';
+    dirtyViews.add('guide');
     setActiveView('guide');
-    if (latestContext) {
-      renderGuideView(latestContext, { category: activeGuideCategory, query: guideSearchQuery });
+    if (alreadyGuide && latestContext) {
+      renderGuideView(latestContext, { category: activeGuideCategory, query: guideSearchQuery, animate: false });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   document.getElementById('btn-open-breakdown').addEventListener('click', () => openGuidePage('breakdown'));
   document.getElementById('btn-settings-score-info').addEventListener('click', () => openGuidePage('point_system'));
@@ -686,7 +703,7 @@ function setupEventListeners() {
   guideSearchInput?.addEventListener('input', (e) => {
     guideSearchQuery = e.target.value;
     if (latestContext) {
-      renderGuideView(latestContext, { category: activeGuideCategory, query: guideSearchQuery });
+      renderGuideView(latestContext, { category: activeGuideCategory, query: guideSearchQuery, animate: false });
     }
   });
   document.getElementById('btn-guide-search-clear')?.addEventListener('click', () => {
@@ -1401,7 +1418,6 @@ function init() {
   renderSettingsView({ state: store.state });
   handleHashNavigation();
   syncViewUI();
-  M3Expressive?.animateViewEntrance(document.querySelector('.view-panel.active'));
   setupEventListeners();
   refreshAll(false, true);
 }

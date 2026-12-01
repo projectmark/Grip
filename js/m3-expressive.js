@@ -676,22 +676,34 @@
       ':scope > .hero-verdict-card, :scope > .m3-card, :scope > .grid-4 > .metric-tile, :scope > .grid-2 > .m3-card, :scope > .roadmap-banner, :scope > .guide-sections-stack > .m3-card'
     );
     if (!blocks.length) {
-      waapiAnimate(viewEl, [{ transform: 'translateY(14px) scale(0.985)' }, { transform: 'translateY(0) scale(1)' }]);
-      waapiAnimate(viewEl, [{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
+      waapiAnimate(
+        viewEl,
+        [{ transform: 'translateY(10px) scale(0.99)' }, { transform: 'translateY(0) scale(1)' }],
+        { duration: 320 },
+        'viewEntranceTransform'
+      );
+      waapiAnimate(
+        viewEl,
+        [{ opacity: 0 }, { opacity: 1 }],
+        { duration: 180, easing: 'ease-out' },
+        'viewEntranceOpacity'
+      );
       return;
     }
 
     blocks.forEach((block, idx) => {
-      const delay = 10 + idx * 40;
+      const delay = Math.min(idx * 24, 140);
       waapiAnimate(
         block,
-        [{ transform: 'translateY(20px) scale(0.96)' }, { transform: 'translateY(0) scale(1)' }],
-        { delay, fill: 'backwards' }
+        [{ transform: 'translateY(12px) scale(0.985)' }, { transform: 'translateY(0) scale(1)' }],
+        { duration: 340, delay, fill: 'backwards' },
+        'viewEntranceTransform'
       );
       waapiAnimate(
         block,
         [{ opacity: 0 }, { opacity: 1 }],
-        { duration: 240, easing: 'ease-out', delay, fill: 'backwards' }
+        { duration: 200, easing: 'ease-out', delay, fill: 'backwards' },
+        'viewEntranceOpacity'
       );
     });
   }
@@ -717,16 +729,18 @@
     const capped = Array.from(items).slice(0, 18);
 
     capped.forEach((item, idx) => {
-      const delay = idx * 30;
+      const delay = Math.min(idx * 24, 180);
       waapiAnimate(
         item,
-        [{ transform: 'translateY(14px) scale(0.94)' }, { transform: 'translateY(0) scale(1)' }],
-        { delay, fill: 'backwards' }
+        [{ transform: 'translateY(10px) scale(0.97)' }, { transform: 'translateY(0) scale(1)' }],
+        { duration: 320, delay, fill: 'backwards' },
+        'childEntranceTransform'
       );
       waapiAnimate(
         item,
         [{ opacity: 0 }, { opacity: 1 }],
-        { duration: 200, easing: 'ease-out', delay, fill: 'backwards' }
+        { duration: 180, easing: 'ease-out', delay, fill: 'backwards' },
+        'childEntranceOpacity'
       );
     });
   }

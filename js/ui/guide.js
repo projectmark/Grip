@@ -468,7 +468,10 @@
     }
 
     contentEl.innerHTML = renderedSections.join('');
-    getExpressive()?.animateContainerChildren(contentEl, '.guide-section-card');
+    const shouldAnimate = options.animate ?? (ctx?.animate !== false);
+    if (shouldAnimate) {
+      getExpressive()?.animateContainerChildren(contentEl, '.guide-section-card');
+    }
   }
 
   global.GRIP.UIRenderer = Object.assign(global.GRIP.UIRenderer || {}, {
