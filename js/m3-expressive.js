@@ -1,12 +1,16 @@
 /* ==========================================================================
    Grip - Ride Or Die — Material Design 3 Expressive Engine
-   Dynamic Color (@material/material-color-utilities) + Spring Physics (motion)
+   Zero-Dependency Native WAAPI Springs + Pre-baked M3 / Catppuccin Tokens
    ========================================================================== */
 
 (function (global) {
   'use strict';
 
   const DEFAULT_SEED_HEX = '#2563eb';
+  const SPRING_EASING =
+    'linear(0, 0.151, 0.4462, 0.728, 0.9286, 1.0387, 1.0784, 1.0755, 1.054, 1.0299, 1.0109, 0.9994, 0.9943, 0.9935, 0.9949, 0.9969, 0.9986, 0.9998, 1.0004, 1)';
+  const FALLBACK_EASING = 'cubic-bezier(0.2, 0, 0, 1)';
+  const SPRING_DURATION_MS = 600;
 
   const CATPPUCCIN_ACCENT_PAIRS = Object.freeze({
     rosewater: ['flamingo', 'peach'],
@@ -42,18 +46,62 @@
 
   const hoverStates = new WeakMap();
   const pressStates = new WeakMap();
+  const activeAnims = new WeakMap();
+  const appliedInlineTokens = new Set();
   let lastPaletteKey = '';
   let interactionsBound = false;
+  let resolvedSpringEasing = null;
 
   const prefersReducedMotion = () =>
     Boolean(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
-  function getMotionApi() {
-    return global.Motion || null;
+  function getSpringEasing() {
+    if (resolvedSpringEasing) return resolvedSpringEasing;
+    try {
+      if (
+        typeof CSS !== 'undefined' &&
+        typeof CSS.supports === 'function' &&
+        CSS.supports('animation-timing-function', SPRING_EASING)
+      ) {
+        resolvedSpringEasing = SPRING_EASING;
+        return resolvedSpringEasing;
+      }
+    } catch {
+      // Fallback below
+    }
+    resolvedSpringEasing = FALLBACK_EASING;
+    return resolvedSpringEasing;
   }
 
-  function getColorUtils() {
-    return global.MaterialColorUtilities || null;
+  function waapiAnimate(el, keyframes, options = {}, trackKey = null) {
+    if (!el || typeof el.animate !== 'function') return null;
+    if (trackKey) {
+      let map = activeAnims.get(el);
+      if (!map) {
+        map = new Map();
+        activeAnims.set(el, map);
+      }
+      const prev = map.get(trackKey);
+      if (prev) {
+        try {
+          prev.cancel();
+        } catch {
+          // Ignore
+        }
+      }
+      const anim = el.animate(keyframes, {
+        duration: SPRING_DURATION_MS,
+        easing: getSpringEasing(),
+        ...options,
+      });
+      map.set(trackKey, anim);
+      return anim;
+    }
+    return el.animate(keyframes, {
+      duration: SPRING_DURATION_MS,
+      easing: getSpringEasing(),
+      ...options,
+    });
   }
 
   function hexToRgb(hex) {
@@ -104,191 +152,27 @@
   }
 
   /**
-   * Build Grip's fixed Material 3 tonal palette (Sky/Ice-Blue Light & Deep Navy-Slate Dark)
-   * from DEFAULT_SEED_HEX using @material/material-color-utilities.
+   * Restore Grip's pre-baked Material 3 tonal palette (defined in css/m3-tokens.css)
+   * by clearing any runtime Catppuccin token overrides.
    */
   function applyDynamicSeedPalette(isDark = false) {
     const cleanSeed = DEFAULT_SEED_HEX;
     const paletteKey = `original:${cleanSeed}:${isDark ? 'dark' : 'light'}`;
     if (paletteKey === lastPaletteKey) return cleanSeed;
 
-    const mcu = getColorUtils();
-    if (!mcu) return cleanSeed;
-
-    const {
-      argbFromHex,
-      hexFromArgb,
-      Hct,
-      TonalPalette,
-      Blend,
-      sanitizeDegreesDouble,
-      redFromArgb,
-      greenFromArgb,
-      blueFromArgb,
-    } = mcu;
-
-    const seedArgb = argbFromHex(cleanSeed);
-    const seedHct = Hct.fromInt(seedArgb);
-    const h = seedHct.hue;
-    const c = Math.max(48, seedHct.chroma);
-
-    const primaryPal = TonalPalette.fromHueAndChroma(h, c);
-    const secondaryPal = TonalPalette.fromHueAndChroma(
-      sanitizeDegreesDouble(h - 26),
-      Math.max(40, c * 0.74)
-    );
-    const tertiaryPal = TonalPalette.fromHueAndChroma(
-      sanitizeDegreesDouble(h - 48),
-      Math.max(42, c * 0.66)
-    );
-    const neutralLightPal = TonalPalette.fromHueAndChroma(sanitizeDegreesDouble(h - 32), 9);
-    const neutralLightHighPal = TonalPalette.fromHueAndChroma(sanitizeDegreesDouble(h - 30), 12);
-    const neutralDarkPal = TonalPalette.fromHueAndChroma(sanitizeDegreesDouble(h - 4), 20);
-    const neutralDarkHighPal = TonalPalette.fromHueAndChroma(sanitizeDegreesDouble(h - 4), 25);
-    const errorPal = TonalPalette.fromInt(Blend.harmonize(argbFromHex('#dc2626'), seedArgb));
-
     const rootStyle = document.documentElement.style;
-    const setToken = (name, argb) => {
-      if (typeof argb === 'number') {
-        rootStyle.setProperty(name, hexFromArgb(argb));
-      }
-    };
-
-    const schemeTokenMap = !isDark
-      ? {
-          '--md-sys-color-background': neutralLightPal.tone(96),
-          '--md-sys-color-on-background': neutralDarkPal.tone(9),
-          '--md-sys-color-surface': neutralLightPal.tone(96),
-          '--md-sys-color-surface-dim': neutralLightHighPal.tone(91),
-          '--md-sys-color-surface-bright': neutralLightPal.tone(100),
-          '--md-sys-color-surface-container-lowest': neutralLightPal.tone(100),
-          '--md-sys-color-surface-container-low': neutralLightPal.tone(98),
-          '--md-sys-color-surface-container': neutralLightPal.tone(96),
-          '--md-sys-color-surface-container-high': neutralLightHighPal.tone(94),
-          '--md-sys-color-surface-container-highest': neutralLightHighPal.tone(91),
-          '--md-sys-color-on-surface': neutralDarkPal.tone(9),
-          '--md-sys-color-on-surface-variant': neutralDarkPal.tone(44),
-          '--md-sys-color-outline': neutralLightHighPal.tone(72),
-          '--md-sys-color-outline-variant': neutralLightHighPal.tone(86),
-          '--md-sys-color-inverse-surface': neutralDarkPal.tone(9),
-          '--md-sys-color-inverse-on-surface': neutralLightPal.tone(95),
-          '--md-sys-color-inverse-primary': primaryPal.tone(74),
-          '--md-sys-color-primary': primaryPal.tone(46),
-          '--md-sys-color-on-primary': primaryPal.tone(100),
-          '--md-sys-color-primary-container': secondaryPal.tone(92),
-          '--md-sys-color-on-primary-container': primaryPal.tone(24),
-          '--md-sys-color-secondary': secondaryPal.tone(52),
-          '--md-sys-color-on-secondary': secondaryPal.tone(100),
-          '--md-sys-color-secondary-container': secondaryPal.tone(90),
-          '--md-sys-color-on-secondary-container': primaryPal.tone(24),
-          '--md-sys-color-tertiary': tertiaryPal.tone(54),
-          '--md-sys-color-on-tertiary': tertiaryPal.tone(100),
-          '--md-sys-color-tertiary-container': tertiaryPal.tone(92),
-          '--md-sys-color-on-tertiary-container': tertiaryPal.tone(22),
-          '--md-sys-color-error': errorPal.tone(42),
-          '--md-sys-color-on-error': errorPal.tone(100),
-          '--md-sys-color-error-container': errorPal.tone(94),
-          '--md-sys-color-on-error-container': errorPal.tone(14),
-        }
-      : {
-          '--md-sys-color-background': neutralDarkPal.tone(6),
-          '--md-sys-color-on-background': neutralLightPal.tone(92),
-          '--md-sys-color-surface': neutralDarkPal.tone(6),
-          '--md-sys-color-surface-dim': neutralDarkPal.tone(4),
-          '--md-sys-color-surface-bright': neutralDarkHighPal.tone(24),
-          '--md-sys-color-surface-container-lowest': neutralDarkPal.tone(12),
-          '--md-sys-color-surface-container-low': neutralDarkPal.tone(10),
-          '--md-sys-color-surface-container': neutralDarkHighPal.tone(16),
-          '--md-sys-color-surface-container-high': neutralDarkHighPal.tone(20),
-          '--md-sys-color-surface-container-highest': neutralDarkHighPal.tone(25),
-          '--md-sys-color-on-surface': neutralLightPal.tone(92),
-          '--md-sys-color-on-surface-variant': neutralLightPal.tone(68),
-          '--md-sys-color-outline': neutralDarkHighPal.tone(36),
-          '--md-sys-color-outline-variant': neutralDarkHighPal.tone(24),
-          '--md-sys-color-inverse-surface': neutralLightPal.tone(94),
-          '--md-sys-color-inverse-on-surface': neutralDarkPal.tone(10),
-          '--md-sys-color-inverse-primary': primaryPal.tone(46),
-          '--md-sys-color-primary': primaryPal.tone(72),
-          '--md-sys-color-on-primary': primaryPal.tone(12),
-          '--md-sys-color-primary-container': primaryPal.tone(24),
-          '--md-sys-color-on-primary-container': secondaryPal.tone(92),
-          '--md-sys-color-secondary': secondaryPal.tone(74),
-          '--md-sys-color-on-secondary': primaryPal.tone(14),
-          '--md-sys-color-secondary-container': secondaryPal.tone(26),
-          '--md-sys-color-on-secondary-container': secondaryPal.tone(90),
-          '--md-sys-color-tertiary': tertiaryPal.tone(78),
-          '--md-sys-color-on-tertiary': tertiaryPal.tone(14),
-          '--md-sys-color-tertiary-container': tertiaryPal.tone(28),
-          '--md-sys-color-on-tertiary-container': tertiaryPal.tone(92),
-          '--md-sys-color-error': errorPal.tone(72),
-          '--md-sys-color-on-error': errorPal.tone(14),
-          '--md-sys-color-error-container': errorPal.tone(22),
-          '--md-sys-color-on-error-container': errorPal.tone(94),
-        };
-
-    for (const [cssVar, argb] of Object.entries(schemeTokenMap)) {
-      setToken(cssVar, argb);
+    for (const cssVar of appliedInlineTokens) {
+      rootStyle.removeProperty(cssVar);
     }
+    appliedInlineTokens.clear();
 
-    const invArgb = schemeTokenMap['--md-sys-color-inverse-surface'];
-    const scrimAlpha = isDark ? 0.68 : 0.42;
-    rootStyle.setProperty(
-      '--md-sys-color-scrim',
-      `rgba(${redFromArgb(invArgb)}, ${greenFromArgb(invArgb)}, ${blueFromArgb(invArgb)}, ${scrimAlpha})`
-    );
-    rootStyle.setProperty('--md-sys-seed-color', cleanSeed);
-
-    // Harmonize semantic rider safety palettes (green, amber, red) with the active seed color
-    const statusBases = {
-      green: '#059669',
-      yellow: '#d97706',
-      red: '#dc2626',
-    };
-
-    for (const [key, baseHex] of Object.entries(statusBases)) {
-      const harmonizedArgb = Blend.harmonize(argbFromHex(baseHex), seedArgb);
-      const pal = TonalPalette.fromInt(harmonizedArgb);
-
-      const mainHex = hexFromArgb(pal.tone(isDark ? 76 : 42));
-      const onHex = hexFromArgb(pal.tone(isDark ? 12 : 100));
-      const containerHex = hexFromArgb(pal.tone(isDark ? 22 : 94));
-      const onContainerHex = hexFromArgb(pal.tone(isDark ? 93 : 12));
-      const gradStart = hexFromArgb(pal.tone(isDark ? 16 : 97));
-      const gradEnd = hexFromArgb(pal.tone(isDark ? 22 : 94));
-      const orbHex = hexFromArgb(pal.tone(isDark ? 32 : 86));
-
-      rootStyle.setProperty(`--m3-status-${key}-main`, mainHex);
-      rootStyle.setProperty(`--m3-status-${key}-on`, onHex);
-      rootStyle.setProperty(`--m3-status-${key}-container`, containerHex);
-      rootStyle.setProperty(`--m3-status-${key}-on-container`, onContainerHex);
-
-      rootStyle.setProperty(`--verdict-${key}-bg`, `linear-gradient(135deg, ${gradStart} 0%, ${gradEnd} 100%)`);
-      rootStyle.setProperty(`--verdict-${key}-fg`, onContainerHex);
-      rootStyle.setProperty(`--verdict-${key}-accent`, mainHex);
-      rootStyle.setProperty(`--verdict-${key}-orb`, orbHex);
-    }
-
-    // Neutral verdict banner uses crisp primary/tertiary tonal wash
-    const neutralStart = hexFromArgb(
-      isDark ? neutralDarkHighPal.tone(18) : neutralLightPal.tone(98)
-    );
-    const neutralEnd = hexFromArgb(
-      isDark ? secondaryPal.tone(24) : secondaryPal.tone(92)
-    );
-    rootStyle.setProperty('--verdict-neutral-bg', `linear-gradient(135deg, ${neutralStart} 0%, ${neutralEnd} 100%)`);
-    rootStyle.setProperty('--verdict-neutral-fg', hexFromArgb(schemeTokenMap['--md-sys-color-on-primary-container']));
-    rootStyle.setProperty('--verdict-neutral-accent', hexFromArgb(schemeTokenMap['--md-sys-color-primary']));
-    rootStyle.setProperty('--verdict-neutral-orb', hexFromArgb(schemeTokenMap['--md-sys-color-tertiary']));
-
-    // Fuel chart series harmonized with seed primary / tertiary / secondary
-    rootStyle.setProperty('--fuel-color-e95', hexFromArgb(schemeTokenMap['--md-sys-color-primary']));
-    rootStyle.setProperty('--fuel-color-e98', hexFromArgb(schemeTokenMap['--md-sys-color-tertiary']));
-    rootStyle.setProperty('--fuel-color-diesel', hexFromArgb(schemeTokenMap['--md-sys-color-secondary']));
-
-    // Update browser theme-color meta tag
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     if (themeMeta) {
-      themeMeta.setAttribute('content', hexFromArgb(schemeTokenMap['--md-sys-color-surface-container-low']));
+      const surfaceLow =
+        getComputedStyle(document.documentElement)
+          .getPropertyValue('--md-sys-color-surface-container-low')
+          .trim() || (isDark ? '#111b31' : '#f6faff');
+      themeMeta.setAttribute('content', surfaceLow);
     }
 
     lastPaletteKey = paletteKey;
@@ -313,6 +197,7 @@
     const rootStyle = document.documentElement.style;
     const setToken = (name, value) => {
       rootStyle.setProperty(name, value);
+      appliedInlineTokens.add(name);
     };
 
     const [secondaryKey, tertiaryKey] = CATPPUCCIN_ACCENT_PAIRS[cleanAccent] || ['lavender', 'sapphire'];
@@ -465,18 +350,7 @@
    * onto :root so CSS-driven fallback transitions also share exact overshoot physics.
    */
   function publishSpringTokens() {
-    const mot = getMotionApi();
-    if (!mot?.spring) return;
-    try {
-      const springStr = mot.spring({ stiffness: 400, damping: 25, keyframes: [0, 1] }).toString();
-      const parts = springStr.match(/^(\d+ms)\s+(linear\(.+\))$/);
-      if (parts) {
-        document.documentElement.style.setProperty('--md-sys-motion-spring-duration', parts[1]);
-        document.documentElement.style.setProperty('--md-sys-motion-spring-linear', parts[2]);
-      }
-    } catch (_err) {
-      // Keep CSS fallback tokens if spring string serialization fails
-    }
+    // Spring tokens are declared directly in css/m3-tokens.css
   }
 
   function isPillRestElement(el) {
@@ -531,64 +405,62 @@
 
   function animateMorphElement(el, targetState) {
     if (!el || prefersReducedMotion()) return;
-    const mot = getMotionApi();
-    if (!mot?.animate) return;
 
     const restPx = getRestRadiusPx(el);
     const { hoverPx, pressPx } = getMorphRadiiPx(el, restPx);
-    const parsedInline = parseFloat(el.style.borderRadius);
-    const activeRadius =
-      Number.isFinite(parsedInline) && parsedInline <= 100
-        ? `${parsedInline}px`
-        : el.dataset.m3RadiusPx
-          ? `${el.dataset.m3RadiusPx}px`
-          : '';
+    const currentTransform = el.dataset.m3Transform || 'scale(1)';
+    const activeRadius = el.dataset.m3RadiusPx ? `${el.dataset.m3RadiusPx}px` : '';
 
     if (targetState === 'press') {
       const fromRadius = activeRadius || `${hoverPx}px`;
+      const toTransform = 'scale(0.95)';
       el.dataset.m3RadiusPx = String(pressPx);
-      mot.animate(
+      el.dataset.m3Transform = toTransform;
+      waapiAnimate(
         el,
-        {
-          borderRadius: [fromRadius, `${pressPx}px`],
-          scale: 0.95,
-        },
-        SPRING_PHYSICS
+        [
+          { borderRadius: fromRadius, transform: currentTransform },
+          { borderRadius: `${pressPx}px`, transform: toTransform },
+        ],
+        { fill: 'forwards' },
+        'morph'
       );
       return;
     }
 
     if (targetState === 'hover') {
       const fromRadius = activeRadius || `${restPx}px`;
+      const toTransform = 'scale(1.035)';
       el.dataset.m3RadiusPx = String(hoverPx);
-      mot.animate(
+      el.dataset.m3Transform = toTransform;
+      waapiAnimate(
         el,
-        {
-          borderRadius: [fromRadius, `${hoverPx}px`],
-          scale: 1.035,
-        },
-        SPRING_PHYSICS
+        [
+          { borderRadius: fromRadius, transform: currentTransform },
+          { borderRadius: `${hoverPx}px`, transform: toTransform },
+        ],
+        { fill: 'forwards' },
+        'morph'
       );
       return;
     }
 
-    // Rest state
     const currentFrom = activeRadius || `${hoverPx}px`;
     el.dataset.m3RadiusPx = String(restPx);
-    const anim = mot.animate(
+    delete el.dataset.m3Transform;
+    const anim = waapiAnimate(
       el,
-      {
-        borderRadius: [currentFrom, `${restPx}px`],
-        scale: 1,
-      },
-      SPRING_PHYSICS
+      [
+        { borderRadius: currentFrom, transform: currentTransform },
+        { borderRadius: `${restPx}px`, transform: 'scale(1)' },
+      ],
+      { fill: 'none' },
+      'morph'
     );
     if (anim?.finished) {
       anim.finished
         .then(() => {
           if (!hoverStates.get(el) && !pressStates.get(el)) {
-            el.style.borderRadius = '';
-            el.style.transform = '';
             delete el.dataset.m3RadiusPx;
           }
         })
@@ -598,33 +470,34 @@
 
   function animateCardHover(cardEl, entering) {
     if (!cardEl || prefersReducedMotion()) return;
-    const mot = getMotionApi();
-    if (!mot?.animate) return;
 
-    mot.animate(
+    waapiAnimate(
       cardEl,
-      {
-        y: entering ? -3 : 0,
-        scale: entering ? 1.015 : 1,
-      },
-      SPRING_PHYSICS
+      entering
+        ? [{ transform: 'translateY(0) scale(1)' }, { transform: 'translateY(-3px) scale(1.015)' }]
+        : [{ transform: 'translateY(-3px) scale(1.015)' }, { transform: 'translateY(0) scale(1)' }],
+      { fill: entering ? 'forwards' : 'none' },
+      'cardHover'
     );
 
     const organic = cardEl.querySelector(ORGANIC_CHILD_SELECTOR);
     if (organic) {
       const isShape = organic.classList.contains('m3-organic-shape') || organic.classList.contains('score-scallop-bg');
-      mot.animate(
+      const restTf = isShape ? 'rotate(0deg) scale(1)' : 'translateY(0) scale(1)';
+      const activeTf = isShape ? 'rotate(16deg) scale(1.12)' : 'translateY(-2px) scale(1.14)';
+      waapiAnimate(
         organic,
-        isShape
-          ? { rotate: entering ? 16 : 0, scale: entering ? 1.12 : 1 }
-          : { y: entering ? -2 : 0, scale: entering ? 1.14 : 1 },
-        SPRING_PHYSICS
+        entering
+          ? [{ transform: restTf }, { transform: activeTf }]
+          : [{ transform: activeTf }, { transform: restTf }],
+        { fill: entering ? 'forwards' : 'none' },
+        'organicHover'
       );
     }
   }
 
   /**
-   * Bind delegated Motion spring interactions (hover, press, focus, and organic
+   * Bind delegated native WAAPI spring interactions (hover, press, focus, and organic
    * shape micro-motion) once on document.
    */
   function bindExpressiveInteractions() {
@@ -650,7 +523,12 @@
         if (scoreWrap && !scoreWrap.contains(e.relatedTarget)) {
           const bg = scoreWrap.querySelector('.score-scallop-bg');
           if (bg && !prefersReducedMotion()) {
-            getMotionApi()?.animate(bg, { rotate: 22.5, scale: 1.08 }, SPRING_PHYSICS);
+            waapiAnimate(
+              bg,
+              [{ transform: 'rotate(0deg) scale(1)' }, { transform: 'rotate(22.5deg) scale(1.08)' }],
+              { fill: 'forwards' },
+              'scoreBg'
+            );
           }
         }
       },
@@ -677,7 +555,12 @@
         if (scoreWrap && !scoreWrap.contains(e.relatedTarget)) {
           const bg = scoreWrap.querySelector('.score-scallop-bg');
           if (bg && !prefersReducedMotion()) {
-            getMotionApi()?.animate(bg, { rotate: 0, scale: 1 }, SPRING_PHYSICS);
+            waapiAnimate(
+              bg,
+              [{ transform: 'rotate(22.5deg) scale(1.08)' }, { transform: 'rotate(0deg) scale(1)' }],
+              { fill: 'none' },
+              'scoreBg'
+            );
           }
         }
       },
@@ -694,7 +577,12 @@
         }
         const fab = e.target.closest('.brand-fab, .mobile-brand-btn');
         if (fab && !prefersReducedMotion()) {
-          getMotionApi()?.animate(fab, { scale: 0.92, rotate: -6 }, SPRING_PHYSICS);
+          waapiAnimate(
+            fab,
+            [{ transform: 'scale(1) rotate(0deg)' }, { transform: 'scale(0.92) rotate(-6deg)' }],
+            { fill: 'forwards' },
+            'fabPress'
+          );
         }
       },
       { passive: true }
@@ -708,7 +596,12 @@
       }
       const fab = e.target.closest('.brand-fab, .mobile-brand-btn');
       if (fab && !prefersReducedMotion()) {
-        getMotionApi()?.animate(fab, { scale: 1, rotate: 0 }, SPRING_PHYSICS);
+        waapiAnimate(
+          fab,
+          [{ transform: 'scale(0.92) rotate(-6deg)' }, { transform: 'scale(1) rotate(0deg)' }],
+          { fill: 'none' },
+          'fabPress'
+        );
       }
     };
 
@@ -754,13 +647,21 @@
           if (!orbA && !orbB) return;
           const nx = (clientX - rect.left) / rect.width - 0.5;
           const ny = (clientY - rect.top) / rect.height - 0.5;
-          const mot = getMotionApi();
-          if (!mot?.animate) return;
           if (orbA) {
-            mot.animate(orbA, { x: nx * 24, y: ny * 18, rotate: nx * 18 }, SPRING_PHYSICS);
+            waapiAnimate(
+              orbA,
+              [{ transform: `translate(${(nx * 24).toFixed(1)}px, ${(ny * 18).toFixed(1)}px) rotate(${(nx * 18).toFixed(1)}deg)` }],
+              { fill: 'forwards', duration: 220, easing: 'ease-out' },
+              'orbA'
+            );
           }
           if (orbB) {
-            mot.animate(orbB, { x: -nx * 18, y: -ny * 14, rotate: -ny * 20 }, SPRING_PHYSICS);
+            waapiAnimate(
+              orbB,
+              [{ transform: `translate(${(-nx * 18).toFixed(1)}px, ${(-ny * 14).toFixed(1)}px) rotate(${(-ny * 20).toFixed(1)}deg)` }],
+              { fill: 'forwards', duration: 220, easing: 'ease-out' },
+              'orbB'
+            );
           }
         });
       },
@@ -770,118 +671,131 @@
 
   function animateViewEntrance(viewEl) {
     if (!viewEl || prefersReducedMotion()) return;
-    const mot = getMotionApi();
-    if (!mot?.animate) return;
 
-    const blocks = viewEl.querySelectorAll(':scope > .hero-verdict-card, :scope > .m3-card, :scope > .grid-4 > .metric-tile, :scope > .grid-2 > .m3-card, :scope > .roadmap-banner, :scope > .guide-sections-stack > .m3-card');
+    const blocks = viewEl.querySelectorAll(
+      ':scope > .hero-verdict-card, :scope > .m3-card, :scope > .grid-4 > .metric-tile, :scope > .grid-2 > .m3-card, :scope > .roadmap-banner, :scope > .guide-sections-stack > .m3-card'
+    );
     if (!blocks.length) {
-      mot.animate(viewEl, { y: [14, 0], scale: [0.985, 1] }, SPRING_PHYSICS);
-      mot.animate(viewEl, { opacity: [0, 1] }, { duration: 0.22, ease: 'easeOut' });
+      waapiAnimate(viewEl, [{ transform: 'translateY(14px) scale(0.985)' }, { transform: 'translateY(0) scale(1)' }]);
+      waapiAnimate(viewEl, [{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
       return;
     }
 
-    const delay = mot.stagger ? mot.stagger(0.04, { startDelay: 0.01 }) : 0;
-    mot.animate(blocks, { y: [20, 0], scale: [0.96, 1] }, { ...SPRING_PHYSICS, delay });
-    mot.animate(blocks, { opacity: [0, 1] }, { duration: 0.24, ease: 'easeOut', delay });
+    blocks.forEach((block, idx) => {
+      const delay = 10 + idx * 40;
+      waapiAnimate(
+        block,
+        [{ transform: 'translateY(20px) scale(0.96)' }, { transform: 'translateY(0) scale(1)' }],
+        { delay, fill: 'backwards' }
+      );
+      waapiAnimate(
+        block,
+        [{ opacity: 0 }, { opacity: 1 }],
+        { duration: 240, easing: 'ease-out', delay, fill: 'backwards' }
+      );
+    });
   }
 
   function animateNavSwitch(activeView) {
     if (prefersReducedMotion()) return;
-    const mot = getMotionApi();
-    if (!mot?.animate) return;
 
     document.querySelectorAll(`[data-nav="${activeView}"] .nav-pill`).forEach((pill) => {
-      mot.animate(
+      waapiAnimate(
         pill,
-        {
-          scaleX: [0.76, 1],
-          scaleY: [0.88, 1],
-        },
-        SPRING_PHYSICS
+        [{ transform: 'scaleX(0.76) scaleY(0.88)' }, { transform: 'scaleX(1) scaleY(1)' }],
+        {},
+        'navPill'
       );
     });
   }
 
   function animateContainerChildren(container, selector) {
     if (!container || prefersReducedMotion()) return;
-    const mot = getMotionApi();
-    if (!mot?.animate) return;
 
     const items = container.querySelectorAll(selector);
     if (!items.length) return;
     const capped = Array.from(items).slice(0, 18);
-    const delay = mot.stagger ? mot.stagger(0.03) : 0;
 
-    mot.animate(capped, { y: [14, 0], scale: [0.94, 1] }, { ...SPRING_PHYSICS, delay });
-    mot.animate(capped, { opacity: [0, 1] }, { duration: 0.2, ease: 'easeOut', delay });
+    capped.forEach((item, idx) => {
+      const delay = idx * 30;
+      waapiAnimate(
+        item,
+        [{ transform: 'translateY(14px) scale(0.94)' }, { transform: 'translateY(0) scale(1)' }],
+        { delay, fill: 'backwards' }
+      );
+      waapiAnimate(
+        item,
+        [{ opacity: 0 }, { opacity: 1 }],
+        { duration: 200, easing: 'ease-out', delay, fill: 'backwards' }
+      );
+    });
   }
 
   function animateModalOpen(dialogEl) {
     if (!dialogEl || prefersReducedMotion()) return;
-    const mot = getMotionApi();
-    if (!mot?.animate) return;
     const inner = dialogEl.querySelector('.dialog-inner') || dialogEl;
-    mot.animate(
+    waapiAnimate(
       inner,
-      {
-        y: [28, 0],
-        scale: [0.9, 1],
-        borderRadius: ['40px', '28px'],
-      },
-      SPRING_PHYSICS
+      [
+        { transform: 'translateY(28px) scale(0.9)', borderRadius: '40px' },
+        { transform: 'translateY(0) scale(1)', borderRadius: '28px' },
+      ],
+      {},
+      'modalOpen'
     );
-    mot.animate(inner, { opacity: [0, 1] }, { duration: 0.2, ease: 'easeOut' });
+    waapiAnimate(inner, [{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
   }
 
   function animateSnackbar(snackbarEl, isShowing) {
     if (!snackbarEl || prefersReducedMotion()) return;
-    const mot = getMotionApi();
-    if (!mot?.animate) return;
 
     if (isShowing) {
-      mot.animate(
+      waapiAnimate(
         snackbarEl,
-        {
-          y: [24, 0],
-          scale: [0.9, 1],
-          borderRadius: ['28px', '18px'],
-        },
-        SPRING_PHYSICS
+        [
+          { transform: 'translateX(-50%) translateY(24px) scale(0.9)', borderRadius: '28px', opacity: 0 },
+          { transform: 'translateX(-50%) translateY(0) scale(1)', borderRadius: '9999px', opacity: 1 },
+        ],
+        { duration: 240, easing: 'ease-out' },
+        'snackbar'
       );
-      mot.animate(snackbarEl, { opacity: [0, 1] }, { duration: 0.18, ease: 'easeOut' });
     } else {
-      mot.animate(snackbarEl, { y: [0, 18], scale: [1, 0.94] }, SPRING_PHYSICS);
-      mot.animate(snackbarEl, { opacity: 0 }, { duration: 0.16, ease: 'easeOut' });
+      waapiAnimate(
+        snackbarEl,
+        [
+          { transform: 'translateX(-50%) translateY(0) scale(1)', opacity: 1 },
+          { transform: 'translateX(-50%) translateY(18px) scale(0.94)', opacity: 0 },
+        ],
+        { duration: 160, easing: 'ease-out' },
+        'snackbar'
+      );
     }
   }
 
   function animateStatePulse(targetEl) {
     if (!targetEl || prefersReducedMotion()) return;
-    const mot = getMotionApi();
-    if (!mot?.animate) return;
 
     const restPx = getRestRadiusPx(targetEl);
-    mot.animate(
+    waapiAnimate(
       targetEl,
-      {
-        scale: [0.92, 1],
-        borderRadius: ['10px', isPillRestElement(targetEl) ? `${restPx}px` : '16px'],
-      },
-      SPRING_PHYSICS
+      [
+        { transform: 'scale(0.92)', borderRadius: '10px' },
+        { transform: 'scale(1)', borderRadius: isPillRestElement(targetEl) ? `${restPx}px` : '16px' },
+      ],
+      {},
+      'pulse'
     );
   }
 
   function animateHeroRingSpring(ringEl, circumference, targetOffset) {
     if (!ringEl) return;
-    const mot = getMotionApi();
-    if (prefersReducedMotion() || !mot?.animate) {
-      ringEl.style.strokeDashoffset = String(targetOffset);
-      return;
-    }
-    mot.animate(
+    ringEl.style.strokeDashoffset = String(targetOffset);
+    if (prefersReducedMotion()) return;
+    waapiAnimate(
       ringEl,
-      { strokeDashoffset: [circumference, targetOffset] },
-      { type: 'spring', stiffness: 120, damping: 16 }
+      [{ strokeDashoffset: circumference }, { strokeDashoffset: targetOffset }],
+      { duration: 720, fill: 'none' },
+      'heroRing'
     );
   }
 
