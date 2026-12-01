@@ -471,11 +471,14 @@
   function animateCardHover(cardEl, entering) {
     if (!cardEl || prefersReducedMotion()) return;
 
+    const isWideRow = cardEl.classList.contains('daily-row');
+    const hoverTf = isWideRow ? 'translateY(-2px) scale(1.004)' : 'translateY(-3px) scale(1.015)';
+
     waapiAnimate(
       cardEl,
       entering
-        ? [{ transform: 'translateY(0) scale(1)' }, { transform: 'translateY(-3px) scale(1.015)' }]
-        : [{ transform: 'translateY(-3px) scale(1.015)' }, { transform: 'translateY(0) scale(1)' }],
+        ? [{ transform: 'translateY(0) scale(1)' }, { transform: hoverTf }]
+        : [{ transform: hoverTf }, { transform: 'translateY(0) scale(1)' }],
       { fill: entering ? 'forwards' : 'none' },
       'cardHover'
     );

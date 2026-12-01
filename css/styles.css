@@ -2247,6 +2247,11 @@ button, input, select {
   border-radius: var(--md-sys-shape-corner-large);
   background: var(--md-sys-color-surface-container-high);
   border: none;
+  transition: background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-standard);
+}
+
+.daily-row:hover {
+  background: var(--md-sys-color-surface-container-highest);
 }
 
 .daily-weather-icon {
@@ -2258,6 +2263,10 @@ button, input, select {
 .daily-row.today {
   background: var(--md-sys-color-secondary-container);
   color: var(--md-sys-color-on-secondary-container);
+}
+
+.daily-row.today:hover {
+  background: color-mix(in srgb, var(--md-sys-color-secondary-container) 86%, var(--md-sys-color-primary) 14%);
 }
 
 .temp-range-cell {
@@ -3053,15 +3062,6 @@ body.mode-simple .app-shell {
 .snackbar-close-btn .icon-svg {
   width: 16px;
   height: 16px;
-}
-
-/* Defer off-screen layout/paint for heavy below-the-fold lists */
-#daily-forecast-list,
-#route-checkpoints-list,
-#guide-content,
-.wardrobe-zones-stack {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 480px;
 }
 
 /* ==========================================================================
