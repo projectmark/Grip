@@ -22,6 +22,7 @@
         subtitle: 'Ride Or Die',
       },
       nav: {
+        skipToContent: 'Ga naar hoofdinhoud',
         railAria: 'Hoofdnavigatie',
         mobileAria: 'Mobiele navigatie',
         cockpit: 'Cockpit',
@@ -890,6 +891,7 @@
         subtitle: 'Ride Or Die',
       },
       nav: {
+        skipToContent: 'Skip to main content',
         railAria: 'Main navigation',
         mobileAria: 'Mobile navigation',
         cockpit: 'Cockpit',

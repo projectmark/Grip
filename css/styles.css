@@ -47,6 +47,32 @@ button, input, select {
   outline-offset: 2px;
 }
 
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+.skip-link:focus-visible {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 200;
+  padding: 10px 18px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  font-weight: 700;
+  font-size: 0.88rem;
+  text-decoration: none;
+}
+
 .mono {
   font-family: var(--md-sys-typescale-font-display);
   font-variant-numeric: tabular-nums lining-nums;
@@ -199,6 +225,16 @@ button, input, select {
 
 .mobile-brand-btn:hover {
   transform: scale(1.06);
+}
+
+@supports (corner-shape: squircle) {
+  .brand-fab,
+  .mobile-brand-btn {
+    border-radius: 34%;
+    corner-shape: squircle;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
 }
 
 .nav-items {
@@ -655,7 +691,6 @@ button, input, select {
   z-index: -1;
   background: var(--verdict-orb);
   opacity: 0.24;
-  will-change: transform;
 }
 
 .hero-organic-orb--a {
@@ -692,7 +727,6 @@ button, input, select {
   inset: 0;
   background: var(--md-sys-color-surface-container-lowest);
   z-index: 0;
-  will-change: transform;
 }
 
 .score-ring-svg {
@@ -843,7 +877,6 @@ button, input, select {
   flex-direction: column;
   justify-content: space-between;
   gap: var(--md-space-2);
-  will-change: transform;
 }
 
 .m3-card .metric-tile {
@@ -966,7 +999,6 @@ button, input, select {
   border-radius: var(--md-sys-shape-corner-medium);
   background: var(--md-sys-color-surface-container-high);
   border: none;
-  will-change: transform;
 }
 
 .gear-row.owned {
@@ -1000,7 +1032,6 @@ button, input, select {
   font-size: 1.7rem;
   line-height: 1;
   flex-shrink: 0;
-  will-change: transform;
 }
 
 .gear-row-main {
@@ -1108,7 +1139,6 @@ button, input, select {
   line-height: 1;
   display: inline-block;
   flex-shrink: 0;
-  will-change: transform;
 }
 
 .m3-display-kpi {
@@ -1880,7 +1910,8 @@ button, input, select {
   font-size: 0.88rem;
 }
 
-.city-option:hover {
+.city-option:hover,
+.city-option.active-option {
   background: var(--md-sys-color-secondary-container);
   color: var(--md-sys-color-on-secondary-container);
 }
@@ -2120,7 +2151,6 @@ button, input, select {
 .hour-icon {
   font-size: 1.75rem;
   line-height: 1;
-  will-change: transform;
 }
 
 .hour-temp {
@@ -2160,7 +2190,6 @@ button, input, select {
   font-size: 1.55rem;
   line-height: 1;
   text-align: center;
-  will-change: transform;
 }
 
 .daily-row.today {
@@ -2578,8 +2607,13 @@ dialog.m3-dialog {
   transform: translateY(16px) scale(0.95);
   transition: opacity 200ms ease-out,
               transform var(--md-sys-motion-spring-duration) var(--md-sys-motion-spring-linear),
-              overlay 220ms allow-discrete,
-              display 220ms allow-discrete;
+              overlay 220ms,
+              display 220ms;
+  transition-behavior: allow-discrete;
+}
+
+dialog.m3-dialog:modal {
+  overscroll-behavior: contain;
 }
 
 dialog.m3-dialog[open] {
@@ -2597,6 +2631,13 @@ dialog.m3-dialog[open] {
 dialog.m3-dialog::backdrop {
   background: var(--md-sys-color-scrim);
   backdrop-filter: blur(5px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.dialog-title {
+  font-size: 1.15rem;
+  font-weight: 800;
 }
 
 .dialog-inner {
@@ -2824,6 +2865,10 @@ dialog.m3-dialog::backdrop {
   overflow-y: auto;
 }
 
+.simple-overlay[hidden] {
+  display: none;
+}
+
 body.mode-simple .simple-overlay {
   display: flex;
   flex-direction: column;
@@ -2867,29 +2912,93 @@ body.mode-simple .app-shell {
 }
 
 /* ==========================================================================
-   Toast Notification (Snackbar)
+   Toast Notification (Snackbar — Top-Layer Popover + Class Fallback)
    ========================================================================== */
 .m3-snackbar {
   position: fixed;
-  bottom: 24px;
-  left: 50%;
+  inset: auto auto 24px 50%;
+  margin: 0;
+  border: none;
   transform: translateX(-50%) translateY(20px);
   background: var(--md-sys-color-inverse-surface);
   color: var(--md-sys-color-inverse-on-surface);
-  padding: 12px 22px;
+  padding: 10px 14px 10px 20px;
   border-radius: var(--md-sys-shape-corner-full);
   font-size: 0.88rem;
   font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(92vw, 520px);
   opacity: 0;
   pointer-events: none;
   z-index: 100;
   transition: opacity 200ms ease-out,
-              transform var(--md-sys-motion-spring-duration) var(--md-sys-motion-spring-linear);
+              transform var(--md-sys-motion-spring-duration) var(--md-sys-motion-spring-linear),
+              overlay 220ms,
+              display 220ms;
+  transition-behavior: allow-discrete;
 }
 
-.m3-snackbar.show {
+@supports selector(:popover-open) {
+  .m3-snackbar[popover]:not(:popover-open) {
+    display: none;
+  }
+}
+
+@supports not selector(:popover-open) {
+  .m3-snackbar:not(.show) {
+    display: none;
+  }
+}
+
+.m3-snackbar:where(:popover-open, .show) {
   opacity: 1;
+  pointer-events: auto;
   transform: translateX(-50%) translateY(0);
+}
+
+@starting-style {
+  .m3-snackbar:where(:popover-open, .show) {
+    opacity: 0;
+    transform: translateX(-50%) translateY(20px);
+  }
+}
+
+.snackbar-close-btn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: transparent;
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  opacity: 0.8;
+  transition: opacity 150ms ease, background-color 150ms ease;
+}
+
+.snackbar-close-btn:hover {
+  opacity: 1;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.snackbar-close-btn .icon-svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Defer off-screen layout/paint for heavy below-the-fold lists */
+#daily-forecast-list,
+#route-checkpoints-list,
+#guide-content,
+.wardrobe-zones-stack {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 480px;
 }
 
 /* ==========================================================================
@@ -3103,12 +3212,16 @@ body.mode-simple .app-shell {
   .progress-fill,
   dialog.m3-dialog,
   .m3-snackbar {
-    transition-duration: 0.01s;
     transition-property: background-color, color, opacity;
   }
   .fuel-line-path.line-animate {
     stroke-dasharray: none;
     stroke-dashoffset: 0;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }
 

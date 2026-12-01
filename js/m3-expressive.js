@@ -715,28 +715,54 @@
     document.addEventListener('pointerup', handlePointerRelease, { passive: true });
     document.addEventListener('pointercancel', handlePointerRelease, { passive: true });
 
-    // Subtle organic orb tracking inside Hero Verdict Banner
+    // Subtle organic orb tracking inside Hero Verdict Banner (rAF-throttled, cached rect)
+    let heroRect = null;
+    let heroMoveRaf = null;
+    let pendingHeroEvent = null;
+
+    window.addEventListener('resize', () => { heroRect = null; }, { passive: true });
+
+    document.addEventListener(
+      'pointerover',
+      (e) => {
+        if (e.pointerType === 'touch') return;
+        const hero = e.target.closest('#hero-verdict-card');
+        if (hero && !hero.contains(e.relatedTarget)) {
+          heroRect = hero.getBoundingClientRect();
+        }
+      },
+      { passive: true }
+    );
+
     document.addEventListener(
       'pointermove',
       (e) => {
         if (e.pointerType === 'touch' || prefersReducedMotion()) return;
         const hero = e.target.closest('#hero-verdict-card');
         if (!hero) return;
-        const orbA = hero.querySelector('.hero-organic-orb--a');
-        const orbB = hero.querySelector('.hero-organic-orb--b');
-        if (!orbA && !orbB) return;
-        const rect = hero.getBoundingClientRect();
-        if (!rect.width || !rect.height) return;
-        const nx = (e.clientX - rect.left) / rect.width - 0.5;
-        const ny = (e.clientY - rect.top) / rect.height - 0.5;
-        const mot = getMotionApi();
-        if (!mot?.animate) return;
-        if (orbA) {
-          mot.animate(orbA, { x: nx * 24, y: ny * 18, rotate: nx * 18 }, SPRING_PHYSICS);
-        }
-        if (orbB) {
-          mot.animate(orbB, { x: -nx * 18, y: -ny * 14, rotate: -ny * 20 }, SPRING_PHYSICS);
-        }
+        pendingHeroEvent = { hero, clientX: e.clientX, clientY: e.clientY };
+        if (heroMoveRaf) return;
+        heroMoveRaf = requestAnimationFrame(() => {
+          heroMoveRaf = null;
+          if (!pendingHeroEvent) return;
+          const { hero: targetHero, clientX, clientY } = pendingHeroEvent;
+          pendingHeroEvent = null;
+          const rect = heroRect || (heroRect = targetHero.getBoundingClientRect());
+          if (!rect.width || !rect.height) return;
+          const orbA = targetHero.querySelector('.hero-organic-orb--a');
+          const orbB = targetHero.querySelector('.hero-organic-orb--b');
+          if (!orbA && !orbB) return;
+          const nx = (clientX - rect.left) / rect.width - 0.5;
+          const ny = (clientY - rect.top) / rect.height - 0.5;
+          const mot = getMotionApi();
+          if (!mot?.animate) return;
+          if (orbA) {
+            mot.animate(orbA, { x: nx * 24, y: ny * 18, rotate: nx * 18 }, SPRING_PHYSICS);
+          }
+          if (orbB) {
+            mot.animate(orbB, { x: -nx * 18, y: -ny * 14, rotate: -ny * 20 }, SPRING_PHYSICS);
+          }
+        });
       },
       { passive: true }
     );

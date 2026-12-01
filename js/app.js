@@ -35,6 +35,7 @@
     populateWardrobeItemDialog,
     renderCockpit,
     renderGarageView,
+    renderGlobalChrome,
     renderGuideView,
     renderProfilesView,
     renderRouteView,
@@ -56,33 +57,154 @@
   const tr = (keyPath, params, fallback) => (I18n ? I18n.t(keyPath, params) : fallback ?? keyPath);
   const displayName = (rawName) => (I18n ? I18n.tBuiltInName(rawName) : String(rawName || ''));
 
+const VIEW_NAMES = ['cockpit', 'route', 'wardrobe', 'garage', 'profiles', 'settings', 'guide'];
+const dirtyViews = new Set();
+
 let activeTripTab = 'morning';
 let activeGuideCategory = 'all';
 let guideSearchQuery = '';
 let latestContext = null;
 let refreshTimer = null;
 let snackbarTimer = null;
+let snackbarListenersBound = false;
+let snackbarInteracting = false;
+let lastSimpleTriggerEl = null;
+
+function hideSnackbar(el) {
+  if (!el) return;
+  M3Expressive?.animateSnackbar(el, false);
+  if ('popover' in HTMLElement.prototype) {
+    try {
+      if (el.matches(':popover-open')) el.hidePopover();
+    } catch {
+      // Ignore if already closed
+    }
+  }
+  el.classList.remove('show');
+}
+
+function scheduleSnackbarAutoHide(el) {
+  clearTimeout(snackbarTimer);
+  snackbarTimer = setTimeout(() => {
+    if (snackbarInteracting || el.matches(':focus-within')) return;
+    hideSnackbar(el);
+  }, UI_CONFIG.snackbarDurationMs);
+}
 
 function showSnackbar(message) {
   const el = document.getElementById('m3-snackbar');
-  el.textContent = message;
+  if (!el) return;
+  if (!snackbarListenersBound) {
+    snackbarListenersBound = true;
+    const pause = () => {
+      snackbarInteracting = true;
+      clearTimeout(snackbarTimer);
+    };
+    const resume = () => {
+      snackbarInteracting = false;
+      const isOpen =
+        el.classList.contains('show') ||
+        ('popover' in HTMLElement.prototype && el.matches(':popover-open'));
+      if (isOpen) {
+        scheduleSnackbarAutoHide(el);
+      }
+    };
+    el.addEventListener('pointerenter', pause);
+    el.addEventListener('pointerleave', resume);
+    el.addEventListener('focusin', pause);
+    el.addEventListener('focusout', () => {
+      requestAnimationFrame(() => {
+        if (!el.matches(':focus-within')) resume();
+      });
+    });
+    el.addEventListener('toggle', (e) => {
+      if (e.newState === 'closed') {
+        clearTimeout(snackbarTimer);
+        el.classList.remove('show');
+      }
+    });
+    document.getElementById('btn-snackbar-close')?.addEventListener('click', () => {
+      if (!('popover' in HTMLElement.prototype)) hideSnackbar(el);
+    });
+  }
+
+  const textEl = document.getElementById('m3-snackbar-text');
+  if (textEl) {
+    textEl.textContent = message;
+  } else {
+    el.textContent = message;
+  }
+
+  if ('popover' in HTMLElement.prototype) {
+    try {
+      if (!el.matches(':popover-open')) el.showPopover();
+    } catch {
+      // Fallback to class toggle if popover cannot open
+    }
+  }
   el.classList.add('show');
   M3Expressive?.animateSnackbar(el, true);
-  clearTimeout(snackbarTimer);
-  snackbarTimer = setTimeout(() => {
-    M3Expressive?.animateSnackbar(el, false);
-    el.classList.remove('show');
-  }, UI_CONFIG.snackbarDurationMs);
+  scheduleSnackbarAutoHide(el);
+}
+
+function renderViewByName(viewName, ctx = latestContext) {
+  if (!ctx) return;
+  dirtyViews.delete(viewName);
+  switch (viewName) {
+    case 'cockpit':
+      renderCockpit(ctx);
+      break;
+    case 'route':
+      renderRouteView(ctx);
+      break;
+    case 'wardrobe':
+      renderWardrobeView(ctx);
+      break;
+    case 'garage':
+      renderGarageView(ctx);
+      break;
+    case 'profiles':
+      renderProfilesView(ctx);
+      break;
+    case 'settings':
+      renderSettingsView(ctx);
+      break;
+    case 'guide':
+      renderGuideView(ctx, { category: activeGuideCategory, query: guideSearchQuery });
+      break;
+    default:
+      break;
+  }
 }
 
 function setActiveView(viewName) {
   const prevView = store.state.settings.activeView;
-  store.updateSettings({ activeView: viewName });
-  syncViewUI();
-  if (viewName !== prevView) {
+  const isChanged = viewName !== prevView;
+  const prefersReduced = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+
+  const applyDomUpdate = () => {
+    store.updateSettings({ activeView: viewName });
+    if (latestContext && dirtyViews.has(viewName)) {
+      renderViewByName(viewName, latestContext);
+    }
+    syncViewUI();
+  };
+
+  const afterSwitch = () => {
+    if (!isChanged) return;
     M3Expressive?.animateNavSwitch(viewName);
     const activePanel = document.querySelector(`.view-panel[data-view="${viewName}"]`);
     M3Expressive?.animateViewEntrance(activePanel);
+    const heading = activePanel?.querySelector('h2[tabindex="-1"], h3[tabindex="-1"]');
+    heading?.focus({ preventScroll: true });
+  };
+
+  if (isChanged && typeof document.startViewTransition === 'function' && !prefersReduced) {
+    const vt = document.startViewTransition(applyDomUpdate);
+    vt.finished.finally(afterSwitch);
+  } else {
+    applyDomUpdate();
+    afterSwitch();
   }
 }
 
@@ -93,13 +215,28 @@ function syncViewUI() {
     panel.classList.toggle('active', panel.dataset.view === activeView);
   });
   document.querySelectorAll('[data-nav]').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.nav === activeView);
+    const isActive = btn.dataset.nav === activeView;
+    btn.classList.toggle('active', isActive);
+    if (isActive) {
+      btn.setAttribute('aria-current', 'page');
+    } else {
+      btn.removeAttribute('aria-current');
+    }
   });
   document.querySelectorAll('[data-day-mode]').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.dayMode === dayMode);
+    const isActive = btn.dataset.dayMode === dayMode;
+    btn.classList.toggle('active', isActive);
+    btn.setAttribute('aria-pressed', String(isActive));
   });
 
-  document.body.classList.toggle('mode-simple', Boolean(simpleMode));
+  const isSimple = Boolean(simpleMode);
+  document.body.classList.toggle('mode-simple', isSimple);
+  const simpleOverlay = document.getElementById('simple-overlay');
+  if (simpleOverlay) simpleOverlay.hidden = !isSimple;
+  const appShell = document.querySelector('.app-shell');
+  const mobileNav = document.getElementById('mobile-nav');
+  if (appShell) appShell.inert = isSimple;
+  if (mobileNav) mobileNav.inert = isSimple;
 }
 
 function switchLanguage(nextLang, showToast = true) {
@@ -112,7 +249,9 @@ function switchLanguage(nextLang, showToast = true) {
     recalculateScoresWithoutRefetch(false);
   } else {
     document.querySelectorAll('#settings-lang-seg [data-lang-choice]').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.langChoice === normalized);
+      const isActive = btn.dataset.langChoice === normalized;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-pressed', String(isActive));
     });
   }
 
@@ -127,6 +266,9 @@ function handleHashNavigation() {
   const isFullscreen = hash.includes('fullscreen');
   if (isSimple !== store.state.settings.simpleMode || isFullscreen !== store.state.settings.fullscreenMode) {
     store.updateSettings({ simpleMode: isSimple, fullscreenMode: isFullscreen });
+    if (isSimple && latestContext) {
+      renderSimpleMode(latestContext);
+    }
     syncViewUI();
   }
 }
@@ -202,14 +344,13 @@ async function refreshAll(forceRefresh = false, animate = true) {
 
 function renderAllViews() {
   if (!latestContext) return;
-  renderCockpit(latestContext);
-  renderRouteView(latestContext);
-  renderWardrobeView(latestContext);
-  renderGarageView(latestContext);
-  renderProfilesView(latestContext);
-  renderSettingsView(latestContext);
-  renderGuideView(latestContext, { category: activeGuideCategory, query: guideSearchQuery });
-  renderSimpleMode(latestContext);
+  VIEW_NAMES.forEach((v) => dirtyViews.add(v));
+  renderGlobalChrome(latestContext);
+  const activeView = store.state.settings.activeView || 'cockpit';
+  renderViewByName(activeView, latestContext);
+  if (store.state.settings.simpleMode) {
+    renderSimpleMode(latestContext);
+  }
 }
 
 function scheduleRefresh(delayMs = 250, animate = true) {
@@ -223,32 +364,70 @@ function bindCityAutocomplete(inputId, dropdownId, onSelect) {
   let debounce = null;
 
   let currentResults = [];
+  let activeIndex = -1;
+
+  const setExpanded = (expanded) => {
+    input.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    if (!expanded) input.removeAttribute('aria-activedescendant');
+  };
+
+  const closeList = () => {
+    dropdown.classList.remove('open');
+    activeIndex = -1;
+    setExpanded(false);
+  };
+
+  const highlightOption = (nextIdx) => {
+    const opts = dropdown.querySelectorAll('.city-option');
+    if (!opts.length) {
+      activeIndex = -1;
+      input.removeAttribute('aria-activedescendant');
+      return;
+    }
+    activeIndex = ((nextIdx % opts.length) + opts.length) % opts.length;
+    opts.forEach((opt, i) => {
+      const isSel = i === activeIndex;
+      opt.classList.toggle('active-option', isSel);
+      opt.setAttribute('aria-selected', isSel ? 'true' : 'false');
+    });
+    const activeEl = opts[activeIndex];
+    if (activeEl) {
+      input.setAttribute('aria-activedescendant', activeEl.id);
+      activeEl.scrollIntoView({ block: 'nearest' });
+    }
+  };
+
+  const selectCity = (city) => {
+    input.value = city.name;
+    closeList();
+    onSelect({ name: city.name, lat: city.lat, lon: city.lon });
+  };
 
   const openList = async (query) => {
     const results = await searchDutchCities(query);
     currentResults = results;
+    activeIndex = -1;
     if (!results.length) {
-      dropdown.classList.remove('open');
+      closeList();
       return;
     }
     dropdown.innerHTML = results
       .map(
         (c, idx) => `
-        <button class="city-option" type="button" data-city-idx="${idx}">
+        <button class="city-option" id="${dropdownId}-opt-${idx}" role="option" aria-selected="false" type="button" data-city-idx="${idx}">
           <strong>${escapeHtml(c.name)}</strong>
           <span style="font-size:0.76rem; color:var(--md-sys-color-on-surface-variant);">${escapeHtml(c.province)}</span>
         </button>`
       )
       .join('');
     dropdown.classList.add('open');
+    setExpanded(true);
 
     dropdown.querySelectorAll('.city-option').forEach((btn) => {
       btn.addEventListener('mousedown', (e) => {
         e.preventDefault();
         const city = results[Number(btn.dataset.cityIdx)];
-        input.value = city.name;
-        dropdown.classList.remove('open');
-        onSelect({ name: city.name, lat: city.lat, lon: city.lon });
+        if (city) selectCity(city);
       });
     });
   };
@@ -259,16 +438,33 @@ function bindCityAutocomplete(inputId, dropdownId, onSelect) {
     debounce = setTimeout(() => openList(input.value), 180);
   });
   input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' && currentResults.length > 0) {
+      e.preventDefault();
+      if (!dropdown.classList.contains('open')) {
+        dropdown.classList.add('open');
+        setExpanded(true);
+      }
+      highlightOption(activeIndex + 1);
+      return;
+    }
+    if (e.key === 'ArrowUp' && currentResults.length > 0) {
+      e.preventDefault();
+      highlightOption(activeIndex <= 0 ? currentResults.length - 1 : activeIndex - 1);
+      return;
+    }
+    if (e.key === 'Escape' && dropdown.classList.contains('open')) {
+      e.preventDefault();
+      closeList();
+      return;
+    }
     if (e.key === 'Enter' && currentResults.length > 0) {
       e.preventDefault();
-      const city = currentResults[0];
-      input.value = city.name;
-      dropdown.classList.remove('open');
-      onSelect({ name: city.name, lat: city.lat, lon: city.lon });
+      const city = currentResults[activeIndex >= 0 ? activeIndex : 0];
+      if (city) selectCity(city);
     }
   });
   input.addEventListener('blur', () => {
-    setTimeout(() => dropdown.classList.remove('open'), 150);
+    setTimeout(closeList, 150);
   });
 }
 
@@ -447,14 +643,21 @@ function setupEventListeners() {
 
   // Simple mode toggles
   const enterSimple = () => {
+    lastSimpleTriggerEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     window.location.hash = '#simple';
     store.updateSettings({ simpleMode: true });
+    if (latestContext) renderSimpleMode(latestContext);
     syncViewUI();
+    document.getElementById('simple-overlay')?.focus({ preventScroll: true });
   };
   const exitSimple = () => {
     history.replaceState(null, '', window.location.pathname + window.location.search);
     store.updateSettings({ simpleMode: false, fullscreenMode: false });
     syncViewUI();
+    if (lastSimpleTriggerEl?.isConnected) {
+      lastSimpleTriggerEl.focus({ preventScroll: true });
+    }
+    lastSimpleTriggerEl = null;
   };
   document.getElementById('btn-simple-rail').addEventListener('click', enterSimple);
   document.getElementById('btn-simple-top').addEventListener('click', enterSimple);
@@ -496,13 +699,29 @@ function setupEventListeners() {
       renderGuideView(latestContext, { category: activeGuideCategory, query: guideSearchQuery });
     }
   });
-  document.getElementById('guide-category-bar')?.addEventListener('click', (e) => {
+  const guideCatBar = document.getElementById('guide-category-bar');
+  guideCatBar?.addEventListener('click', (e) => {
     const tabBtn = e.target.closest('[data-guide-category]');
     if (!tabBtn) return;
     M3Expressive?.animateStatePulse(tabBtn);
     activeGuideCategory = tabBtn.dataset.guideCategory;
     if (latestContext) {
       renderGuideView(latestContext, { category: activeGuideCategory, query: guideSearchQuery });
+    }
+  });
+  guideCatBar?.addEventListener('keydown', (e) => {
+    const tabs = Array.from(guideCatBar.querySelectorAll('[role="tab"]'));
+    const idx = tabs.indexOf(document.activeElement);
+    if (idx === -1 || !tabs.length) return;
+    let nextIdx = -1;
+    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
+    else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabs.length) % tabs.length;
+    else if (e.key === 'Home') nextIdx = 0;
+    else if (e.key === 'End') nextIdx = tabs.length - 1;
+    if (nextIdx !== -1) {
+      e.preventDefault();
+      tabs[nextIdx].focus();
+      tabs[nextIdx].click();
     }
   });
   document.getElementById('guide-content')?.addEventListener('click', (e) => {
@@ -644,8 +863,13 @@ function setupEventListeners() {
     latestContext.effectivePrices = effectivePrices;
     latestContext.fuelComparison = fuelComparison;
     latestContext.animate = animate;
+    renderGlobalChrome(latestContext);
     renderGarageView(latestContext);
-    renderCockpit({ ...latestContext, animate: false });
+    if (store.state.settings.activeView === 'cockpit') {
+      renderCockpit({ ...latestContext, animate: false });
+    } else {
+      dirtyViews.add('cockpit');
+    }
   };
 
   document.getElementById('pump-mode-seg').addEventListener('click', (e) => {
@@ -768,6 +992,7 @@ function setupEventListeners() {
     if (latestContext) {
       latestContext.profile = store.getActiveProfile();
       document.getElementById('top-profile-name').textContent = displayName(latestContext.profile.name);
+      dirtyViews.add('cockpit');
       renderProfilesView(latestContext);
     }
   });
@@ -957,6 +1182,9 @@ function setupEventListeners() {
   });
 
   document.getElementById('wardrobe-item-form').addEventListener('submit', (e) => {
+    if (e.submitter?.formMethod === 'dialog' || e.submitter?.getAttribute('formmethod') === 'dialog') {
+      return;
+    }
     e.preventDefault();
     const itemId = document.getElementById('wardrobe-item-id').value.trim();
     const zone = document.getElementById('wardrobe-item-zone').value;
@@ -1015,11 +1243,20 @@ function setupEventListeners() {
     syncWardrobeImmediate();
   });
 
-  document.getElementById('btn-close-wardrobe-dialog').addEventListener('click', () => wardrobeDialog.close());
-  document.getElementById('btn-wardrobe-item-cancel').addEventListener('click', () => wardrobeDialog.close());
-  wardrobeDialog.addEventListener('click', (e) => {
-    if (e.target === wardrobeDialog) wardrobeDialog.close();
-  });
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    const isOutsideDialog = (e) => {
+      const r = wardrobeDialog.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    let pressedOutside = false;
+    wardrobeDialog.addEventListener('pointerdown', (e) => {
+      pressedOutside = isOutsideDialog(e);
+    });
+    wardrobeDialog.addEventListener('pointerup', (e) => {
+      if (pressedOutside && isOutsideDialog(e)) wardrobeDialog.close();
+      pressedOutside = false;
+    });
+  }
 
   document.getElementById('trip-tolerance-split').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-trip-tolerance]');

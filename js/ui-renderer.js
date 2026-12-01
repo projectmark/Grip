@@ -30,31 +30,31 @@
 
 const ICONS = {
   dashboard:
-    '<svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M4 13h6c.55 0 1-.45 1-1V4c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v8c0 .55.45 1 1 1zm0 8h6c.55 0 1-.45 1-1v-4c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v4c0 .55.45 1 1 1zm10 0h6c.55 0 1-.45 1-1v-8c0-.55-.45-1-1-1h-6c-.55 0-1 .45-1 1v8c0 .55.45 1 1 1zM13 4v4c0 .55.45 1 1 1h6c.55 0 1-.45 1-1V4c0-.55-.45-1-1-1h-6c-.55 0-1 .45-1 1z"/></svg>',
+    '<svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 13h6c.55 0 1-.45 1-1V4c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v8c0 .55.45 1 1 1zm0 8h6c.55 0 1-.45 1-1v-4c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v4c0 .55.45 1 1 1zm10 0h6c.55 0 1-.45 1-1v-8c0-.55-.45-1-1-1h-6c-.55 0-1 .45-1 1v8c0 .55.45 1 1 1zM13 4v4c0 .55.45 1 1 1h6c.55 0 1-.45 1-1V4c0-.55-.45-1-1-1h-6c-.55 0-1 .45-1 1z"/></svg>',
   route:
-    '<svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M19 15.18V7c0-2.21-1.79-4-4-4s-4 1.79-4 4v10c0 1.1-.9 2-2 2s-2-.9-2-2V8.82C8.16 8.4 9 7.3 9 6c0-1.66-1.34-3-3-3S3 4.34 3 6c0 1.3.84 2.4 2 2.82V17c0 2.21 1.79 4 4 4s4-1.79 4-4V7c0-1.1.9-2 2-2s2 .9 2 2v8.18c-1.16.41-2 1.51-2 2.82 0 1.66 1.34 3 3 3s3-1.34 3-3c0-1.3-.84-2.4-2-2.82z"/></svg>',
+    '<svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 15.18V7c0-2.21-1.79-4-4-4s-4 1.79-4 4v10c0 1.1-.9 2-2 2s-2-.9-2-2V8.82C8.16 8.4 9 7.3 9 6c0-1.66-1.34-3-3-3S3 4.34 3 6c0 1.3.84 2.4 2 2.82V17c0 2.21 1.79 4 4 4s4-1.79 4-4V7c0-1.1.9-2 2-2s2 .9 2 2v8.18c-1.16.41-2 1.51-2 2.82 0 1.66 1.34 3 3 3s3-1.34 3-3c0-1.3-.84-2.4-2-2.82z"/></svg>',
   wardrobe:
-    '<svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M21.6 18.2L13 11.75v-.91c1.65-.49 2.8-2.17 2.43-4.05-.26-1.31-1.3-2.4-2.61-2.7C10.54 3.57 8.5 5.3 8.5 7.5h2c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5c0 .84-.69 1.52-1.53 1.5-.54-.01-.97.45-.97.99v1.76L2.4 18.2c-.77.58-.36 1.8.6 1.8h18c.96 0 1.37-1.22.6-1.8zM6 18l6-4.5 6 4.5H6z"/></svg>',
+    '<svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.6 18.2L13 11.75v-.91c1.65-.49 2.8-2.17 2.43-4.05-.26-1.31-1.3-2.4-2.61-2.7C10.54 3.57 8.5 5.3 8.5 7.5h2c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5c0 .84-.69 1.52-1.53 1.5-.54-.01-.97.45-.97.99v1.76L2.4 18.2c-.77.58-.36 1.8.6 1.8h18c.96 0 1.37-1.22.6-1.8zM6 18l6-4.5 6 4.5H6z"/></svg>',
   fuel:
-    '<svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M19.77 7.23l.01-.01-3.72-3.72L15 4.56l2.11 2.11c-.94.36-1.61 1.26-1.61 2.33 0 1.38 1.12 2.5 2.5 2.5.36 0 .69-.08 1-.21v7.21c0 .55-.45 1-1 1s-1-.45-1-1V14c0-1.1-.9-2-2-2h-1V5c0-1.1-.9-2-2-2H6c-1.1 0-2 .9-2 2v16h10v-7.5h1.5v5c0 1.38 1.12 2.5 2.5 2.5s2.5-1.12 2.5-2.5V9c0-.69-.28-1.32-.73-1.77zM12 10H6V5h6v5z"/></svg>',
+    '<svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.77 7.23l.01-.01-3.72-3.72L15 4.56l2.11 2.11c-.94.36-1.61 1.26-1.61 2.33 0 1.38 1.12 2.5 2.5 2.5.36 0 .69-.08 1-.21v7.21c0 .55-.45 1-1 1s-1-.45-1-1V14c0-1.1-.9-2-2-2h-1V5c0-1.1-.9-2-2-2H6c-1.1 0-2 .9-2 2v16h10v-7.5h1.5v5c0 1.38 1.12 2.5 2.5 2.5s2.5-1.12 2.5-2.5V9c0-.69-.28-1.32-.73-1.77zM12 10H6V5h6v5z"/></svg>',
   person:
-    '<svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>',
+    '<svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>',
   speed:
-    '<svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor"><path transform="translate(0 -1)" d="M20.38 8.57l-1.23 1.85a8 8 0 0 1-.22 7.58H5.07A8 8 0 0 1 15.58 6.85l1.85-1.23A10 10 0 0 0 3.35 19a2 2 0 0 0 1.72 1h13.85a2 2 0 0 0 1.74-1 10 10 0 0 0-.27-10.44zm-9.79 6.84a2 2 0 0 0 2.83 0l5.66-8.49-8.49 5.66a2 2 0 0 0 0 2.83z"/></svg>',
+    '<svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path transform="translate(0 -1)" d="M20.38 8.57l-1.23 1.85a8 8 0 0 1-.22 7.58H5.07A8 8 0 0 1 15.58 6.85l1.85-1.23A10 10 0 0 0 3.35 19a2 2 0 0 0 1.72 1h13.85a2 2 0 0 0 1.74-1 10 10 0 0 0-.27-10.44zm-9.79 6.84a2 2 0 0 0 2.83 0l5.66-8.49-8.49 5.66a2 2 0 0 0 0 2.83z"/></svg>',
   theme:
-    '<svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg>',
+    '<svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg>',
   settings:
-    '<svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.62-.07.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>',
+    '<svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.62-.07.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>',
   info:
-    '<svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg>',
+    '<svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg>',
   refresh:
-    '<svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>',
+    '<svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>',
   gps:
-    '<svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3A8.994 8.994 0 0 0 13 3.06V1h-2v2.06A8.994 8.994 0 0 0 3.06 11H1v2h2.06A8.994 8.994 0 0 0 11 20.94V23h2v-2.06A8.994 8.994 0 0 0 20.94 13H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg>',
+    '<svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3A8.994 8.994 0 0 0 13 3.06V1h-2v2.06A8.994 8.994 0 0 0 3.06 11H1v2h2.06A8.994 8.994 0 0 0 11 20.94V23h2v-2.06A8.994 8.994 0 0 0 20.94 13H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg>',
   close:
-    '<svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>',
+    '<svg class="icon-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>',
   helmet:
-    '<svg class="icon-svg-sm" viewBox="0 0 24 24" fill="currentColor"><path transform="translate(0 1)" d="M12 3a9 9 0 0 0-9 9v3c0 2.21 1.79 4 4 4h11a3 3 0 0 0 3-3v-4a9 9 0 0 0-9-9zm6 10h-7v-3h7.74c.17.64.26 1.31.26 2v1z"/></svg>',
+    '<svg class="icon-svg-sm" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path transform="translate(0 1)" d="M12 3a9 9 0 0 0-9 9v3c0 2.21 1.79 4 4 4h11a3 3 0 0 0 3-3v-4a9 9 0 0 0-9-9zm6 10h-7v-3h7.74c.17.64.26 1.31.26 2v1z"/></svg>',
 };
 
   const getI18n = () => global.GRIP?.I18n || null;
@@ -439,16 +439,14 @@ function updateBrowserTab(ctx) {
   }
 }
 
-  function renderCockpit(ctx) {
-  const { dayScore, originForecast, fuelData, fuelComparison, effectivePrices, profile, targetDate, dayMode, animate = true } = ctx;
-  const { score, verdict, verdictMeta, morningTrip, eveningTrip, weakestTrip, gearAdvice } = dayScore;
+  function renderGlobalChrome(ctx) {
+  const { dayScore, profile, targetDate } = ctx;
+  const { verdict, morningTrip } = dayScore;
 
   document.documentElement.setAttribute('data-verdict', verdict);
   updateBrowserTab(ctx);
 
-  // Top subtitle & profile pill
   const dateLabel = fmtDate(targetDate, 'dayLong');
-
   document.getElementById('top-route-subtitle').textContent = tr(
     'topbar.routeSummary',
     {
@@ -461,6 +459,14 @@ function updateBrowserTab(ctx) {
     `${profile.route.origin.name} → ${profile.route.destination.name} · ${morningTrip.distanceKm} km (${morningTrip.durationMin} min) · ${dateLabel}`
   );
   document.getElementById('top-profile-name').textContent = displayName(profile.name);
+}
+
+  function renderCockpit(ctx) {
+  const { dayScore, originForecast, fuelData, fuelComparison, effectivePrices, profile, targetDate, dayMode, animate = true } = ctx;
+  const { score, verdict, verdictMeta, morningTrip, eveningTrip, weakestTrip, gearAdvice } = dayScore;
+
+  renderGlobalChrome(ctx);
+  const dateLabel = fmtDate(targetDate, 'dayLong');
 
   // Hero Ring & Animated Counter
   animateHeroScore(score, animate);
@@ -633,7 +639,7 @@ function updateBrowserTab(ctx) {
         </div>
       `;
     } else {
-      bannerEl.innerHTML = '';
+      bannerEl.replaceChildren();
     }
   }
 
@@ -674,7 +680,7 @@ function updateBrowserTab(ctx) {
         </div>
       `;
     } else {
-      extrasEl.innerHTML = '';
+      extrasEl.replaceChildren();
     }
   }
 
@@ -969,7 +975,9 @@ function renderDailyForecast(forecast, profile, animate = true, hidePoints = tru
 
   // Direction Segmented
   document.querySelectorAll('#trip-direction-seg .m3-seg-btn').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.tripTab === activeTripTab);
+    const isActive = btn.dataset.tripTab === activeTripTab;
+    btn.classList.toggle('active', isActive);
+    btn.setAttribute('aria-pressed', String(isActive));
   });
 
   const trip = activeTripTab === 'evening' ? dayScore.eveningTrip : dayScore.morningTrip;
@@ -1088,7 +1096,9 @@ function renderDailyForecast(forecast, profile, animate = true, hidePoints = tru
     `${effectivePrices.modeLabel}`;
 
   document.querySelectorAll('#pump-mode-seg .m3-seg-btn').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.pumpMode === fuelSettings.pumpMode);
+    const isActive = btn.dataset.pumpMode === fuelSettings.pumpMode;
+    btn.classList.toggle('active', isActive);
+    btn.setAttribute('aria-pressed', String(isActive));
   });
 
   // Pump mode extra controls
@@ -1125,7 +1135,7 @@ function renderDailyForecast(forecast, profile, animate = true, hidePoints = tru
       </div>
     `;
   } else {
-    controlsWrap.innerHTML = '';
+    controlsWrap.replaceChildren();
   }
 
   // Liter prices KPI cards
@@ -1199,7 +1209,9 @@ function renderDailyForecast(forecast, profile, animate = true, hidePoints = tru
 
   // Trend chart
   document.querySelectorAll('#fuel-range-seg .m3-seg-btn').forEach((btn) => {
-    btn.classList.toggle('active', Number(btn.dataset.fuelRange) === Number(fuelSettings.chartRange));
+    const isActive = Number(btn.dataset.fuelRange) === Number(fuelSettings.chartRange);
+    btn.classList.toggle('active', isActive);
+    btn.setAttribute('aria-pressed', String(isActive));
   });
   renderFuelSvgChart(fuelData.series, fuelSettings.chartRange, animate);
   if (animate) {
@@ -2205,8 +2217,9 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
               <strong>${escapeHtml(tr('guide.nogoTableTitle', { cap: r.CAPS.instantNoGo }, ''))}</strong>
               <div class="guide-table-wrap">
                 <table class="threshold-table">
+                  <caption class="visually-hidden">${escapeHtml(tr('guide.nogoTableTitle', { cap: r.CAPS.instantNoGo }, ''))}</caption>
                   <thead>
-                    <tr><th>${escapeHtml(tr('guide.colCondition', {}, 'Voorwaarde'))}</th><th>${escapeHtml(tr('guide.colThreshold', {}, 'Drempelwaarde'))}</th><th>${escapeHtml(tr('guide.colDeduction', {}, 'Aftrek'))}</th></tr>
+                    <tr><th scope="col">${escapeHtml(tr('guide.colCondition', {}, 'Voorwaarde'))}</th><th scope="col">${escapeHtml(tr('guide.colThreshold', {}, 'Drempelwaarde'))}</th><th scope="col">${escapeHtml(tr('guide.colDeduction', {}, 'Aftrek'))}</th></tr>
                   </thead>
                   <tbody>
                     <tr><td>${escapeHtml(tr('guide.nogoFreeze', {}, ''))}</td><td class="mono">${escapeHtml(tr('guide.nogoFreezeThr', { temp: fmtNum(t.TEMP.FREEZING, 1) }, ''))}</td><td class="mono">${escapeHtml(tr('guide.ptsSuffix', { pts: r.INSTANT_NOGO.freezing }, ''))}</td></tr>
@@ -2226,8 +2239,9 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
               <strong>${escapeHtml(tr('guide.dedTableTitle', {}, 'Weer-, wind- en temperatuuraftrek'))}</strong>
               <div class="guide-table-wrap">
                 <table class="threshold-table">
+                  <caption class="visually-hidden">${escapeHtml(tr('guide.dedTableTitle', {}, 'Weer-, wind- en temperatuuraftrek'))}</caption>
                   <thead>
-                    <tr><th>${escapeHtml(tr('guide.colFactor', {}, 'Factor'))}</th><th>${escapeHtml(tr('guide.colThreshold', {}, 'Drempelwaarde'))}</th><th>${escapeHtml(tr('guide.colDeduction', {}, 'Aftrek'))}</th></tr>
+                    <tr><th scope="col">${escapeHtml(tr('guide.colFactor', {}, 'Factor'))}</th><th scope="col">${escapeHtml(tr('guide.colThreshold', {}, 'Drempelwaarde'))}</th><th scope="col">${escapeHtml(tr('guide.colDeduction', {}, 'Aftrek'))}</th></tr>
                   </thead>
                   <tbody>
                     <tr><td>${escapeHtml(tr('guide.dedRain', {}, ''))}</td><td class="mono">&gt; ${fmtNum(t.RAIN.SEVERE_MM, 1)} / ${fmtNum(t.RAIN.MODERATE_MM, 1)} / ${fmtNum(t.RAIN.LIGHT_MM, 2)} mm</td><td class="mono">${escapeHtml(tr('guide.ptsSuffix', { pts: `${r.RAIN_TIERS.severe.flexible} / ${r.RAIN_TIERS.moderate.flexible} / ${r.RAIN_TIERS.light.flexible}` }, ''))}</td></tr>
@@ -2249,8 +2263,9 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
               <strong>${escapeHtml(tr('guide.gripTableTitle', {}, 'Wegdekgrip-niveaus'))}</strong>
               <div class="guide-table-wrap">
                 <table class="threshold-table">
+                  <caption class="visually-hidden">${escapeHtml(tr('guide.gripTableTitle', {}, 'Wegdekgrip-niveaus'))}</caption>
                   <thead>
-                    <tr><th>${escapeHtml(tr('guide.colStatus', {}, 'Status'))}</th><th>${escapeHtml(tr('guide.colGrip', {}, 'Grip'))}</th><th>${escapeHtml(tr('guide.colWhenActive', {}, 'Wanneer actief'))}</th></tr>
+                    <tr><th scope="col">${escapeHtml(tr('guide.colStatus', {}, 'Status'))}</th><th scope="col">${escapeHtml(tr('guide.colGrip', {}, 'Grip'))}</th><th scope="col">${escapeHtml(tr('guide.colWhenActive', {}, 'Wanneer actief'))}</th></tr>
                   </thead>
                   <tbody>
                     <tr><td>${escapeHtml(gripLevelLoc('dry', GRIP_LEVELS.dry.label))}</td><td class="mono">${GRIP_LEVELS.dry.percent}%</td><td>${escapeHtml(tr('guide.gripDryWhen', {}, ''))}</td></tr>
@@ -2383,7 +2398,7 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
       <article class="m3-card elevated guide-section-card" data-guide-section="${escapeHtml(sec.id)}">
         <div class="card-header">
           <div>
-            <h3 class="card-title">${escapeHtml(sec.title)}</h3>
+            <h2 class="card-title">${escapeHtml(sec.title)}</h2>
             <p class="card-subtitle">${escapeHtml(sec.subtitle)}</p>
           </div>
         </div>
@@ -2422,10 +2437,14 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
     const resolved = resolveThemeSettings(settings);
 
     document.querySelectorAll('#settings-theme-pack-seg [data-theme-pack]').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.themePack === resolved.themePack);
+      const isActive = btn.dataset.themePack === resolved.themePack;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-pressed', String(isActive));
     });
     document.querySelectorAll('#settings-theme-seg [data-theme-choice]').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.themeChoice === resolved.theme);
+      const isActive = btn.dataset.themeChoice === resolved.theme;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-pressed', String(isActive));
     });
 
     const catppuccinPanel = document.getElementById('settings-catppuccin-panel');
@@ -2434,7 +2453,9 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
     }
 
     document.querySelectorAll('#settings-catppuccin-flavor-seg [data-catppuccin-flavor]').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.catppuccinFlavor === resolved.catppuccinDarkFlavor);
+      const isActive = btn.dataset.catppuccinFlavor === resolved.catppuccinDarkFlavor;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-pressed', String(isActive));
     });
 
     const accentWrap = document.getElementById('settings-catppuccin-accents');
@@ -2459,7 +2480,9 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
 
     const lang = settings.language || (getI18n() ? getI18n().getLanguage() : 'nl');
     document.querySelectorAll('#settings-lang-seg [data-lang-choice]').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.langChoice === lang);
+      const isActive = btn.dataset.langChoice === lang;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-pressed', String(isActive));
     });
     const hideToggle = document.getElementById('toggle-hide-intermediate-scores');
     if (hideToggle) {
@@ -2476,6 +2499,7 @@ function renderFuelSvgChart(series, daysCount, animate = true) {
     syncStaticBoundsFromConfig,
     applyTheme,
     updateBrowserTab,
+    renderGlobalChrome,
     renderCockpit,
     renderRouteView,
     renderWardrobeView,
