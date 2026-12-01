@@ -73,6 +73,68 @@ button, input, select {
   text-decoration: none;
 }
 
+.flex-row-wrap {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.flex-row-wrap-md {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.flex-row-center {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.flex-row-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.flex-row-tight {
+  display: flex;
+  gap: 6px;
+}
+
+.flex-wrap {
+  flex-wrap: wrap;
+}
+
+.justify-between {
+  justify-content: space-between;
+}
+
+.ml-auto {
+  margin-left: auto;
+}
+
+.pt-xs {
+  padding-top: 4px;
+}
+
+.fw-semibold {
+  font-weight: 600;
+}
+
+.card-pad-sm {
+  padding: 16px;
+  gap: 10px;
+}
+
+.subtitle-strong {
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
 .mono {
   font-family: var(--md-sys-typescale-font-display);
   font-variant-numeric: tabular-nums lining-nums;

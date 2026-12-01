@@ -256,7 +256,7 @@
                 <h2 class="card-title" tabindex="-1" data-i18n="route.title">Woon-werktraject en rijtijden</h2>
                 <p class="card-subtitle" data-i18n="route.subtitle">Stel thuis, werk, vertrektijden en werkdagen in</p>
               </div>
-              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <div class="flex-row-wrap">
                 <select class="m3-select" id="route-preset-select" style="width:auto; min-width:210px;" data-i18n-aria="route.presetAria" aria-label="Snelle woon-werkcorridors">
                   <option value="" data-i18n="route.presetPlaceholder">Kies snel een NL corridor...</option>
                 </select>
@@ -267,7 +267,7 @@
             <div class="route-controls-grid">
               <div class="m3-field">
                 <label for="input-origin" data-i18n="route.originLabel">Vertrek (Thuis)</label>
-                <div style="display:flex; gap:6px;">
+                <div class="flex-row-tight">
                   <input class="m3-input" id="input-origin" type="text" data-i18n-placeholder="route.originPlaceholder" placeholder="Bijv. Utrecht" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="dropdown-origin" />
                   <button class="icon-btn tonal" id="btn-gps-origin" type="button" data-i18n-title="route.gpsTitle" data-i18n-aria="route.gpsTitle" title="Gebruik huidige GPS-locatie" aria-label="Gebruik huidige GPS-locatie" data-icon="gps" style="height:44px; width:44px; flex-shrink:0;"></button>
                 </div>
@@ -291,10 +291,10 @@
               </div>
             </div>
 
-            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
-              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                <span class="card-subtitle" style="font-weight:600;" data-i18n="route.workdaysLabel">Werkdagen:</span>
-                <div id="workdays-chips" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+            <div class="flex-row-between">
+              <div class="flex-row-center">
+                <span class="card-subtitle fw-semibold" data-i18n="route.workdaysLabel">Werkdagen:</span>
+                <div class="flex-row-tight flex-wrap" id="workdays-chips"></div>
               </div>
               <span class="status-badge status-neutral" id="route-meta-badge" data-i18n="route.calculatingBadge">Route wordt berekend...</span>
             </div>
@@ -314,7 +314,7 @@
             </div>
 
             <div>
-              <p class="card-subtitle" style="margin-bottom:8px; font-weight:600;" data-i18n="route.alternativesHelp">Uitwijkvensters (klik op een tijdstip om je vertrektijd direct aan te passen):</p>
+              <p class="card-subtitle subtitle-strong" data-i18n="route.alternativesHelp">Uitwijkvensters (klik op een tijdstip om je vertrektijd direct aan te passen):</p>
               <div class="alternatives-row" id="route-alternatives-row"></div>
             </div>
 
@@ -346,12 +346,12 @@
             </div>
 
             <div>
-              <p class="card-subtitle" style="margin-bottom:8px; font-weight:600;" data-i18n="wardrobe.presetsHint">Snelle startpresets (past direct jouw inventaris aan):</p>
+              <p class="card-subtitle subtitle-strong" data-i18n="wardrobe.presetsHint">Snelle startpresets (past direct jouw inventaris aan):</p>
               <div class="gear-toggle-grid" id="wardrobe-presets-row"></div>
             </div>
 
             <div class="wardrobe-coverage-section">
-              <p class="card-subtitle" style="margin-bottom:8px; font-weight:600;" data-i18n="wardrobe.coverageHint">Wat kan jouw kast aan? (Live dekking per seizoen en neerslag)</p>
+              <p class="card-subtitle subtitle-strong" data-i18n="wardrobe.coverageHint">Wat kan jouw kast aan? (Live dekking per seizoen en neerslag)</p>
               <div class="wardrobe-coverage-grid" id="wardrobe-coverage-wrap"></div>
             </div>
 
@@ -485,7 +485,7 @@
                 <h2 class="card-title" tabindex="-1" data-i18n="profiles.title">Persoonlijke profielen en lokale back-up</h2>
                 <p class="card-subtitle" data-i18n="profiles.subtitle">Profielen voor woon-werk, weekend of winter · lokaal opgeslagen</p>
               </div>
-              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <div class="flex-row-wrap">
                 <button class="m3-btn m3-btn-filled" id="btn-new-profile" type="button" data-i18n="profiles.newBtn">+ Nieuw profiel</button>
                 <button class="m3-btn m3-btn-tonal" id="btn-export-backup" type="button" data-i18n="profiles.exportBtn">Back-up exporteren (.json)</button>
                 <label class="m3-btn m3-btn-outlined" for="input-import-backup" style="cursor:pointer;">
@@ -531,11 +531,11 @@
             </div>
 
             <div class="grid-2" id="trip-tolerance-split">
-              <div class="m3-card filled" style="padding:16px; gap:10px;">
+              <div class="m3-card filled card-pad-sm">
                 <strong data-i18n="profiles.morningTolTitle">🌅 Heenrit (ochtend naar werk)</strong>
                 <div class="tolerance-stack" id="morning-tolerance-list"></div>
               </div>
-              <div class="m3-card filled" style="padding:16px; gap:10px;">
+              <div class="m3-card filled card-pad-sm">
                 <strong data-i18n="profiles.eveningTolTitle">🌆 Terugrit (avond naar huis)</strong>
                 <div class="tolerance-stack" id="evening-tolerance-list"></div>
               </div>
@@ -650,7 +650,7 @@
               <input class="m3-switch" id="toggle-hide-intermediate-scores" type="checkbox" switch role="switch" checked />
             </label>
 
-            <div style="display:flex; gap:10px; flex-wrap:wrap; padding-top:4px;">
+            <div class="flex-row-wrap-md pt-xs">
               <button class="m3-btn m3-btn-tonal" id="btn-settings-simple" type="button" data-i18n="settings.openSimpleBtn">Stuur- / kioskmodus openen</button>
               <button class="m3-btn m3-btn-outlined" id="btn-settings-score-info" type="button" data-i18n="settings.openPointSystemBtn">Bekijk puntensysteem en drempelwaarden</button>
             </div>
@@ -663,7 +663,7 @@
                 <p class="card-subtitle" data-i18n="settings.dataSubtitle">Vernieuw opgeslagen weer- en brandstofgegevens of beheer je profielback-ups</p>
               </div>
             </div>
-            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <div class="flex-row-wrap-md">
               <button class="m3-btn m3-btn-outlined" id="btn-clear-cache" type="button" data-i18n="settings.clearCacheBtn">Cache wissen en opnieuw laden</button>
               <button class="m3-btn m3-btn-outlined" id="btn-reset-defaults" type="button" data-i18n="settings.resetBtn">Reset naar anonieme standaardwaarden</button>
               <button class="m3-btn m3-btn-tonal" id="btn-settings-profiles" type="button" data-i18n="settings.profilesBtn">Naar profielen en back-up</button>
@@ -733,12 +733,12 @@
 
   <!-- Simple / Stuur Kiosk Modus Overlay (#simple) -->
   <section class="simple-overlay" id="simple-overlay" role="dialog" aria-modal="true" tabindex="-1" hidden data-i18n-aria="simple.ariaLabel" aria-label="Stuur- en kioskmodus">
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+    <div class="flex-row-between">
       <div>
         <strong style="font-size:1.2rem;" data-i18n="simple.title">Grip - Ride Or Die · Stuurmodus</strong>
         <span class="card-subtitle" id="simple-route-label" style="margin-left:8px;">--</span>
       </div>
-      <div style="display:flex; gap:8px;">
+      <div class="flex-row-wrap">
         <button class="m3-btn m3-btn-tonal" id="btn-simple-day-toggle" type="button" data-i18n="simple.dayToggleBtn">Vandaag / Werkdag</button>
         <button class="m3-btn m3-btn-filled" id="btn-exit-simple" type="button" data-i18n="simple.exitBtn">Sluit stuurmodus</button>
       </div>
@@ -816,9 +816,9 @@
           </div>
         </div>
       </div>
-      <div class="dialog-footer" style="justify-content:space-between;">
+      <div class="dialog-footer justify-between">
         <button class="m3-btn m3-btn-danger" id="btn-wardrobe-item-delete" type="button" data-i18n="wardrobeDialog.deleteBtn" hidden>Verwijderen</button>
-        <div style="display:flex; gap:8px; margin-left:auto;">
+        <div class="flex-row-wrap ml-auto">
           <button class="m3-btn m3-btn-text" id="btn-wardrobe-item-cancel" type="submit" formmethod="dialog" formnovalidate data-i18n="wardrobeDialog.cancelBtn">Annuleren</button>
           <button class="m3-btn m3-btn-filled" id="btn-wardrobe-item-save" type="submit" data-i18n="wardrobeDialog.saveBtn">Opslaan</button>
         </div>
