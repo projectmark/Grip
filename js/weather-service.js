@@ -187,8 +187,14 @@ function writeL2Alias(aliasKey, targetKey, timestamp = Date.now(), date = getTod
     const url = `${API_CONFIG.weatherBaseUrl}?${params.toString()}`;
     let responseData = null;
 
+    const fetchOpts = {
+      signal: AbortSignal.timeout(API_CONFIG.timeouts.weather),
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+    };
+
     try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(API_CONFIG.timeouts.weather) });
+      const res = await fetch(url, fetchOpts);
       if (res.status === 429) {
         const cached = existingL1?.data || readL2Cache(key)?.data;
         if (cached) return { ...cached, _cacheStatus: 'storage' };
@@ -204,7 +210,11 @@ function writeL2Alias(aliasKey, targetKey, timestamp = Date.now(), date = getTod
       console.warn('KNMI model fallback geactiveerd:', err.message);
       params.delete('models');
       const fallbackUrl = `${API_CONFIG.weatherBaseUrl}?${params.toString()}`;
-      const res2 = await fetch(fallbackUrl, { signal: AbortSignal.timeout(API_CONFIG.timeouts.weather) });
+      const res2 = await fetch(fallbackUrl, {
+        signal: AbortSignal.timeout(API_CONFIG.timeouts.weather),
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+      });
       if (!res2.ok) {
         const cached = existingL1?.data || readL2Cache(key)?.data;
         if (cached) return { ...cached, _cacheStatus: 'storage' };
@@ -352,7 +362,11 @@ function writeL2Alias(aliasKey, targetKey, timestamp = Date.now(), date = getTod
 
   try {
     const url = `${API_CONFIG.geocodingBaseUrl}?name=${encodeURIComponent(clean)}&count=${API_CONFIG.geocodeCount}&language=nl&format=json&countryCode=NL`;
-    const res = await fetch(url, { signal: AbortSignal.timeout(API_CONFIG.timeouts.geocode) });
+    const res = await fetch(url, {
+      signal: AbortSignal.timeout(API_CONFIG.timeouts.geocode),
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+    });
     if (!res.ok) return localMatches;
     const data = await res.json();
     const remote = (data.results || []).map((r) => ({
@@ -410,7 +424,11 @@ function writeL2Alias(aliasKey, targetKey, timestamp = Date.now(), date = getTod
   let cityName = nearest.name;
   try {
     const revUrl = `${API_CONFIG.reverseGeocodeBaseUrl}?format=jsonv2&lat=${lat}&lon=${lon}&accept-language=nl`;
-    const res = await fetch(revUrl, { signal: AbortSignal.timeout(API_CONFIG.timeouts.reverseGeocode) });
+    const res = await fetch(revUrl, {
+      signal: AbortSignal.timeout(API_CONFIG.timeouts.reverseGeocode),
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+    });
     if (res.ok) {
       const json = await res.json();
       cityName =

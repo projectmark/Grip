@@ -90,7 +90,12 @@ function parseCbsPeriod(periodStr) {
       sinceDate.setDate(sinceDate.getDate() - FUEL_CONFIG.cbsLookbackDays);
       const sinceStr = sinceDate.toISOString().slice(0, 10).replace(/-/g, '');
       const url = `${API_CONFIG.cbsBaseUrl}?$filter=Perioden%20ge%20'${sinceStr}'`;
-      const res = await fetch(url, { signal: AbortSignal.timeout(API_CONFIG.timeouts.cbs) });
+      const res = await fetch(url, {
+        signal: AbortSignal.timeout(API_CONFIG.timeouts.cbs),
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+        priority: 'low',
+      });
       if (!res.ok) throw new Error(`CBS HTTP ${res.status}`);
       const json = await res.json();
       const rows = Array.isArray(json?.value) ? json.value : [];

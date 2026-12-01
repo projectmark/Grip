@@ -159,8 +159,12 @@ function writeRouteL2Cache(cacheKey, data, timestamp = Date.now()) {
 
   const requestPromise = (async () => {
     try {
-      const url = `${API_CONFIG.osrmBaseUrl}/${origin.lon},${origin.lat};${destination.lon},${destination.lat}?overview=full&geometries=geojson`;
-      const res = await fetch(url, { signal: AbortSignal.timeout(API_CONFIG.timeouts.osrm) });
+      const url = `${API_CONFIG.osrmBaseUrl}/${origin.lon},${origin.lat};${destination.lon},${destination.lat}?overview=simplified&geometries=geojson`;
+      const res = await fetch(url, {
+        signal: AbortSignal.timeout(API_CONFIG.timeouts.osrm),
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+      });
       if (!res.ok) throw new Error(`OSRM HTTP ${res.status}`);
       const json = await res.json();
       const route = json?.routes?.[0];
@@ -212,7 +216,7 @@ function writeRouteL2Cache(cacheKey, data, timestamp = Date.now()) {
 
 function samplePolylineAtFraction(coordinates, fraction) {
   if (!coordinates || coordinates.length === 0) {
-    return { lat: 52.1, lon: 5.1, bearingDeg: 0 };
+    return { lat: NL_CITIES[0].lat, lon: NL_CITIES[0].lon, bearingDeg: 0 };
   }
   if (coordinates.length === 1) {
     return { lat: coordinates[0][1], lon: coordinates[0][0], bearingDeg: 0 };
