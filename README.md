@@ -1,18 +1,19 @@
 # Grip - Ride Or Die
 
-**Grip** (`v2.3.0`) is een serverloze Material Design 3 Expressive webapplicatie voor Nederlandse motorrijders. De app combineert woon-werk routeanalyse met 15-minuten KNMI-weerdata, een persoonlijke kledingkast en een brandstofkostenvergelijker. Je opent de app rechtstreeks vanaf schijf (`file://`) of via GitHub Pages, zonder build-stap of backend. Standaard start Grip in het Nederlands; onder *Instellingen* schakel je direct om naar Engels.
+**Grip** (`v2.4.0`) is een serverloze webapplicatie voor Nederlandse motorrijders met twee schakelbare designtalen (**Liquid Glass** standaard en **Material Design 3**) op het *Ride Or Die*-kleurenpalet. De app combineert woon-werk routeanalyse met 15-minuten KNMI-weerdata, een persoonlijke kledingkast en een brandstofkostenvergelijker. Je opent de app rechtstreeks vanaf schijf (`file://`) of via GitHub Pages, zonder build-stap of backend. Standaard start Grip in het Nederlands; onder *Instellingen* schakel je direct om naar Engels.
 
 ---
 
 ## Functies per scherm
 
 ### Cockpit
-- **Dagverdict met score-ring:** toont de dagscore (`0–100`) en het advies `RIDE ON!` (`80–100`), `OPLETTEN` (`50–79` of nat wegdek) of `DIE HARD ONLY · KOEKBLIK DAG` (`< 50` of Instant No-Go).
+- **Dagverdict met score-ring:** toont de dagscore (`0–100`), het trajectoverzicht en het advies `RIDE ON!` (`80–100`), `OPLETTEN` (`50–79` of nat wegdek) of `DIE HARD ONLY · KOEKBLIK DAG` (`< 50` of Instant No-Go).
+- **Prominente Ochtendrit- en Avondrit-kaarten:** toont direct onder het verdict de heen- en terugrit naast elkaar met een eigen KPI-balk (*Temp*, *Regen*, *Stoten*), droog/nat-statusbadge, ritconclusie en klikbare uitwijktip.
 - **Vier live veiligheidsmeters:** toont zijwind en windstoten (inclusief Beaufort), wegdekgrip in procenten, neerslag en corridorscenario, plus temperatuur, gevoelstemperatuur en laagstaande zon.
 - **Persoonlijk uitrustingsadvies:** opent met een weer-eis banner en toont per onderdeel het best passende kledingstuk uit jouw kast. Bij grote verschillen tussen heen- en terugrit verschijnt een waarschuwing.
-- **Actueel weer en pompkoers:** geeft het huidige weer op je vertrekpunt weer naast de actuele rit- en tankkosten van jouw motor en referentie-auto.
-- **Uurlijkse trend en 7-daagse vooruitblik:** toont 27 uurslots (waaronder twee uur terugkijken) met markering voor *NU*, *HEEN* en *TERUG*, gevolgd door een weekoverzicht.
-- **Vandaag of Volgende werkdag:** schakelt direct tussen de ritten van vandaag en de eerstvolgende ingestelde werkdag.
+- **Actueel weer en pompkoers:** geeft het huidige weer op je vertrekpunt weer naast de actuele rit- en tankkosten van jouw motor en referentie-auto (inclusief 14-daagse prijstrend-sparkline).
+- **Uurlijkse trend en 7-daagse vooruitblik:** toont 27 uurslots met eigen semantische markering voor *NU*, *HEEN* (warm amber) en *TERUG* (kobaltblauw), gevolgd door een weekoverzicht.
+- **Vandaag, Volgende werkdag en snelle routewissel:** schakel bovenin direct tussen vandaag en je volgende werkdag of draai vertrek en bestemming met één klik om (`⇄ Wissel`).
 
 ### Route 15m
 - **Echte wegroute:** berekent via OSRM het werkelijke traject tussen thuis en werk, met een automatische schatting als offline fallback.
@@ -42,8 +43,8 @@
 
 ### Instellingen, thema's, stuurmodus en talen
 - **Nederlands en Engels (`nl` standaard / `en`):** wissel onder *Instellingen* bij *Taal / Language* direct tussen Nederlands en Engels. De interface, scores, kledingadviezen, getalnotatie (`nl-NL` of `en-GB`) en het browsertabblad schakelen direct om zonder extra API-calls.
-- **Themastijlen en Catppuccin:** kies tussen *Original* (Material Design 3) en *Catppuccin* in *Licht*, *Automatisch* of *Donker*. In de Catppuccin-stijl gebruikt de lichte modus *Latte* en kies je voor de donkere modus uit *Mocha*, *Macchiato* of *Frappé* met 14 officiële accentkleuren.
-- **Material Design 3 Expressive interacties:** vloeiende spring-animaties via de native Web Animations API zonder externe bibliotheken, met respect voor `prefers-reduced-motion`.
+- **Twee designtalen op het Ride Or Die-palet:** schakel onder *Instellingen* tussen **Liquid Glass** (standaard — gelaagd matglas, fijne `1px` lichtranden en subtiele functionele glows op het dagverdict, *HEEN*, *TERUG*, *NU* en het zwakste checkpoint) en zuiver **Material Design 3** (matte tonale vlakken, strakke outlined/elevated kaarten en M3 shape-morphing zonder glows), beide in *Licht*, *Automatisch* of *Donker*.
+- **Vloeiende native interacties:** tactiele animaties via de native Web Animations API zonder externe bibliotheken, met respect voor `prefers-reduced-motion`.
 - **Rust in de interface:** verberg naar wens tussenscores bij ritten, weekdagen, uitwijkvensters en checkpoints zodat alleen de eindscore zichtbaar blijft.
 - **Uitleg en documentatie:** doorzoekbare documentatiepagina als hoofdtabblad met categoriefilters (*Huidige score-opbouw*, *Hoe Grip werkt*, *Puntensysteem en drempels*, *Kledingkast en regenlogica*, *Databronnen en cachestatus*). Alle drempels komen rechtstreeks uit [js/config.js](js/config.js).
 - **Dynamisch browsertabblad en vectorlogo:** het tabblad toont de actuele weer-emoji, korte naam `Grip - Ride Or Die`, temperatuur en dagstatus met een live vector-favicon.
@@ -53,10 +54,10 @@
 
 ## Slimme caching en prestaties
 
-Grip gebruikt een gedeelde cachemodule ([js/cache-store.js](js/cache-store.js)) met L1-geheugen en L2-`localStorage`, zodat een paginarefresh direct laadt zonder onnodige API-calls:
-- **KNMI-weerdata (30 min TTL):** behoudt de originele vervaltijd bij herladen. De volledige vertrekpunt-aanvraag wordt gedeeld met nabijgelegen route-checkpoints (`full → slim`) en gelijktijdige aanvragen voegt `INFLIGHT`-deduplicatie samen.
+Grip gebruikt één centrale cachemodule ([js/cache-store.js](js/cache-store.js)) met L1-geheugen, L2-`localStorage` en `INFLIGHT`-deduplicatie voor alle externe bronnen:
+- **KNMI-weerdata (30 min TTL, `Europe/Amsterdam` daggrens):** verrijkt tijdreeksen éénmalig met geparste epoch-timestamps in een `Float64Array` voor directe kwartier-matching en deelt de volledige vertrekpunt-aanvraag met nabijgelegen route-checkpoints (`full → slim`).
 - **OSRM-weggeometrie (30 dagen TTL):** succesvolle wegroutes en routeafstanden blijven persistent bewaard in `localStorage`.
-- **CBS StatLine brandstofprijzen (12 uur TTL) en stadzoeker (7 dagen TTL):** L1- en L2-cache met een korte fallback-cooldown (vijf minuten) bij tijdelijke netwerkstoringen.
+- **Niet-blokkerend CBS StatLine laden (12 uur TTL) en stadzoeker (7 dagen TTL):** de Cockpit rendert direct zodra weer en route binnen zijn en werkt de pompkoers stil op de achtergrond bij zodra CBS antwoordt.
 - **Directe herberekening zonder refetch (`rescoreCommuteTrip`):** aanpassingen aan je kledingkast, seizoensgrenzen, regentolerantie of vertrektijden berekenen alle checkpoints en uitwijkvensters direct in het geheugen opnieuw.
 
 ---
@@ -107,13 +108,13 @@ Ontbreekt waterdichte kleding bij echte regen of past een kledingstuk niet bij d
 | [assets/grip-logo.svg](assets/grip-logo.svg) | App-logo in vectorvorm (motorfiets en zon) |
 | [manifest.json](manifest.json) | PWA-manifest voor installatie als web-app |
 | [CHANGELOG.md](CHANGELOG.md) | Chronologisch overzicht van versies en wijzigingen |
-| [css/m3-tokens.css](css/m3-tokens.css) | Material Design 3 kleurtokens voor licht, donker en verdictbanners |
-| [css/styles.css](css/styles.css) | Component-, matrix-, grafiek- en responsive stijlen |
-| [js/config.js](js/config.js) | Centrale configuratie, drempelwaarden, Catppuccin-paletten, voertuig- en kledingpresets |
+| [css/m3-tokens.css](css/m3-tokens.css) | Design tokens voor het Ride Or Die-palet in Liquid Glass en Material Design 3 (licht & donker) |
+| [css/styles.css](css/styles.css) | Dual-theme component-, matrix-, grafiek- en responsive stijlen |
+| [js/config.js](js/config.js) | Centrale configuratie, drempelwaarden, voertuig- en kledingpresets |
 | [js/i18n.js](js/i18n.js) | Tweetalige woordenboekmodule (`nl` standaard / `en`), datum-, getal- en valutaopmaak |
 | [js/state.js](js/state.js) | `StateStore` voor `localStorage`, validatie, JSON-back-up en v2→v3-migratie |
-| [js/cache-store.js](js/cache-store.js) | Gedeelde L1-geheugen- en L2-`localStorage`-cache met TTL en `INFLIGHT`-deduplicatie |
-| [js/m3-expressive.js](js/m3-expressive.js) | Material Design 3 Expressive spring-animaties (WAAPI) en Catppuccin-thema-engine |
+| [js/cache-store.js](js/cache-store.js) | Centrale L1-geheugen- en L2-`localStorage`-cache met TTL, alias-support en `INFLIGHT`-deduplicatie |
+| [js/m3-expressive.js](js/m3-expressive.js) | Thema-bewuste WAAPI-interacties (tactiele Liquid Glass schaal vs. M3 shape-morphing) |
 | [js/wardrobe-engine.js](js/wardrobe-engine.js) | `WardrobeEngine`: neerslagclassificatie, kast-matching en dekkingsmatrix |
 | [js/score-engine.js](js/score-engine.js) | `ScoreEngine`: checkpoint-, rit- en dagscore plus wegdekgrip |
 | [js/weather-service.js](js/weather-service.js) | KNMI Harmonie-AROME 2 km via Open-Meteo, caching en stadzoeker |

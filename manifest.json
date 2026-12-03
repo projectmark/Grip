@@ -1,7 +1,7 @@
 {
   "name": "Grip - Ride Or Die",
   "short_name": "Grip",
-  "description": "Material Design 3 motorweer, 15-minuten woon-werk routeanalyse, persoonlijke kledingkast en brandstofvergelijker voor Nederlandse motorrijders.",
+  "description": "Motorweer, 15-minuten woon-werk routeanalyse, persoonlijke kledingkast en brandstofvergelijker voor Nederlandse motorrijders.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
