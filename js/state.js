@@ -20,12 +20,6 @@
     language: VALIDATION_BOUNDS.validLanguages.includes(raw.language) ? raw.language : base.language,
     theme: VALIDATION_BOUNDS.validThemes.includes(raw.theme) ? raw.theme : base.theme,
     themePack: VALIDATION_BOUNDS.validThemePacks.includes(raw.themePack) ? raw.themePack : base.themePack,
-    catppuccinDarkFlavor: VALIDATION_BOUNDS.validCatppuccinDarkFlavors.includes(raw.catppuccinDarkFlavor)
-      ? raw.catppuccinDarkFlavor
-      : base.catppuccinDarkFlavor,
-    catppuccinAccent: VALIDATION_BOUNDS.validCatppuccinAccents.includes(raw.catppuccinAccent)
-      ? raw.catppuccinAccent
-      : base.catppuccinAccent,
     activeView: VALIDATION_BOUNDS.validViews.includes(raw.activeView) ? raw.activeView : base.activeView,
     dayMode: VALIDATION_BOUNDS.validDayModes.includes(raw.dayMode) ? raw.dayMode : base.dayMode,
     hideIntermediateScores:
@@ -540,20 +534,13 @@ class StateStore {
   }
 
   resetToDefaults() {
+    global.GRIP.CacheStore?.clearAllCaches?.();
+    global.GRIP.CacheStore?.clearLocalStoragePrefixes?.(
+      [APP_META.weatherCachePrefix, APP_META.routeCachePrefix, APP_META.geocodeCachePrefix],
+      [APP_META.storageKey, APP_META.fuelCacheKey]
+    );
     try {
-      const toRemove = [];
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (
-          k &&
-          (k === APP_META.storageKey ||
-            k === APP_META.fuelCacheKey ||
-            k.startsWith(APP_META.weatherCachePrefix))
-        ) {
-          toRemove.push(k);
-        }
-      }
-      toRemove.forEach((k) => localStorage.removeItem(k));
+      localStorage.removeItem(APP_META.storageKey);
     } catch {
       // Ignore storage errors
     }

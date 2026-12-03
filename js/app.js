@@ -6,9 +6,6 @@
   'use strict';
 
   const {
-    APP_META,
-    CATPPUCCIN_ACCENTS,
-    CATPPUCCIN_PALETTES,
     COMMUTE_PRESETS,
     FUEL_CONFIG,
     UI_CONFIG,
@@ -18,7 +15,12 @@
     WARDROBE_PRESETS,
     createWardrobeFromPreset,
   } = global.GRIP.Config;
-  const { computeVehicleFuelComparison, fetchFuelPrices, getEffectiveLiterPrices } = global.GRIP.FuelService;
+  const {
+    computeVehicleFuelComparison,
+    fetchFuelPrices,
+    getEffectiveLiterPrices,
+    peekCachedFuelPrices,
+  } = global.GRIP.FuelService;
   const {
     combineDateAndTime,
     evaluateCommuteTrip,
@@ -65,6 +67,7 @@ let activeGuideCategory = 'all';
 let guideSearchQuery = '';
 let latestContext = null;
 let refreshTimer = null;
+let refreshSeq = 0;
 let snackbarTimer = null;
 let snackbarListenersBound = false;
 let snackbarInteracting = false;
@@ -285,6 +288,7 @@ function handleHashNavigation() {
 }
 
 async function refreshAll(forceRefresh = false, animate = true) {
+  const reqId = ++refreshSeq;
   const refreshBtn = document.getElementById('btn-refresh-all');
   refreshBtn?.classList.add('is-spinning');
 
@@ -296,8 +300,16 @@ async function refreshAll(forceRefresh = false, animate = true) {
   const morningDeparture = combineDateAndTime(targetDate, profile.route.morningTime);
   const eveningDeparture = combineDateAndTime(targetDate, profile.route.eveningTime);
 
+  let settledFuel = null;
+  const fuelPromise = fetchFuelPrices(forceRefresh)
+    .then((data) => {
+      settledFuel = data;
+      return data;
+    })
+    .catch(() => null);
+
   try {
-    const [originForecast, morningTrip, eveningTrip, fuelData] = await Promise.all([
+    const [originForecast, morningTrip, eveningTrip] = await Promise.all([
       fetchPointForecast(profile.route.origin.lat, profile.route.origin.lon, { slim: false, forceRefresh }),
       evaluateCommuteTrip({
         direction: 'morning',
@@ -315,13 +327,15 @@ async function refreshAll(forceRefresh = false, animate = true) {
         profile,
         forceRefresh,
       }),
-      fetchFuelPrices(forceRefresh),
     ]);
+
+    if (reqId !== refreshSeq) return;
 
     applyTheme(store.state.settings);
 
+    const initialFuelData = settledFuel || peekCachedFuelPrices();
     const dayScore = scoreDay(morningTrip, eveningTrip, profile);
-    const effectivePrices = getEffectiveLiterPrices(fuelData, fuelSettings);
+    const effectivePrices = getEffectiveLiterPrices(initialFuelData, fuelSettings);
     const fuelComparison = computeVehicleFuelComparison(
       profile,
       effectivePrices,
@@ -336,7 +350,7 @@ async function refreshAll(forceRefresh = false, animate = true) {
       targetDate,
       originForecast,
       dayScore,
-      fuelData,
+      fuelData: initialFuelData,
       effectivePrices,
       fuelComparison,
       fuelSettings,
@@ -345,11 +359,50 @@ async function refreshAll(forceRefresh = false, animate = true) {
     };
 
     renderAllViews();
+
+    if (!settledFuel) {
+      fuelPromise.then((liveFuel) => {
+        if (!liveFuel || reqId !== refreshSeq || !latestContext) return;
+        const activeProf = store.getActiveProfile();
+        const curFuelSettings = store.state.fuelSettings;
+        const nextPrices = getEffectiveLiterPrices(liveFuel, curFuelSettings);
+        const nextComp = computeVehicleFuelComparison(
+          activeProf,
+          nextPrices,
+          latestContext.dayScore.morningTrip.distanceKm || FUEL_CONFIG.defaultOneWayKm,
+          curFuelSettings
+        );
+        latestContext = {
+          ...latestContext,
+          fuelData: liveFuel,
+          effectivePrices: nextPrices,
+          fuelComparison: nextComp,
+          animate: false,
+        };
+        dirtyViews.add('guide');
+        const activeView = store.state.settings.activeView || 'cockpit';
+        if (activeView === 'garage') {
+          renderGarageView(latestContext);
+        } else {
+          dirtyViews.add('garage');
+        }
+        if (activeView === 'cockpit') {
+          renderCockpit(latestContext);
+        } else {
+          dirtyViews.add('cockpit');
+        }
+        if (store.state.settings.simpleMode) {
+          renderSimpleMode(latestContext);
+        }
+      });
+    }
   } catch (err) {
     console.error(tr('msg.loadError', {}, 'Fout tijdens laden van Grip-data:'), err);
     showSnackbar(tr('msg.liveError', { err: err.message }, `Kon niet alle live data laden: ${err.message}`));
   } finally {
-    refreshBtn?.classList.remove('is-spinning');
+    if (reqId === refreshSeq) {
+      refreshBtn?.classList.remove('is-spinning');
+    }
   }
 }
 
@@ -507,7 +560,7 @@ function setupEventListeners() {
   document.getElementById('top-profile-pill').addEventListener('click', () => setActiveView('profiles'));
 
   // Cockpit interactieve uitwijk-tip en garage-link
-  document.getElementById('cockpit-live-fuel-wrap').addEventListener('click', (e) => {
+  document.getElementById('view-cockpit')?.addEventListener('click', (e) => {
     const altBtn = e.target.closest('[data-cockpit-apply-alt]');
     if (altBtn) {
       const [dir, shiftRaw] = altBtn.dataset.cockpitApplyAlt.split(':');
@@ -550,7 +603,7 @@ function setupEventListeners() {
     });
   });
 
-  // Settings view: theme pack, mode, Catppuccin flavor/accent & hide intermediate scores
+  // Settings view: theme pack (Liquid Glass / Material Design 3), light/dark mode & hide intermediate scores
   const syncThemeAndSettingsView = () => {
     applyTheme(store.state.settings);
     if (latestContext) latestContext.state = store.state;
@@ -565,9 +618,9 @@ function setupEventListeners() {
     store.updateSettings({ themePack: nextPack });
     syncThemeAndSettingsView();
     const packLabel =
-      nextPack === 'catppuccin'
-        ? tr('settings.packCatppuccin', {}, 'Catppuccin')
-        : tr('settings.packOriginal', {}, 'Original');
+      nextPack === 'm3'
+        ? tr('settings.packM3', {}, 'Material Design 3')
+        : tr('settings.packLiquidGlass', {}, 'Liquid Glass');
     showSnackbar(tr('msg.themePackChanged', { pack: packLabel }, `Themastijl: ${packLabel}`));
   });
 
@@ -585,28 +638,6 @@ function setupEventListeners() {
           ? tr('msg.themeDarkName', {}, 'Donker')
           : tr('msg.themeLightName', {}, 'Licht');
     showSnackbar(tr('msg.themeChanged', { theme: themeName }, `Thema: ${themeName}`));
-  });
-
-  document.getElementById('settings-catppuccin-flavor-seg')?.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-catppuccin-flavor]');
-    if (!btn) return;
-    M3Expressive?.animateStatePulse(btn);
-    const nextFlavor = btn.dataset.catppuccinFlavor;
-    store.updateSettings({ catppuccinDarkFlavor: nextFlavor });
-    syncThemeAndSettingsView();
-    const flavorLabel = CATPPUCCIN_PALETTES?.[nextFlavor]?.label || nextFlavor;
-    showSnackbar(tr('msg.catppuccinFlavorChanged', { flavor: flavorLabel }, `Catppuccin variant: ${flavorLabel}`));
-  });
-
-  document.getElementById('settings-catppuccin-accents')?.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-catppuccin-accent]');
-    if (!btn) return;
-    M3Expressive?.animateStatePulse(btn);
-    const nextAccent = btn.dataset.catppuccinAccent;
-    store.updateSettings({ catppuccinAccent: nextAccent });
-    syncThemeAndSettingsView();
-    const accentLabel = CATPPUCCIN_ACCENTS?.find((a) => a.id === nextAccent)?.label || nextAccent;
-    showSnackbar(tr('msg.catppuccinAccentChanged', { accent: accentLabel }, `Accentkleur: ${accentLabel}`));
   });
 
   window.matchMedia?.('(prefers-color-scheme: dark)')?.addEventListener('change', () => {
@@ -786,13 +817,27 @@ function setupEventListeners() {
     }
   });
 
-  document.getElementById('btn-swap-route').addEventListener('click', () => {
+  const swapActiveRoute = () => {
     store.updateActiveProfile((p) => {
       const tmp = p.route.origin;
       p.route.origin = p.route.destination;
       p.route.destination = tmp;
     });
+    const updated = store.getActiveProfile();
+    showSnackbar(
+      tr(
+        'msg.routeSwapped',
+        { origin: updated.route.origin.name, dest: updated.route.destination.name },
+        `Route omgedraaid: ${updated.route.origin.name} → ${updated.route.destination.name}`
+      )
+    );
     scheduleRefresh(20);
+  };
+
+  document.getElementById('btn-swap-route').addEventListener('click', swapActiveRoute);
+  document.getElementById('btn-swap-top')?.addEventListener('click', (e) => {
+    M3Expressive?.animateStatePulse(e.currentTarget);
+    swapActiveRoute();
   });
 
   document.getElementById('route-preset-select').addEventListener('change', (e) => {

@@ -10,7 +10,7 @@
 
   const EXPOSURE_RANK = { DRY: 0, LIGHT_RAIN: 1, REAL_RAIN: 2, HEAVY_RAIN: 3 };
 
-  const tr = (key, params, fallback) => (global.GRIP.I18n ? global.GRIP.I18n.t(key, params) : fallback);
+  const tr = (key, params, fallback) => (global.GRIP.I18n ? global.GRIP.I18n.tr(key, params, fallback) : fallback);
   const trFmt = (num, dec = 1) =>
     global.GRIP.I18n ? global.GRIP.I18n.fmtNum(num, dec) : Number(num || 0).toFixed(dec).replace('.', ',');
   const getZoneText = (zoneCfg) => {

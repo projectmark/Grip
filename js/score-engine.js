@@ -24,7 +24,7 @@
 
   const DEFAULT_PROFILE_REF = createDefaultProfile();
 
-  const tr = (key, params, fallback) => (global.GRIP.I18n ? global.GRIP.I18n.t(key, params) : fallback);
+  const tr = (key, params, fallback) => (global.GRIP.I18n ? global.GRIP.I18n.tr(key, params, fallback) : fallback);
   const trFmt = (num, dec = 1) =>
     global.GRIP.I18n ? global.GRIP.I18n.fmtNum(num, dec) : Number(num || 0).toFixed(dec).replace('.', ',');
 
