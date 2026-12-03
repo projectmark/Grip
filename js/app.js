@@ -480,7 +480,7 @@ function bindCityAutocomplete(inputId, dropdownId, onSelect) {
         (c, idx) => `
         <button class="city-option" id="${dropdownId}-opt-${idx}" role="option" aria-selected="false" type="button" data-city-idx="${idx}">
           <strong>${escapeHtml(c.name)}</strong>
-          <span style="font-size:0.76rem; color:var(--md-sys-color-on-surface-variant);">${escapeHtml(c.province)}</span>
+          <span class="text-xs text-muted">${escapeHtml(c.province)}</span>
         </button>`
       )
       .join('');
@@ -729,6 +729,14 @@ function setupEventListeners() {
   };
   document.getElementById('btn-open-breakdown').addEventListener('click', () => openGuidePage('breakdown'));
   document.getElementById('btn-settings-score-info').addEventListener('click', () => openGuidePage('point_system'));
+  const scoreRingWrap = document.getElementById('hero-score-ring-wrap');
+  scoreRingWrap?.addEventListener('click', () => openGuidePage('breakdown'));
+  scoreRingWrap?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      openGuidePage('breakdown');
+    }
+  });
 
   const guideSearchInput = document.getElementById('input-guide-search');
   guideSearchInput?.addEventListener('input', (e) => {

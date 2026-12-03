@@ -125,7 +125,7 @@
             .join('');
           return `
             <div class="coverage-season-card">
-              <strong style="font-size:0.86rem;">${escapeHtml(row.label)}</strong>
+              <strong class="text-md">${escapeHtml(row.label)}</strong>
               <div class="coverage-cells-row">${colsHtml}</div>
             </div>
           `;
@@ -188,7 +188,7 @@
               <div class="wardrobe-matrix-row">
                 <div class="wardrobe-season-label">
                   <strong>${seasonCfg.emoji} ${escapeHtml(sLoc)}</strong>
-                  <span class="mono" style="font-size:0.74rem; color:var(--md-sys-color-on-surface-variant);">${escapeHtml(seasonRanges[seasonCfg.id])}</span>
+                  <span class="mono text-xs text-muted">${escapeHtml(seasonRanges[seasonCfg.id])}</span>
                 </div>
                 <div class="wardrobe-cell">${regularCellHtml}</div>
                 <div class="wardrobe-cell goretex-col">${wpCellHtml}</div>
@@ -199,10 +199,10 @@
 
         return `
           <div class="gear-zone-card wardrobe-zone-card">
-            <div class="card-header" style="align-items:center;">
-              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                <span style="font-size:1.35rem;">${zoneCfg.emoji}</span>
-                <strong style="font-size:1rem;">${escapeHtml(zLoc.label)}</strong>
+            <div class="card-header align-center">
+              <div class="flex-row-center">
+                <span class="zone-emoji-lg">${zoneCfg.emoji}</span>
+                <strong class="text-lg">${escapeHtml(zLoc.label)}</strong>
                 <span class="status-badge status-neutral mono">${escapeHtml(countBadge)}</span>
               </div>
               <button class="m3-btn m3-btn-tonal m3-btn-compact" type="button" data-wardrobe-add-zone="${zoneCfg.id}">${escapeHtml(tr('wardrobe.addZoneItem', { item: zLoc.singular.toLowerCase() }, `+ Extra ${zoneCfg.singular.toLowerCase()}`))}</button>
@@ -240,7 +240,7 @@
             .join('');
           return `
             <div class="wardrobe-extras-group">
-              <p class="card-subtitle" style="margin-bottom:8px; font-weight:700;">${escapeHtml(grpTitle)}</p>
+              <p class="card-subtitle mb-sm fw-bold">${escapeHtml(grpTitle)}</p>
               <div class="gear-toggle-grid">${chipsHtml}</div>
             </div>
           `;

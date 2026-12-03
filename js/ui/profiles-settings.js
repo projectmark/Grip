@@ -5,7 +5,7 @@
 (function (global) {
   'use strict';
 
-  const { CATPPUCCIN_ACCENTS, CATPPUCCIN_PALETTES, TRIP_RAIN_TOLERANCES } = global.GRIP.Config;
+  const { TRIP_RAIN_TOLERANCES } = global.GRIP.Config;
   const { getNormalizedWardrobe } = global.GRIP.WardrobeEngine;
   const {
     displayName,
@@ -31,22 +31,22 @@
         const totalItems = (p.wardrobe?.items || []).length;
         return `
           <div class="profile-card ${isActive ? 'active' : ''}" data-select-profile="${escapeHtml(p.id)}">
-            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+            <div class="flex-row-between-start">
               <div>
                 <strong>${escapeHtml(displayName(p.name))}</strong>
-                <div style="font-size:0.78rem; color:var(--md-sys-color-on-surface-variant);">${escapeHtml(displayName(p.riderTag))}</div>
+                <div class="text-xs text-muted">${escapeHtml(displayName(p.riderTag))}</div>
               </div>
               ${isActive ? `<span class="status-badge status-green">${escapeHtml(activeBadgeTxt)}</span>` : ''}
             </div>
-            <div style="font-size:0.8rem; color:var(--md-sys-color-on-surface-variant);">
+            <div class="text-sm text-muted flex-col-xs">
               <div>🛣️ ${escapeHtml(p.route.origin.name)} → ${escapeHtml(p.route.destination.name)} (${p.route.morningTime} / ${p.route.eveningTime})</div>
               <div>🏍️ ${escapeHtml(displayName(p.garage.motorcycle.name))} (${fmtNum(p.garage.motorcycle.consumption, 1)} L/100km)</div>
               <div>🧥 ${escapeHtml(tr('profiles.itemsCount', { total: totalItems, wp: wpCount }, `${totalItems} kledingstukken (${wpCount} Gore-Tex)`))}</div>
             </div>
             ${
               state.profiles.length > 1
-                ? `<div style="display:flex; justify-content:flex-end;">
-                     <button class="m3-btn m3-btn-text" style="height:30px; font-size:0.78rem; color:var(--m3-status-red-main);" type="button" data-delete-profile="${escapeHtml(p.id)}">${escapeHtml(deleteBtnTxt)}</button>
+                ? `<div class="flex-end-row">
+                     <button class="m3-btn m3-btn-text m3-btn-danger-text" type="button" data-delete-profile="${escapeHtml(p.id)}">${escapeHtml(deleteBtnTxt)}</button>
                    </div>`
                 : ''
             }
@@ -85,11 +85,11 @@
           const tolLoc = i18nInst ? i18nInst.tTolerance(tol.id) : tol;
           return `
             <button class="tolerance-option ${active ? 'active' : ''}" type="button" data-trip-tolerance="${direction}:${tol.id}">
-              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                <strong style="font-size:0.88rem;">${escapeHtml(tolLoc.label)}</strong>
+              <div class="flex-row-between">
+                <strong class="text-md">${escapeHtml(tolLoc.label)}</strong>
                 ${active ? `<span class="status-badge status-blue">${escapeHtml(tolSelTxt)}</span>` : ''}
               </div>
-              <span style="font-size:0.78rem; color:var(--md-sys-color-on-surface-variant);">${escapeHtml(tolLoc.desc)}</span>
+              <span class="text-xs text-muted tolerance-desc">${escapeHtml(tolLoc.desc)}</span>
             </button>
           `;
         })
@@ -123,35 +123,20 @@
       btn.setAttribute('aria-pressed', String(isActive));
     });
 
-    const catppuccinPanel = document.getElementById('settings-catppuccin-panel');
-    if (catppuccinPanel) {
-      catppuccinPanel.hidden = resolved.themePack !== 'catppuccin';
-    }
-
-    document.querySelectorAll('#settings-catppuccin-flavor-seg [data-catppuccin-flavor]').forEach((btn) => {
-      const isActive = btn.dataset.catppuccinFlavor === resolved.catppuccinDarkFlavor;
-      btn.classList.toggle('active', isActive);
-      btn.setAttribute('aria-pressed', String(isActive));
-    });
-
-    const accentWrap = document.getElementById('settings-catppuccin-accents');
-    if (accentWrap && CATPPUCCIN_ACCENTS && CATPPUCCIN_PALETTES) {
-      const activePal = CATPPUCCIN_PALETTES[resolved.catppuccinFlavor] || CATPPUCCIN_PALETTES.mocha;
-      accentWrap.innerHTML = CATPPUCCIN_ACCENTS.map((accent) => {
-        const hex = activePal[accent.id] || activePal.mauve;
-        const isActive = accent.id === resolved.catppuccinAccent;
-        return `
-          <button
-            class="catppuccin-swatch-btn${isActive ? ' active' : ''}"
-            type="button"
-            role="radio"
-            aria-checked="${isActive ? 'true' : 'false'}"
-            data-catppuccin-accent="${escapeHtml(accent.id)}"
-            title="${escapeHtml(`${accent.label} (${hex})`)}">
-            <span class="catppuccin-swatch-dot" style="--swatch-color:${escapeHtml(hex)};" aria-hidden="true"></span>
-            <span>${escapeHtml(accent.label)}</span>
-          </button>`;
-      }).join('');
+    const packHintEl = document.getElementById('settings-theme-pack-hint');
+    if (packHintEl) {
+      packHintEl.textContent =
+        resolved.themePack === 'm3'
+          ? tr(
+              'settings.hintM3',
+              {},
+              'Material Design 3 gebruikt matte tonale vlakken, strakke 1px outlined kaarten/knoppen en M3 shape-morphing zonder glows.'
+            )
+          : tr(
+              'settings.hintLiquidGlass',
+              {},
+              'Liquid Glass gebruikt gelaagd matglas, fijne 1px lichtranden en subtiele functionele glows op het dagverdict en je heen- en terugrit.'
+            );
     }
 
     const lang = settings.language || (getI18n() ? getI18n().getLanguage() : 'nl');

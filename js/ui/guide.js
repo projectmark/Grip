@@ -39,9 +39,9 @@
   }
 
   function formatGranularityLabel(rawGran) {
-    if (rawGran === '15-min') return tr('guide.gran15', {}, '15-min (kwartier)');
-    if (rawGran === '1-uur') return tr('guide.granHourly', {}, '1-uur (uurs)');
-    if (rawGran === 'fallback') return tr('guide.granFallback', {}, 'Offline fallback');
+    if (rawGran === '15-min' || rawGran === '15-min KNMI') return tr('guide.gran15', {}, '15-min (kwartier)');
+    if (rawGran === '1-uur' || rawGran === 'Uurdata') return tr('guide.granHourly', {}, '1-uur (uurs)');
+    if (rawGran === 'fallback' || rawGran === 'Standaard') return tr('guide.granFallback', {}, 'Offline fallback');
     return String(rawGran || '--');
   }
 
@@ -84,11 +84,11 @@
       return {
         searchText: searchKeywords,
         html: `
-          <div class="m3-card filled" style="padding:16px; gap:10px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <div class="m3-card filled card-pad-sm">
+            <div class="flex-row-between">
               <div>
                 <strong>${escapeHtml(trip.label)} (${escapeHtml(trip.departureClock)} → ${escapeHtml(trip.arrivalClock)})</strong>
-                <div style="font-size:0.78rem; color:var(--md-sys-color-on-surface-variant);">${escapeHtml(tolLabel)} · ${escapeHtml(expLabel)}</div>
+                <div class="text-xs text-muted">${escapeHtml(tolLabel)} · ${escapeHtml(expLabel)}</div>
               </div>
               <span class="status-badge ${badgeClass(trip.verdict)} mono">${trip.score} / 100</span>
             </div>
@@ -99,11 +99,11 @@
                       (d) => `
                     <div class="deduction-row">
                       <div>
-                        <div style="font-weight:700; font-size:0.86rem;">${d.isInstantNoGo ? '🛑 ' : ''}${escapeHtml(d.title)}</div>
-                        <div style="font-size:0.78rem; color:var(--md-sys-color-on-surface-variant);">${escapeHtml(d.desc)}</div>
-                        ${d.contextLabel ? `<div style="font-size:0.74rem; opacity:0.75;">${escapeHtml(tr('guide.checkpointPrefix', { label: d.contextLabel }, `Checkpoint: ${d.contextLabel}`))}</div>` : ''}
+                        <div class="fw-bold text-md">${d.isInstantNoGo ? '🛑 ' : ''}${escapeHtml(d.title)}</div>
+                        <div class="text-xs text-muted">${escapeHtml(d.desc)}</div>
+                        ${d.contextLabel ? `<div class="text-xs text-muted">${escapeHtml(tr('guide.checkpointPrefix', { label: d.contextLabel }, `Checkpoint: ${d.contextLabel}`))}</div>` : ''}
                       </div>
-                      <strong class="mono" style="color:var(--m3-status-red-main);">${escapeHtml(tr('guide.ptsSuffix', { pts: Number(d.points) }, `${Number(d.points)} pt`))}</strong>
+                      <strong class="mono text-danger">${escapeHtml(tr('guide.ptsSuffix', { pts: Number(d.points) }, `${Number(d.points)} pt`))}</strong>
                     </div>`
                     )
                     .join('')
@@ -111,7 +111,7 @@
             }
             ${
               bestAlt
-                ? `<div style="font-size:0.8rem; padding-top:4px; color:var(--md-sys-color-primary); font-weight:600;">${escapeHtml(tr('guide.altTip', { time: bestAlt.clockTime, label: bestAlt.label, score: bestAlt.score }, `💡 Uitwijktip: vertrek om ${bestAlt.clockTime} (${bestAlt.label}) voor ${bestAlt.score} / 100.`))}</div>`
+                ? `<div class="text-sm pt-xs text-primary fw-semibold">${escapeHtml(tr('guide.altTip', { time: bestAlt.clockTime, label: bestAlt.label, score: bestAlt.score }, `💡 Uitwijktip: vertrek om ${bestAlt.clockTime} (${bestAlt.label}) voor ${bestAlt.score} / 100.`))}</div>`
                 : ''
             }
           </div>
@@ -239,9 +239,9 @@
           {
             searchText: tr('guide.verdictIntroKw', {}, 'verdict'),
             html: `
-              <div class="m3-card filled" style="padding:16px; font-size:0.85rem; gap:10px;">
+              <div class="m3-card filled card-pad-sm text-sm">
                 <strong>${escapeHtml(tr('guide.verdictIntroTitle', {}, 'Verdictindeling (start: 100 punten per checkpoint)'))}</strong>
-                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <div class="flex-row-wrap">
                   <span class="status-badge status-green">${escapeHtml(tr('guide.verdictGreenBadge', { min: t.VERDICT.RIDE_ON_MIN }, `Ride On: ${t.VERDICT.RIDE_ON_MIN}–100 pt`))}</span>
                   <span class="status-badge status-yellow">${escapeHtml(tr('guide.verdictYellowBadge', { min: t.VERDICT.CAUTION_MIN, max: t.VERDICT.RIDE_ON_MIN - 1, rain: fmtNum(t.RAIN.LIGHT_MM, 2) }, ''))}</span>
                   <span class="status-badge status-red">${escapeHtml(tr('guide.verdictRedBadge', { min: t.VERDICT.CAUTION_MIN, cap: r.CAPS.instantNoGo }, ''))}</span>
@@ -252,7 +252,7 @@
           {
             searchText: tr('guide.nogoTableKw', {}, 'instant no-go'),
             html: `
-              <div class="m3-card filled" style="padding:16px; gap:10px;">
+              <div class="m3-card filled card-pad-sm">
                 <strong>${escapeHtml(tr('guide.nogoTableTitle', { cap: r.CAPS.instantNoGo }, ''))}</strong>
                 <div class="guide-table-wrap">
                   <table class="threshold-table">
@@ -274,7 +274,7 @@
           {
             searchText: tr('guide.dedTableKw', {}, 'aftrekregels'),
             html: `
-              <div class="m3-card filled" style="padding:16px; gap:10px;">
+              <div class="m3-card filled card-pad-sm">
                 <strong>${escapeHtml(tr('guide.dedTableTitle', {}, 'Weer-, wind- en temperatuuraftrek'))}</strong>
                 <div class="guide-table-wrap">
                   <table class="threshold-table">
@@ -298,7 +298,7 @@
           {
             searchText: tr('guide.gripTableKw', {}, 'wegdek grip'),
             html: `
-              <div class="m3-card filled" style="padding:16px; gap:10px;">
+              <div class="m3-card filled card-pad-sm">
                 <strong>${escapeHtml(tr('guide.gripTableTitle', {}, 'Wegdekgrip-niveaus'))}</strong>
                 <div class="guide-table-wrap">
                   <table class="threshold-table">
@@ -382,8 +382,8 @@
           {
             searchText: tr('guide.sourcesKw', {}, 'databronnen cache'),
             html: `
-              <div class="m3-card filled" style="padding:16px; font-size:0.85rem; gap:12px;">
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+              <div class="m3-card filled card-pad-sm text-sm">
+                <div class="flex-row-between">
                   <strong>${escapeHtml(tr('guide.sourcesCardTitle', {}, 'Actuele databronnen en cachestatus'))}</strong>
                   <button class="m3-btn m3-btn-tonal m3-btn-compact" type="button" data-guide-action="refresh">${escapeHtml(tr('guide.sourcesRefreshBtn', {}, 'Ververs alle bronnen'))}</button>
                 </div>
@@ -391,26 +391,26 @@
                   <div class="tech-meta-item">
                     <span class="tech-meta-label">${escapeHtml(tr('guide.srcWeatherLabel', {}, 'Weermodel (Open-Meteo)'))}</span>
                     <span>${escapeHtml(modelUsed)}</span>
-                    <div style="margin-top:4px;">${formatCacheBadge(weatherCacheStatus)}</div>
-                    <span style="opacity:0.75;">${escapeHtml(tr('guide.srcWeatherMeta', { gran: firstSlotGranularity, time: fetchedTimeLabel, ttl: weatherTtlMin }, `Resolutie: ${firstSlotGranularity} · Opgehaald: ${fetchedTimeLabel} · TTL ${weatherTtlMin}m`))}</span>
+                    <div class="mt-xs">${formatCacheBadge(weatherCacheStatus)}</div>
+                    <span class="text-muted">${escapeHtml(tr('guide.srcWeatherMeta', { gran: firstSlotGranularity, time: fetchedTimeLabel, ttl: weatherTtlMin }, `Resolutie: ${firstSlotGranularity} · Opgehaald: ${fetchedTimeLabel} · TTL ${weatherTtlMin}m`))}</span>
                   </div>
                   <div class="tech-meta-item">
                     <span class="tech-meta-label">${escapeHtml(tr('guide.srcRouteLabel', {}, 'Routeberekening (OSRM)'))}</span>
                     <span>${escapeHtml(morningTrip.routeSource)}</span>
-                    <div style="margin-top:4px;">${formatCacheBadge(routeCacheStatus)}</div>
-                    <span style="opacity:0.75;">${escapeHtml(tr('guide.srcRouteMeta', { km: fmtNum(morningTrip.distanceKm, 1), cnt: morningTrip.checkpoints.length, ttl: routeTtlDays }, `${fmtNum(morningTrip.distanceKm, 1)} km · ${morningTrip.checkpoints.length} checkpoints · TTL ${routeTtlDays}d`))}</span>
+                    <div class="mt-xs">${formatCacheBadge(routeCacheStatus)}</div>
+                    <span class="text-muted">${escapeHtml(tr('guide.srcRouteMeta', { km: fmtNum(morningTrip.distanceKm, 1), cnt: morningTrip.checkpoints.length, ttl: routeTtlDays }, `${fmtNum(morningTrip.distanceKm, 1)} km · ${morningTrip.checkpoints.length} checkpoints · TTL ${routeTtlDays}d`))}</span>
                   </div>
                   <div class="tech-meta-item">
                     <span class="tech-meta-label">${escapeHtml(tr('guide.srcFuelLabel', {}, 'Brandstofdata (CBS 80416NED)'))}</span>
                     <span>${escapeHtml(fuelSourceLabel)}</span>
-                    <div style="margin-top:4px;">${formatCacheBadge(fuelCacheStatus)}</div>
-                    <span style="opacity:0.75;">${escapeHtml(tr('guide.srcFuelMeta', { date: fuelDate, ttl: fuelTtlHours }, `Peildatum: ${fuelDate} · TTL ${fuelTtlHours}u`))}</span>
+                    <div class="mt-xs">${formatCacheBadge(fuelCacheStatus)}</div>
+                    <span class="text-muted">${escapeHtml(tr('guide.srcFuelMeta', { date: fuelDate, ttl: fuelTtlHours }, `Peildatum: ${fuelDate} · TTL ${fuelTtlHours}u`))}</span>
                   </div>
                   <div class="tech-meta-item">
                     <span class="tech-meta-label">${escapeHtml(tr('guide.srcProfileLabel', {}, 'Actief profiel en opslag'))}</span>
                     <span>${escapeHtml(displayName(profile.name))} (${escapeHtml(hidePoints ? tr('guide.srcProfileModeHidden', {}, 'schone weergave') : tr('guide.srcProfileModeFull', {}, 'volledige punten'))})</span>
-                    <span style="opacity:0.75;">${escapeHtml(tr('guide.srcProfileMeta1', { minT: profile.preferences.minTemp, maxG: profile.preferences.maxGusts, items: (profile.wardrobe?.items || []).length, wp: (profile.wardrobe?.items || []).filter((i) => i.rainRating === 'waterproof').length }, ''))}</span>
-                    <span style="opacity:0.75;">${escapeHtml(tr('guide.srcProfileMeta2', { maxP: VALIDATION_BOUNDS.maxProfiles }, `Max ${VALIDATION_BOUNDS.maxProfiles} lokale profielen · XSS-gefilterd`))}</span>
+                    <span class="text-muted">${escapeHtml(tr('guide.srcProfileMeta1', { minT: profile.preferences.minTemp, maxG: profile.preferences.maxGusts, items: (profile.wardrobe?.items || []).length, wp: (profile.wardrobe?.items || []).filter((i) => i.rainRating === 'waterproof').length }, ''))}</span>
+                    <span class="text-muted">${escapeHtml(tr('guide.srcProfileMeta2', { maxP: VALIDATION_BOUNDS.maxProfiles }, `Max ${VALIDATION_BOUNDS.maxProfiles} lokale profielen · XSS-gefilterd`))}</span>
                   </div>
                 </div>
               </div>
@@ -459,7 +459,7 @@
     if (!renderedSections.length) {
       contentEl.innerHTML = `
         <article class="m3-card guide-empty-state">
-          <strong style="font-size:1.05rem;">${escapeHtml(tr('guide.emptyTitle', { query: rawQuery }, `Geen resultaten voor "${rawQuery}"`))}</strong>
+          <strong class="text-lg">${escapeHtml(tr('guide.emptyTitle', { query: rawQuery }, `Geen resultaten voor "${rawQuery}"`))}</strong>
           <p class="card-subtitle">${escapeHtml(tr('guide.emptyBody', {}, 'Probeer een andere zoekterm zoals Gore-Tex, zijwind, OSRM of onweer.'))}</p>
           <button class="m3-btn m3-btn-filled" type="button" data-guide-action="reset-search">${escapeHtml(tr('guide.emptyResetBtn', {}, 'Toon alle documentatie'))}</button>
         </article>

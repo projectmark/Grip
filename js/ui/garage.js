@@ -430,7 +430,7 @@
 
       <div class="metric-tile">
         <div class="metric-tile-top"><span>${escapeHtml(tr('garage.dailyRoundTrip', {}, 'Woon-werk dagretour'))}</span><span class="status-badge ${motoCheaper ? 'status-green' : 'status-yellow'}">${escapeHtml(motoCheaper ? tr('garage.motoCheaper', {}, 'Motor goedkoper') : tr('garage.carCheaper', {}, 'Auto goedkoper'))}</span></div>
-        <div class="metric-value mono">${fmtEur(moto.roundTripCost)} <span style="font-size:0.85rem; font-weight:600; opacity:0.7;">${escapeHtml(tr('garage.vsCar', { price: fmtEur(car.roundTripCost) }, `vs ${fmtEur(car.roundTripCost)}`))}</span></div>
+        <div class="metric-value mono">${fmtEur(moto.roundTripCost)} <span class="text-sm fw-semibold text-muted">${escapeHtml(tr('garage.vsCar', { price: fmtEur(car.roundTripCost) }, `vs ${fmtEur(car.roundTripCost)}`))}</span></div>
         <div class="metric-detail">${escapeHtml(tr('garage.singleTripInfo', { m: fmtEur(moto.singleTripCost), c: fmtEur(car.singleTripCost) }, `Enkele rit: Motor ${fmtEur(moto.singleTripCost)} · Auto ${fmtEur(car.singleTripCost)}`))}</div>
       </div>
 

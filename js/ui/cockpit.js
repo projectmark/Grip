@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Grip - Ride Or Die — Cockpit, Hourly/Daily Forecast & Simple Mode View
+   Grip - Ride Or Die — Cockpit, Commute Cards, Hourly/Daily & Simple Mode View
    ========================================================================== */
 
 (function (global) {
@@ -104,7 +104,7 @@
     return `
       <button class="cockpit-sparkline-row" type="button" data-cockpit-goto-garage="true" title="${escapeHtml(sparkTitle)}">
         <div class="cockpit-sparkline-meta">
-          <span style="font-size:0.75rem; color:var(--md-sys-color-on-surface-variant); font-weight:600;">${escapeHtml(sparkLabel)}</span>
+          <span class="text-xs text-muted fw-semibold">${escapeHtml(sparkLabel)}</span>
           <span class="fuel-delta-badge ${deltaCls} mono">${deltaTxt}</span>
         </div>
         <svg class="mini-sparkline-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
@@ -121,6 +121,114 @@
     `;
   }
 
+  function renderCommuteHeroCard(trip, dir, targetDate, hidePoints, kmhUnit) {
+    const isMorning = dir === 'morning';
+    const title = isMorning
+      ? tr('cockpit.morningCardTitle', {}, 'Ochtendrit')
+      : tr('cockpit.eveningCardTitle', {}, 'Avondrit');
+    const dirShort = isMorning
+      ? tr('cockpit.tripMorning', {}, 'Heen')
+      : tr('cockpit.tripEvening', {}, 'Terug');
+    const dayShort = fmtDate(targetDate, 'dayShort');
+    const subtitle = `${dayShort} ${trip.departureClock} → ${trip.arrivalClock} (${dirShort})`;
+
+    const isDry = trip.rainExposure?.key === 'DRY';
+    let badgeText = '';
+    if (!hidePoints) {
+      badgeText = `${tr('cockpit.scorePts', { score: trip.score }, `${trip.score} pt`)} · ${verdictLabel(trip.verdict)}`;
+    } else if (isDry && trip.verdict === 'green') {
+      badgeText = tr('cockpit.dryRouteBadge', {}, '100% droge route');
+    } else {
+      badgeText = trip.rainExposure?.shortLabel || verdictLabel(trip.verdict);
+    }
+
+    const minT = Math.round(trip.summary.minTemp);
+    const maxT = Math.round(trip.summary.maxTemp);
+    const tempTxt = minT === maxT ? `${minT}°C` : `${minT}–${maxT}°C`;
+    const rainTxt = `${fmtNum(trip.summary.maxRainMm, 1)} mm`;
+    const gustsTxt = `${Math.round(trip.summary.maxGustsKmh)} ${kmhUnit}`;
+
+    let footNote = '';
+    if (isDry && trip.verdict === 'green') {
+      footNote = tr(
+        'cockpit.legDrySummary',
+        { from: trip.origin.name, to: trip.destination.name },
+        `Volledig droge motorrit van ${trip.origin.name} naar ${trip.destination.name}. Uitstekende omstandigheden voor je rit.`
+      );
+    } else if (trip.weakestCheckpoint && trip.score < 80) {
+      footNote = tr(
+        'cockpit.legAttentionSummary',
+        {
+          exp: trip.rainExposure?.label || verdictLabel(trip.verdict),
+          time: trip.weakestCheckpoint.clockTime,
+          area: trip.weakestCheckpoint.areaLabel,
+        },
+        `${trip.rainExposure?.label || verdictLabel(trip.verdict)} · let op rond ${trip.weakestCheckpoint.clockTime} (${trip.weakestCheckpoint.areaLabel}).`
+      );
+    } else {
+      footNote = tr(
+        'cockpit.legNormalSummary',
+        {
+          from: trip.origin.name,
+          to: trip.destination.name,
+          exp: trip.rainExposure?.label || verdictLabel(trip.verdict),
+        },
+        `${trip.origin.name} → ${trip.destination.name} · ${trip.rainExposure?.label || verdictLabel(trip.verdict)}.`
+      );
+    }
+
+    const bestAlt = (trip.alternatives || []).find((a) => a.bestAlternative && a.shiftMin !== 0);
+    const altTipHtml = bestAlt
+      ? `<button class="cockpit-alt-tip" type="button" data-cockpit-apply-alt="${dir}:${Number(bestAlt.shiftMin)}">
+           <span>💡 ${escapeHtml(
+             tr(
+               'cockpit.altTip',
+               {
+                 dir: isMorning ? tr('cockpit.altDirMorning', {}, 'heen') : tr('cockpit.altDirEvening', {}, 'terug'),
+                 time: bestAlt.clockTime,
+                 label: bestAlt.label,
+               },
+               `Tip: vertrek ${isMorning ? 'heen' : 'terug'} om ${bestAlt.clockTime} (${bestAlt.label}) voor een betere rit`
+             )
+           )}</span>
+           <span class="fw-extrabold">${escapeHtml(tr('cockpit.applyAlt', {}, 'Pas aan →'))}</span>
+         </button>`
+      : '';
+
+    return `
+      <article class="commute-hero-card">
+        <div class="commute-card-head">
+          <div class="commute-card-identity">
+            <span class="commute-icon-chip ${isMorning ? 'morning' : 'evening'}" aria-hidden="true">${isMorning ? '🌅' : '🌆'}</span>
+            <div>
+              <h3 class="commute-card-title">${escapeHtml(title)}</h3>
+              <div class="commute-card-sub mono">${escapeHtml(subtitle)}</div>
+            </div>
+          </div>
+          <span class="status-badge ${badgeClass(trip.verdict)} mono">${escapeHtml(badgeText)}</span>
+        </div>
+
+        <div class="commute-kpi-strip">
+          <div class="commute-kpi-item">
+            <span class="commute-kpi-label">${escapeHtml(tr('cockpit.kpiTemp', {}, 'Temp'))}</span>
+            <strong class="commute-kpi-val mono">${escapeHtml(tempTxt)}</strong>
+          </div>
+          <div class="commute-kpi-item">
+            <span class="commute-kpi-label">${escapeHtml(tr('cockpit.kpiRain', {}, 'Regen'))}</span>
+            <strong class="commute-kpi-val mono">${escapeHtml(rainTxt)}</strong>
+          </div>
+          <div class="commute-kpi-item">
+            <span class="commute-kpi-label">${escapeHtml(tr('cockpit.kpiGusts', {}, 'Stoten'))}</span>
+            <strong class="commute-kpi-val mono">${escapeHtml(gustsTxt)}</strong>
+          </div>
+        </div>
+
+        <p class="commute-card-foot">👉 ${escapeHtml(footNote)}</p>
+        ${altTipHtml}
+      </article>
+    `;
+  }
+
   function renderHourlyStrip(forecast, profile, animate = true) {
     const container = document.getElementById('hourly-strip');
     const h = forecast?.hourly;
@@ -134,16 +242,25 @@
     const morningH = Number((profile.route.morningTime || ROUTE_CONFIG.defaultMorningTime).split(':')[0]);
     const eveningH = Number((profile.route.eveningTime || ROUTE_CONFIG.defaultEveningTime).split(':')[0]);
 
-    const startIdx = Math.max(
-      0,
-      h.time.findIndex((t) => new Date(t).getTime() >= nowHourMs - UI_CONFIG.hourlyLookbackHours * 3600 * 1000)
-    );
+    const epochArr = h._epochMs;
+    let startIdx = 0;
+    const minTargetMs = nowHourMs - UI_CONFIG.hourlyLookbackHours * 3600 * 1000;
+    for (let i = 0; i < h.time.length; i++) {
+      const tMs = epochArr ? epochArr[i] : Date.parse(h.time[i]);
+      if (tMs >= minTargetMs) {
+        startIdx = i;
+        break;
+      }
+    }
+
     const slice = [];
     for (let i = startIdx; i < Math.min(h.time.length, startIdx + UI_CONFIG.hourlyStripHours); i++) {
-      const dt = new Date(h.time[i]);
-      const isNow = Math.abs(dt.getTime() - nowHourMs) < 30 * 60 * 1000;
+      const tMs = epochArr ? epochArr[i] : Date.parse(h.time[i]);
+      const dt = new Date(tMs);
+      const isNow = Math.abs(tMs - nowHourMs) < 30 * 60 * 1000;
       const hr = dt.getHours();
-      const isCommute = hr === morningH || hr === eveningH;
+      const isMorning = hr === morningH;
+      const isEvening = hr === eveningH && !isMorning;
       const wmoCode = Number(h.weather_code?.[i] ?? 1);
       const wmo = getWmoInfo(wmoCode);
       const rain = Number(h.precipitation?.[i] ?? 0);
@@ -153,22 +270,25 @@
       let topBadge = '';
       if (isNow) {
         topBadge = `<span class="hour-badge-top nu">${escapeHtml(tr('cockpit.hourlyNow', {}, 'NU'))}</span>`;
-      } else if (isCommute) {
-        const badgeLabel = hr === morningH ? tr('cockpit.hourlyMorning', {}, 'HEEN') : tr('cockpit.hourlyEvening', {}, 'TERUG');
-        topBadge = `<span class="hour-badge-top commute">${escapeHtml(badgeLabel)}</span>`;
+      } else if (isMorning) {
+        topBadge = `<span class="hour-badge-top morning">${escapeHtml(tr('cockpit.hourlyMorning', {}, 'HEEN'))}</span>`;
+      } else if (isEvening) {
+        topBadge = `<span class="hour-badge-top evening">${escapeHtml(tr('cockpit.hourlyEvening', {}, 'TERUG'))}</span>`;
       }
 
       let precipHtml = '';
       if (rain >= 0.05) {
         precipHtml = `<span class="hour-precip mono">💧 ${fmtNum(rain, 1)}m</span>`;
-      } else if (rainProb > 0 || wmoCode >= 2) {
-        precipHtml = '<span class="hour-precip muted mono">⛅ 0m</span>';
+      } else if (rainProb > 0) {
+        precipHtml = `<span class="hour-precip muted mono">🌦️ ${Math.round(rainProb)}%</span>`;
       } else {
         precipHtml = '<span class="hour-precip muted mono">☀️ 0%</span>';
       }
 
+      const markCls = isNow ? 'now' : isMorning ? 'morning-mark' : isEvening ? 'evening-mark' : '';
+
       slice.push(`
-        <div class="hour-pill ${isNow ? 'now' : ''} ${isCommute ? 'commute-mark' : ''}">
+        <div class="hour-pill ${markCls}">
           ${topBadge}
           <span class="hour-time mono">${timeStr}</span>
           <span class="hour-icon" title="${escapeHtml(wmo.label)}">${wmo.emoji}</span>
@@ -235,11 +355,11 @@
             <strong>${escapeHtml(dayName)}</strong>
             <span class="daily-weather-icon" title="${escapeHtml(wmo.label)}">${wmo.emoji}</span>
             <div class="temp-range-cell">
-              <span class="mono" style="text-align:right; color:var(--md-sys-color-on-surface-variant);">${Math.round(tMin)}°</span>
+              <span class="mono text-right text-muted">${Math.round(tMin)}°</span>
               <div class="temp-range-track">
                 <div class="temp-range-fill ${animate ? 'bar-animate' : ''}" style="left:${leftPct.toFixed(1)}%; width:${Math.min(100 - leftPct, widthPct).toFixed(1)}%;"></div>
               </div>
-              <span class="mono" style="font-weight:700;">${Math.round(tMax)}°</span>
+              <span class="mono fw-bold">${Math.round(tMax)}°</span>
             </div>
             <span class="daily-rain status-badge ${rain >= 0.1 ? 'status-blue' : 'status-neutral'} mono">
               ${rain >= 0.1 ? `💧 ${fmtNum(rain, 1)} mm` : '☀️ 0%'}
@@ -257,10 +377,18 @@
 
     renderGlobalChrome(ctx);
     const dateLabel = fmtDate(targetDate, 'dayLong');
+    const kmhUnit = tr('cockpit.unitKmh', {}, 'km/u');
+    const kmUnit = tr('cockpit.unitKm', {}, 'km');
 
     animateHeroScore(score, animate);
     const dayWord = dayMode === 'next_workday' ? tr('cockpit.dayNextWorkday', {}, 'VOLGENDE WERKDAG') : tr('cockpit.dayToday', {}, 'VANDAAG');
     document.getElementById('hero-day-label').textContent = `${dayWord} · ${dateLabel.toUpperCase()}`;
+
+    const heroRouteMetaEl = document.getElementById('hero-route-meta');
+    if (heroRouteMetaEl) {
+      heroRouteMetaEl.textContent = `${profile.route.origin.name} → ${profile.route.destination.name} · ~${fmtNum(morningTrip.distanceKm, 0)} ${kmUnit}`;
+    }
+
     document.getElementById('hero-verdict-headline').textContent = verdictMeta.headline;
 
     const wp = weakestTrip?.weakestCheckpoint;
@@ -277,26 +405,17 @@
     document.getElementById('hero-verdict-summary').textContent = summaryText;
 
     const hidePoints = Boolean(ctx.state?.settings?.hideIntermediateScores);
-    const formatScorePill = (trip) =>
-      hidePoints ? verdictLabel(trip.verdict) : tr('cockpit.scorePts', { score: trip.score }, `${trip.score} pt`);
 
-    document.getElementById('hero-trip-pills').innerHTML = `
-      <span class="trip-pill">
-        <span>🌅 ${escapeHtml(tr('cockpit.tripMorning', {}, 'Heen'))} ${escapeHtml(morningTrip.departureClock)}</span>
-        <span class="status-badge ${badgeClass(morningTrip.verdict)} mono">${escapeHtml(formatScorePill(morningTrip))}</span>
-      </span>
-      <span class="trip-pill">
-        <span>🌆 ${escapeHtml(tr('cockpit.tripEvening', {}, 'Terug'))} ${escapeHtml(eveningTrip.departureClock)}</span>
-        <span class="status-badge ${badgeClass(eveningTrip.verdict)} mono">${escapeHtml(formatScorePill(eveningTrip))}</span>
-      </span>
-      <span class="trip-pill">
-        <span>🏍️ ${escapeHtml(displayName(profile.garage.motorcycle.name))}</span>
-        <span class="mono">${escapeHtml(tr('cockpit.perDay', { eur: fmtEur(fuelComparison.moto.roundTripCost) }, `${fmtEur(fuelComparison.moto.roundTripCost)}/dag`))}</span>
-      </span>
-    `;
+    // Prominent Morning & Evening Commute Cards
+    const tripsGridEl = document.getElementById('cockpit-trips-grid');
+    if (tripsGridEl) {
+      tripsGridEl.innerHTML = [
+        renderCommuteHeroCard(morningTrip, 'morning', targetDate, hidePoints, kmhUnit),
+        renderCommuteHeroCard(eveningTrip, 'evening', targetDate, hidePoints, kmhUnit),
+      ].join('');
+    }
 
-    const kmhUnit = tr('cockpit.unitKmh', {}, 'km/u');
-    const kmUnit = tr('cockpit.unitKm', {}, 'km');
+    // 4 Safety Meters
     const maxGusts = Math.max(morningTrip.summary.maxGustsKmh, eveningTrip.summary.maxGustsKmh);
     const maxCross = Math.max(morningTrip.summary.maxCrosswindKmh, eveningTrip.summary.maxCrosswindKmh);
     const bft = kmhToBeaufort(maxGusts);
@@ -312,7 +431,7 @@
           ? 'var(--m3-status-red-main)'
           : windLevel === 'yellow'
             ? 'var(--m3-status-yellow-main)'
-            : 'linear-gradient(90deg, var(--m3-status-green-main), var(--md-sys-color-tertiary))';
+            : 'var(--grip-bar-blue)';
       triggerBarFill(barWind, animate);
     }
     document.getElementById('detail-wind').textContent = tr(
@@ -341,7 +460,7 @@
         ? 'var(--m3-status-red-main)'
         : gripLevel === 'yellow'
           ? 'var(--m3-status-yellow-main)'
-          : 'var(--m3-status-green-main)';
+          : 'var(--grip-bar-green)';
     triggerBarFill(barGrip, animate);
     document.getElementById('detail-grip').textContent = gripLabel;
 
@@ -363,7 +482,7 @@
           ? 'var(--m3-status-red-main)'
           : rainLevel === 'yellow'
             ? 'var(--m3-status-yellow-main)'
-            : 'linear-gradient(90deg, var(--md-sys-color-primary), var(--md-sys-color-tertiary))';
+            : 'var(--grip-bar-blue)';
       triggerBarFill(barRain, animate);
     }
     const i18nInst = getI18n();
@@ -390,13 +509,14 @@
           ? 'var(--m3-status-red-main)'
           : tempLevel === 'yellow'
             ? 'var(--m3-status-yellow-main)'
-            : 'linear-gradient(90deg, var(--md-sys-color-secondary), var(--md-sys-color-tertiary))';
+            : 'var(--grip-bar-blue)';
       triggerBarFill(barTemp, animate);
     }
     document.getElementById('detail-temp').textContent = hasGlare
       ? tr('cockpit.tempSolarDetail', {}, '☀️ Laagstaande zon op route')
       : tr('cockpit.tempApparentDetail', { temp: fmtNum(minApp, 1) }, `Gevoelstemp tot ${fmtNum(minApp, 1)} °C`);
 
+    // Personal Gear Advice Card
     const req = gearAdvice?.requirementSummary;
     const gearItems = Array.isArray(gearAdvice?.items) ? gearAdvice.items : Array.isArray(gearAdvice) ? gearAdvice : [];
     const mainGear = gearItems.filter((g) => !g.isAccessory);
@@ -413,11 +533,11 @@
               : tr('cockpit.closetMissing', {}, 'Ontbreekt');
         bannerEl.innerHTML = `
           <div class="gear-requirement-banner ${escapeHtml(req.closetStatus)}">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-              <strong style="font-size:0.88rem;">${escapeHtml(req.weatherHeadline)}</strong>
+            <div class="flex-row-between">
+              <strong class="text-md">${escapeHtml(req.weatherHeadline)}</strong>
               <span class="status-badge ${badgeClass(req.closetStatus)}">${escapeHtml(closetBadgeLabel)}</span>
             </div>
-            <div style="font-size:0.8rem; color:var(--md-sys-color-on-surface-variant);">${escapeHtml(req.closetVerdict)}</div>
+            <div class="text-sm text-muted">${escapeHtml(req.closetVerdict)}</div>
             ${
               gearAdvice.splitNotice
                 ? `<div class="gear-split-notice">↔️ ${escapeHtml(gearAdvice.splitNotice)}</div>`
@@ -471,6 +591,7 @@
       }
     }
 
+    // Current Weather & Fuel Comparison Card
     const cur = originForecast?.current || {};
     const curWmo = getWmoInfo(cur.weather_code ?? 1);
     const curHourVis = originForecast?.hourly?.visibility?.[0];
@@ -482,52 +603,10 @@
       `${profile.route.origin.name} nu · ${effectivePrices.modeLabel}`
     );
 
-    const dryShort = tr('wardrobeEngine.expDryShort', {}, 'Droog');
-    const renderLegMini = (dirLabel, emoji, trip) => `
-      <div class="commute-leg-card">
-        <div class="commute-leg-top">
-          <span>${emoji} ${escapeHtml(dirLabel)} <span class="mono">${escapeHtml(trip.departureClock)}</span></span>
-          <span class="status-badge ${badgeClass(trip.verdict)} mono">${escapeHtml(formatScorePill(trip))}</span>
-        </div>
-        <div class="commute-leg-detail">
-          <strong class="mono">${fmtNum(trip.summary.minTemp, 0)}–${fmtNum(trip.summary.maxTemp, 0)} °C</strong>
-          <span>· ${escapeHtml(trip.rainExposure?.shortLabel || dryShort)}${trip.summary.maxRainMm >= 0.1 ? ` (${fmtNum(trip.summary.maxRainMm, 1)} mm)` : ''}</span>
-        </div>
-      </div>
-    `;
-
-    const mAlt = (morningTrip.alternatives || []).find((a) => a.bestAlternative && a.shiftMin !== 0);
-    const eAlt = (eveningTrip.alternatives || []).find((a) => a.bestAlternative && a.shiftMin !== 0);
-    let bestAltEntry = null;
-    if (weakestTrip?.direction === 'evening') {
-      if (eAlt) bestAltEntry = { dir: 'evening', alt: eAlt };
-      else if (mAlt) bestAltEntry = { dir: 'morning', alt: mAlt };
-    } else {
-      if (mAlt) bestAltEntry = { dir: 'morning', alt: mAlt };
-      else if (eAlt) bestAltEntry = { dir: 'evening', alt: eAlt };
-    }
-
     const motoCheaper = fuelComparison.dailyDiff >= 0;
     const savingsText = motoCheaper
       ? tr('cockpit.motoCheaper', { eur: fmtEur(fuelComparison.dailyDiff, 2) }, `Motor ${fmtEur(fuelComparison.dailyDiff, 2)}/dag goedkoper`)
       : tr('cockpit.carCheaper', { eur: fmtEur(Math.abs(fuelComparison.dailyDiff), 2) }, `Auto ${fmtEur(Math.abs(fuelComparison.dailyDiff), 2)}/dag goedkoper`);
-
-    const altTipHtml = bestAltEntry
-      ? `<button class="cockpit-alt-tip" type="button" data-cockpit-apply-alt="${bestAltEntry.dir}:${Number(bestAltEntry.alt.shiftMin)}">
-           <span>💡 ${escapeHtml(
-             tr(
-               'cockpit.altTip',
-               {
-                 dir: bestAltEntry.dir === 'morning' ? tr('cockpit.altDirMorning', {}, 'heen') : tr('cockpit.altDirEvening', {}, 'terug'),
-                 time: bestAltEntry.alt.clockTime,
-                 label: bestAltEntry.alt.label,
-               },
-               `Tip: vertrek ${bestAltEntry.dir === 'morning' ? 'heen' : 'terug'} om ${bestAltEntry.alt.clockTime} (${bestAltEntry.alt.label}) voor een betere rit`
-             )
-           )}</span>
-           <span style="font-weight:800;">${escapeHtml(tr('cockpit.applyAlt', {}, 'Pas aan →'))}</span>
-         </button>`
-      : '';
 
     document.getElementById('cockpit-live-fuel-wrap').innerHTML = `
       <div class="live-weather-hero">
@@ -535,7 +614,7 @@
           <span class="live-weather-emoji" aria-hidden="true">${curWmo.emoji}</span>
           <div>
             <div class="m3-display-kpi mono">${fmtNum(curTempVal, 1)} °C</div>
-            <div style="font-size:0.78rem; color:var(--md-sys-color-on-surface-variant);">
+            <div class="text-xs text-muted">
               ${escapeHtml(curWmo.label)} · ${escapeHtml(tr('cockpit.feelsLikeInline', {}, 'Gevoel'))} <strong class="mono">${fmtNum(curAppVal, 0)} °C</strong>
             </div>
           </div>
@@ -552,17 +631,9 @@
         </div>
       </div>
 
-      <div class="commute-compare-panel">
-        <div class="commute-leg-grid">
-          ${renderLegMini(tr('cockpit.tripMorning', {}, 'Heen'), '🌅', morningTrip)}
-          ${renderLegMini(tr('cockpit.tripEvening', {}, 'Terug'), '🌆', eveningTrip)}
-        </div>
-        ${altTipHtml}
-      </div>
-
       <div class="cockpit-fuel-panel">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-          <span style="font-weight:700; font-size:0.86rem;">⛽ ${escapeHtml(effectivePrices.modeLabel)}</span>
+        <div class="flex-row-between">
+          <span class="fw-bold text-md">⛽ ${escapeHtml(effectivePrices.modeLabel)}</span>
           <span class="status-badge ${motoCheaper ? 'status-green' : 'status-yellow'} mono">${escapeHtml(savingsText)}</span>
         </div>
         <div class="cockpit-fuel-grid">
@@ -584,7 +655,6 @@
     renderHourlyStrip(originForecast, profile, animate);
     renderDailyForecast(originForecast, profile, animate, hidePoints);
     if (animate) {
-      getExpressive()?.animateContainerChildren(document.getElementById('hero-trip-pills'), '.trip-pill');
       getExpressive()?.animateContainerChildren(document.getElementById('cockpit-gear-list'), '.gear-row');
     }
   }
@@ -609,42 +679,42 @@
       : tr('cockpit.scorePts', { score: dayScore.eveningTrip.score }, `${dayScore.eveningTrip.score} pt`);
 
     document.getElementById('simple-hero-content').innerHTML = `
-      <div style="display:flex; align-items:center; justify-content:space-between; gap:24px; flex-wrap:wrap;">
+      <div class="simple-hero-top">
         <div>
-          <div style="font-size:0.9rem; font-weight:800; letter-spacing:0.08em; text-transform:uppercase; opacity:0.8;">${escapeHtml(tr('simple.scoreLabel', {}, 'Grip Score'))}</div>
-          <div class="simple-hero-score mono">${dayScore.score}<span style="font-size:0.32em; opacity:0.7;">/100</span></div>
+          <div class="simple-score-eyebrow">${escapeHtml(tr('simple.scoreLabel', {}, 'Grip Score'))}</div>
+          <div class="simple-hero-score mono">${dayScore.score}<span class="simple-score-denom">/100</span></div>
         </div>
-        <div style="flex:1; min-width:240px;">
+        <div class="simple-headline-col">
           <h2 class="simple-hero-headline">${escapeHtml(dayScore.verdictMeta.headline)}</h2>
-          <p style="font-size:1.05rem; margin-top:8px;">${escapeHtml(dayScore.verdictMeta.subline)}</p>
+          <p class="simple-hero-sub">${escapeHtml(dayScore.verdictMeta.subline)}</p>
         </div>
       </div>
 
-      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px;">
+      <div class="simple-kpi-grid">
         <div class="m3-card elevated">
           <strong>${escapeHtml(tr('simple.morningTitle', { time: dayScore.morningTrip.departureClock }, `Heenrit (${dayScore.morningTrip.departureClock})`))}</strong>
-          <div class="mono" style="font-size:1.4rem; font-weight:800;">${escapeHtml(morningScore)} · ${fmtNum(dayScore.morningTrip.summary.maxRainMm, 1)} mm</div>
+          <div class="simple-kpi-val mono">${escapeHtml(morningScore)} · ${fmtNum(dayScore.morningTrip.summary.maxRainMm, 1)} mm</div>
           <span class="card-subtitle">${escapeHtml(tr('simple.minGustStats', { temp: fmtNum(dayScore.morningTrip.summary.minTemp, 1), gusts: Math.round(dayScore.morningTrip.summary.maxGustsKmh) }, `Min ${fmtNum(dayScore.morningTrip.summary.minTemp, 1)} °C · Stoot ${Math.round(dayScore.morningTrip.summary.maxGustsKmh)} ${kmhUnit}`))}</span>
         </div>
         <div class="m3-card elevated">
           <strong>${escapeHtml(tr('simple.eveningTitle', { time: dayScore.eveningTrip.departureClock }, `Terugrit (${dayScore.eveningTrip.departureClock})`))}</strong>
-          <div class="mono" style="font-size:1.4rem; font-weight:800;">${escapeHtml(eveningScore)} · ${fmtNum(dayScore.eveningTrip.summary.maxRainMm, 1)} mm</div>
+          <div class="simple-kpi-val mono">${escapeHtml(eveningScore)} · ${fmtNum(dayScore.eveningTrip.summary.maxRainMm, 1)} mm</div>
           <span class="card-subtitle">${escapeHtml(tr('simple.minGustStats', { temp: fmtNum(dayScore.eveningTrip.summary.minTemp, 1), gusts: Math.round(dayScore.eveningTrip.summary.maxGustsKmh) }, `Min ${fmtNum(dayScore.eveningTrip.summary.minTemp, 1)} °C · Stoot ${Math.round(dayScore.eveningTrip.summary.maxGustsKmh)} ${kmhUnit}`))}</span>
         </div>
         <div class="m3-card elevated">
           <strong>${escapeHtml(tr('simple.weakestTitle', {}, 'Zwakste 15m punt'))}</strong>
-          <div style="font-size:1.05rem; font-weight:800;">${wp ? `${escapeHtml(wp.clockTime)} (${escapeHtml(wp.areaLabel)})` : '--'}</div>
+          <div class="text-lg fw-extrabold">${wp ? `${escapeHtml(wp.clockTime)} (${escapeHtml(wp.areaLabel)})` : '--'}</div>
           <span class="card-subtitle">${escapeHtml(tr('simple.gripTripCost', { pct: dayScore.weakestTrip.summary.minGripPercent, cost: fmtEur(fuelComparison.moto.roundTripCost) }, `Grip ${dayScore.weakestTrip.summary.minGripPercent}% · Ritkosten ${fmtEur(fuelComparison.moto.roundTripCost)}/dag`))}</span>
         </div>
       </div>
 
-      <div style="display:flex; flex-direction:column; gap:8px;">
+      <div class="flex-col-sm">
         ${
           dayScore.gearAdvice?.requirementSummary
-            ? `<div style="font-size:0.88rem; font-weight:700;">🧥 ${escapeHtml(dayScore.gearAdvice.requirementSummary.weatherHeadline)} · ${escapeHtml(dayScore.gearAdvice.requirementSummary.closetVerdict)}</div>`
+            ? `<div class="text-md fw-bold">🧥 ${escapeHtml(dayScore.gearAdvice.requirementSummary.weatherHeadline)} · ${escapeHtml(dayScore.gearAdvice.requirementSummary.closetVerdict)}</div>`
             : ''
         }
-        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        <div class="flex-row-wrap">
           ${(dayScore.gearAdvice?.items || [])
             .map((g) => `<span class="trip-pill">${g.emoji} ${escapeHtml(g.title)}</span>`)
             .join('')}

@@ -1,25 +1,27 @@
 <!DOCTYPE html>
-<html lang="nl" data-theme="light" data-verdict="neutral">
+<html lang="nl" data-theme="light" data-theme-pack="liquid-glass" data-verdict="neutral">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="color-scheme" content="light dark" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <meta name="theme-color" content="#f6faff" />
-  <meta name="description" content="Grip - Ride Or Die — Material Design 3 Expressive motorweer, 15-minuten woon-werk routeanalyse, persoonlijke kledingkast, profielen en brandstofvergelijker." />
+  <meta name="theme-color" content="#eef4fb" />
+  <meta name="description" content="Grip - Ride Or Die — Motorweer, 15-minuten woon-werk routeanalyse, persoonlijke kledingkast, profielen en brandstofvergelijker." />
   <title>⛅ Grip - Ride Or Die 🏍️ Motorweer</title>
   <link id="app-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23fde047'/%3E%3Cstop offset='100%25' stop-color='%23f97316'/%3E%3C/linearGradient%3E%3ClinearGradient id='c' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffffff'/%3E%3Cstop offset='100%25' stop-color='%23dbeafe'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='23' cy='24' r='14' fill='url(%23s)'/%3E%3Cpath d='M20 52h26a11.5 11.5 0 0 0 1.3-22.9A15 15 0 0 0 19 31.5 10.5 10.5 0 0 0 20 52z' fill='url(%23c)' stroke='%2393c5fd' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&family=Roboto+Flex:opsz,wdth,wght,GRAD@8..144,25..151,100..1000,-200..150&display=swap" rel="stylesheet" referrerpolicy="no-referrer" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&display=swap" rel="stylesheet" referrerpolicy="no-referrer" />
   <script>
     try {
       const raw = localStorage.getItem('grip_ride_or_die_v2');
-      const theme = raw ? JSON.parse(raw)?.settings?.theme : 'light';
+      const settings = raw ? JSON.parse(raw)?.settings : null;
+      const theme = settings?.theme || 'light';
       const resolved = theme === 'auto'
         ? (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
         : (theme === 'dark' ? 'dark' : 'light');
       document.documentElement.dataset.theme = resolved;
+      document.documentElement.dataset.themePack = settings?.themePack === 'm3' ? 'm3' : 'liquid-glass';
     } catch {}
   </script>
   <link rel="stylesheet" href="./css/m3-tokens.css" />
@@ -28,10 +30,10 @@
 <body>
   <a class="skip-link visually-hidden" href="#main-content" data-i18n="nav.skipToContent">Ga naar hoofdinhoud</a>
   <div class="app-shell">
-    <!-- M3 Navigation Rail (Desktop / Tablet) -->
+    <!-- Navigation Rail (Desktop / Tablet) -->
     <aside class="m3-nav-rail" data-i18n-aria="nav.railAria" aria-label="Hoofdnavigatie">
       <button class="brand-fab" id="brand-home-btn" type="button" data-i18n-title="brand.title" data-i18n-aria="brand.homeAria" title="Grip - Ride Or Die" aria-label="Grip - Ride Or Die, terug naar Cockpit">
-        <img src="./assets/grip-logo.svg" data-i18n-alt="brand.logoAlt" alt="Grip logo" class="brand-logo-img" width="56" height="56" />
+        <img src="./assets/grip-logo.svg" data-i18n-alt="brand.logoAlt" alt="Grip logo" class="brand-logo-img" width="52" height="52" />
       </button>
 
       <nav class="nav-items" id="rail-nav">
@@ -72,14 +74,17 @@
       <header class="m3-top-bar">
         <div class="top-bar-left">
           <button class="mobile-brand-btn" id="mobile-brand-home-btn" type="button" data-i18n-title="brand.title" data-i18n-aria="brand.homeAria" title="Grip - Ride Or Die" aria-label="Grip - Ride Or Die, terug naar Cockpit">
-            <img src="./assets/grip-logo.svg" data-i18n-alt="brand.logoAlt" alt="Grip logo" class="brand-logo-img" width="44" height="44" />
+            <img src="./assets/grip-logo.svg" data-i18n-alt="brand.logoAlt" alt="Grip logo" class="brand-logo-img" width="42" height="42" />
           </button>
           <div class="app-title-wrap">
             <h1>
               <span>Grip</span>
               <span class="app-title-badge" data-i18n="brand.subtitle">Ride Or Die</span>
             </h1>
-            <p class="top-subtitle" id="top-route-subtitle" data-i18n="topbar.loading">Route en weersvoorspelling laden...</p>
+            <div class="top-route-row">
+              <p class="top-subtitle" id="top-route-subtitle" data-i18n="topbar.loading">Route en weersvoorspelling laden...</p>
+              <button class="top-swap-btn" id="btn-swap-top" type="button" data-i18n="topbar.swapBtn" data-i18n-title="topbar.swapTitle" title="Draai vertrek en bestemming om">⇄ Wissel</button>
+            </div>
           </div>
         </div>
 
@@ -95,24 +100,20 @@
           </button>
 
           <button class="icon-btn tonal" id="btn-refresh-all" type="button" data-i18n-title="topbar.refreshTitle" data-i18n-aria="topbar.refreshTitle" title="Ververs weer-, route- en brandstofdata" aria-label="Ververs weer-, route- en brandstofdata" data-icon="refresh"></button>
-          <button class="icon-btn tonal" id="btn-simple-top" type="button" data-i18n-title="nav.simpleTitle" data-i18n-aria="nav.simpleTitle" title="Stuur- / kioskmodus" aria-label="Stuur- / kioskmodus (#simple)" data-icon="speed"></button>
-          <button class="icon-btn tonal" id="btn-settings-top" type="button" data-nav="settings" data-i18n-title="nav.settingsTitle" data-i18n-aria="nav.settingsTitle" title="Instellingen" aria-label="Instellingen" data-icon="settings"></button>
-          <button class="icon-btn tonal" id="btn-score-info-top" type="button" data-nav="guide" data-i18n-title="nav.guideTopTitle" data-i18n-aria="nav.guideTopTitle" title="Uitleg, documentatie en score-opbouw" aria-label="Uitleg, documentatie en score-opbouw" data-icon="info"></button>
+          <button class="icon-btn tonal mobile-only-action" id="btn-simple-top" type="button" data-i18n-title="nav.simpleTitle" data-i18n-aria="nav.simpleTitle" title="Stuur- / kioskmodus" aria-label="Stuur- / kioskmodus (#simple)" data-icon="speed"></button>
+          <button class="icon-btn tonal mobile-only-action" id="btn-settings-top" type="button" data-nav="settings" data-i18n-title="nav.settingsTitle" data-i18n-aria="nav.settingsTitle" title="Instellingen" aria-label="Instellingen" data-icon="settings"></button>
+          <button class="icon-btn tonal mobile-only-action" id="btn-score-info-top" type="button" data-nav="guide" data-i18n-title="nav.guideTopTitle" data-i18n-aria="nav.guideTopTitle" title="Uitleg, documentatie en score-opbouw" aria-label="Uitleg, documentatie en score-opbouw" data-icon="info"></button>
         </div>
       </header>
 
       <main class="content-wrap" id="main-content" tabindex="-1">
         <!-- ================================================================
-             VIEW 1: COCKPIT
+             VIEW 1: COCKPIT (Hybride: Verdict -> Ritten -> Meters -> Kast/Live -> Uren -> 7d)
              ================================================================ -->
         <section class="view-panel active" id="view-cockpit" data-view="cockpit">
           <!-- Hero Verdict Banner -->
           <article class="hero-verdict-card" id="hero-verdict-card">
-            <div class="hero-organic-orb hero-organic-orb--a m3-mask-scallop-12" aria-hidden="true"></div>
-            <div class="hero-organic-orb hero-organic-orb--b m3-mask-clover" aria-hidden="true"></div>
-
-            <div class="score-ring-wrap">
-              <div class="score-scallop-bg m3-mask-scallop-8 m3-organic-shape" aria-hidden="true"></div>
+            <div class="score-ring-wrap" id="hero-score-ring-wrap" role="button" tabindex="0" data-i18n-aria="cockpit.btnScoreInfo" aria-label="Score en info">
               <svg class="score-ring-svg" viewBox="0 0 112 112" aria-hidden="true">
                 <circle class="score-ring-bg" cx="56" cy="56" r="48" />
                 <circle class="score-ring-fg" id="hero-score-ring" cx="56" cy="56" r="48" stroke-dasharray="301.59" stroke-dashoffset="301.59" />
@@ -122,14 +123,15 @@
             </div>
 
             <div class="hero-main">
-              <div class="verdict-eyebrow">
-                <span class="status-dot-scallop m3-mask-scallop-8 m3-organic-shape" aria-hidden="true"></span>
-                <span id="hero-day-label">VANDAAG</span>
+              <div class="verdict-eyebrow-row">
+                <div class="verdict-eyebrow">
+                  <span class="status-dot" aria-hidden="true"></span>
+                  <span id="hero-day-label">VANDAAG</span>
+                </div>
+                <span class="verdict-route-meta" id="hero-route-meta"></span>
               </div>
               <h2 class="verdict-headline" id="hero-verdict-headline" tabindex="-1" data-i18n="cockpit.loadingHeadline">Weer en route analyseren...</h2>
               <p class="verdict-summary" id="hero-verdict-summary" data-i18n="cockpit.loadingSummary">Moment geduld, we bekijken je woon-werktraject.</p>
-
-              <div class="hero-trip-pills" id="hero-trip-pills"></div>
             </div>
 
             <div class="hero-actions">
@@ -142,6 +144,9 @@
             </div>
           </article>
 
+          <!-- Prominente Ochtendrit & Avondrit Kaarten -->
+          <section class="commute-trips-grid" id="cockpit-trips-grid" data-i18n-aria="cockpit.tripsAria" aria-label="Ochtendrit en avondrit"></section>
+
           <!-- Veiligheidsmatrix (4 live meters) -->
           <section class="grid-4" id="safety-matrix" data-i18n-aria="cockpit.safetyAria" aria-label="Veiligheidsmatrix">
             <article class="metric-tile">
@@ -151,7 +156,7 @@
               </div>
               <div class="metric-value mono" id="val-wind">-- km/u</div>
               <div class="progress-track slim">
-                <div class="progress-fill" id="bar-wind" style="width: 30%; background: var(--md-sys-color-primary);"></div>
+                <div class="progress-fill" id="bar-wind"></div>
               </div>
               <div class="metric-detail" id="detail-wind" data-i18n="cockpit.windWait">Wachten op route...</div>
             </article>
@@ -163,7 +168,7 @@
               </div>
               <div class="metric-value mono" id="val-grip">--%</div>
               <div class="progress-track slim">
-                <div class="progress-fill" id="bar-grip" style="width: 100%; background: var(--m3-status-green-main);"></div>
+                <div class="progress-fill" id="bar-grip"></div>
               </div>
               <div class="metric-detail" id="detail-grip" data-i18n="cockpit.gripDetailInit">Gripstatus</div>
             </article>
@@ -175,7 +180,7 @@
               </div>
               <div class="metric-value mono" id="val-rain">-- mm</div>
               <div class="progress-track slim">
-                <div class="progress-fill" id="bar-rain" style="width: 10%; background: var(--md-sys-color-tertiary);"></div>
+                <div class="progress-fill" id="bar-rain"></div>
               </div>
               <div class="metric-detail" id="detail-rain" data-i18n="cockpit.rainDetailInit">Corridoranalyse</div>
             </article>
@@ -187,13 +192,13 @@
               </div>
               <div class="metric-value mono" id="val-temp">-- °C</div>
               <div class="progress-track slim">
-                <div class="progress-fill" id="bar-temp" style="width: 50%; background: var(--md-sys-color-secondary);"></div>
+                <div class="progress-fill" id="bar-temp"></div>
               </div>
               <div class="metric-detail" id="detail-temp" data-i18n="cockpit.tempDetailInit">Gevoelstemp en zonnestand</div>
             </article>
           </section>
 
-          <!-- Gear & Live Weer + Rit + Brandstof Samenvatting -->
+          <!-- Persoonlijk Kledingkast-advies & Actueel Weer + Pompkoers -->
           <section class="grid-2 cockpit-mid-grid">
             <article class="m3-card elevated">
               <div class="card-header">
@@ -211,8 +216,8 @@
             <article class="m3-card elevated">
               <div class="card-header">
                 <div>
-                  <h3 class="card-title" data-i18n="cockpit.liveTitle">Actueel weer, rit en pompkoers</h3>
-                  <p class="card-subtitle" id="live-city-subtitle" data-i18n="cockpit.liveSubtitleInit">Vertrekpunt, heen/terug en pompvergelijker</p>
+                  <h3 class="card-title" data-i18n="cockpit.liveTitle">Actueel weer en pompkoers</h3>
+                  <p class="card-subtitle" id="live-city-subtitle" data-i18n="cockpit.liveSubtitleInit">Vertrekpunt en brandstofvergelijker</p>
                 </div>
                 <button class="m3-btn m3-btn-text" id="btn-goto-garage" type="button" data-i18n="cockpit.btnGarage">Garage en kosten</button>
               </div>
@@ -257,7 +262,7 @@
                 <p class="card-subtitle" data-i18n="route.subtitle">Stel thuis, werk, vertrektijden en werkdagen in</p>
               </div>
               <div class="flex-row-wrap">
-                <select class="m3-select" id="route-preset-select" style="width:auto; min-width:210px;" data-i18n-aria="route.presetAria" aria-label="Snelle woon-werkcorridors">
+                <select class="m3-select route-preset-select" id="route-preset-select" data-i18n-aria="route.presetAria" aria-label="Snelle woon-werkcorridors">
                   <option value="" data-i18n="route.presetPlaceholder">Kies snel een NL corridor...</option>
                 </select>
                 <button class="m3-btn m3-btn-tonal" id="btn-swap-route" type="button" data-i18n="route.swapBtn">⇄ Wissel A/B</button>
@@ -269,7 +274,7 @@
                 <label for="input-origin" data-i18n="route.originLabel">Vertrek (Thuis)</label>
                 <div class="flex-row-tight">
                   <input class="m3-input" id="input-origin" type="text" data-i18n-placeholder="route.originPlaceholder" placeholder="Bijv. Utrecht" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="dropdown-origin" />
-                  <button class="icon-btn tonal" id="btn-gps-origin" type="button" data-i18n-title="route.gpsTitle" data-i18n-aria="route.gpsTitle" title="Gebruik huidige GPS-locatie" aria-label="Gebruik huidige GPS-locatie" data-icon="gps" style="height:44px; width:44px; flex-shrink:0;"></button>
+                  <button class="icon-btn tonal icon-btn-field" id="btn-gps-origin" type="button" data-i18n-title="route.gpsTitle" data-i18n-aria="route.gpsTitle" title="Gebruik huidige GPS-locatie" aria-label="Gebruik huidige GPS-locatie" data-icon="gps"></button>
                 </div>
                 <div class="city-dropdown" id="dropdown-origin" role="listbox"></div>
               </div>
@@ -321,11 +326,11 @@
             <div class="timeline-list route-timeline" id="route-checkpoints-list"></div>
           </article>
 
-          <!-- Roadmap note (explicitly deferred map) -->
+          <!-- Roadmap note -->
           <aside class="roadmap-banner">
             <div>
               <strong data-i18n="route.roadmapTitle">Roadmap — interactieve routekaart</strong>
-              <p style="font-size:0.86rem; opacity:0.9;" data-i18n="route.roadmapBody">Een interactieve kaartweergave staat gepland voor een toekomstige update.</p>
+              <p class="text-sm" data-i18n="route.roadmapBody">Een interactieve kaartweergave staat gepland voor een toekomstige update.</p>
             </div>
             <span class="status-badge status-neutral" data-i18n="route.roadmapBadge">Gepland voor later</span>
           </aside>
@@ -335,7 +340,6 @@
              VIEW 3: KLEDINGKAST (REGULIER VS. GORE-TEX & SEIZOENEN)
              ================================================================ -->
         <section class="view-panel" id="view-wardrobe" data-view="wardrobe">
-          <!-- Startpresets, Dekkingsmatrix & Temperatuurgrenzen -->
           <article class="m3-card elevated">
             <div class="card-header">
               <div>
@@ -376,7 +380,6 @@
             </div>
           </article>
 
-          <!-- 4-Zone Inventaris Matrix (Regulier vs Waterdicht / Gore-Tex) -->
           <article class="m3-card">
             <div class="card-header">
               <div>
@@ -387,7 +390,6 @@
             <div class="wardrobe-zones-stack" id="wardrobe-zones-wrap"></div>
           </article>
 
-          <!-- Losse regenoverkleding, warmtelagen & helm-extra's -->
           <article class="m3-card">
             <div class="card-header">
               <div>
@@ -403,7 +405,6 @@
              VIEW 4: GARAGE & BRANDSTOFVERGELIJKER
              ================================================================ -->
         <section class="view-panel" id="view-garage" data-view="garage">
-          <!-- Pompkoers Card -->
           <article class="m3-card elevated">
             <div class="card-header">
               <div>
@@ -423,13 +424,11 @@
             <div class="fuel-kpi-grid" id="fuel-liter-prices-grid"></div>
           </article>
 
-          <!-- Garage: Motor vs Auto -->
           <section class="grid-2">
             <article class="m3-card elevated" id="garage-moto-card"></article>
             <article class="m3-card elevated" id="garage-car-card"></article>
           </section>
 
-          <!-- Vergelijking & Besparing -->
           <article class="m3-card">
             <div class="card-header">
               <div>
@@ -438,7 +437,7 @@
               </div>
             </div>
 
-            <div class="grid-2" style="margin-bottom:4px;">
+            <div class="grid-2 mb-xs">
               <div class="m3-slider-row">
                 <div class="m3-slider-header">
                   <span data-i18n="garage.workdaysLabel">Werkdagen naar locatie per week</span>
@@ -458,7 +457,6 @@
             <div class="fuel-kpi-grid" id="fuel-comparison-cards"></div>
           </article>
 
-          <!-- 30 / 90 Dagen SVG Prijsgrafiek -->
           <article class="m3-card">
             <div class="card-header">
               <div>
@@ -478,7 +476,6 @@
              VIEW 5: PROFIELEN, KLEDINGKAST & BACKUP
              ================================================================ -->
         <section class="view-panel" id="view-profiles" data-view="profiles">
-          <!-- Profielen & Backup -->
           <article class="m3-card elevated">
             <div class="card-header">
               <div>
@@ -488,7 +485,7 @@
               <div class="flex-row-wrap">
                 <button class="m3-btn m3-btn-filled" id="btn-new-profile" type="button" data-i18n="profiles.newBtn">+ Nieuw profiel</button>
                 <button class="m3-btn m3-btn-tonal" id="btn-export-backup" type="button" data-i18n="profiles.exportBtn">Back-up exporteren (.json)</button>
-                <label class="m3-btn m3-btn-outlined" for="input-import-backup" style="cursor:pointer;">
+                <label class="m3-btn m3-btn-outlined pointer-label" for="input-import-backup">
                   <span data-i18n="profiles.importBtn">Back-up importeren</span>
                   <input id="input-import-backup" type="file" accept=".json,application/json" hidden />
                 </label>
@@ -509,7 +506,6 @@
             </div>
           </article>
 
-          <!-- Kledingkast Samenvatting (gekoppeld aan tabblad Kledingkast) -->
           <article class="m3-card" id="profile-wardrobe-summary-card">
             <div class="card-header">
               <div>
@@ -521,7 +517,6 @@
             <div id="profile-wardrobe-summary"></div>
           </article>
 
-          <!-- Rijstijl & Persoonlijke Drempels -->
           <article class="m3-card">
             <div class="card-header">
               <div>
@@ -541,7 +536,7 @@
               </div>
             </div>
 
-            <div class="grid-2" style="margin-top:8px;">
+            <div class="grid-2 mt-sm">
               <div class="m3-slider-row">
                 <div class="m3-slider-header">
                   <span data-i18n="profiles.minTempLabel">Persoonlijke minimumtemperatuur</span>
@@ -574,7 +569,7 @@
                 <p class="card-subtitle" data-i18n="settings.langSubtitle">Kies de taal van de interface. Je keuze blijft bewaard op dit apparaat en in je back-up.</p>
               </div>
             </div>
-            <div class="m3-segmented" id="settings-lang-seg" role="group" data-i18n-aria="settings.langAria" aria-label="Taalkeuze" style="align-self:flex-start;">
+            <div class="m3-segmented self-start" id="settings-lang-seg" role="group" data-i18n-aria="settings.langAria" aria-label="Taalkeuze">
               <button class="m3-seg-btn active" type="button" data-lang-choice="nl" aria-pressed="true" lang="nl">🇳🇱 Nederlands</button>
               <button class="m3-seg-btn" type="button" data-lang-choice="en" aria-pressed="false" lang="en">🇬🇧 English</button>
             </div>
@@ -583,17 +578,17 @@
           <article class="m3-card elevated">
             <div class="card-header">
               <div>
-                <h2 class="card-title" data-i18n="settings.appearanceTitle">Uiterlijk en thema</h2>
-                <p class="card-subtitle" data-i18n="settings.appearanceSubtitle">Kies tussen Original of Catppuccin (licht, donker en accentkleur)</p>
+                <h2 class="card-title" data-i18n="settings.appearanceTitle">Uiterlijk en designthema</h2>
+                <p class="card-subtitle" data-i18n="settings.appearanceSubtitle">Kies tussen Liquid Glass (met subtiele licht- en glow-accenten) of zuiver Material Design 3 op het Ride Or Die-kleurenpalet</p>
               </div>
             </div>
 
             <div class="settings-theme-controls">
               <div class="settings-theme-group">
-                <span class="settings-theme-label" data-i18n="settings.packLabel">Themastijl</span>
-                <div class="m3-segmented" id="settings-theme-pack-seg" role="group" data-i18n-aria="settings.packAria" aria-label="Themastijl">
-                  <button class="m3-seg-btn active" type="button" data-theme-pack="original" aria-pressed="true" data-i18n="settings.packOriginal">Original</button>
-                  <button class="m3-seg-btn" type="button" data-theme-pack="catppuccin" aria-pressed="false" data-i18n="settings.packCatppuccin">Catppuccin</button>
+                <span class="settings-theme-label" data-i18n="settings.packLabel">Designtaal</span>
+                <div class="m3-segmented" id="settings-theme-pack-seg" role="group" data-i18n-aria="settings.packAria" aria-label="Designtaal">
+                  <button class="m3-seg-btn active" type="button" data-theme-pack="liquid-glass" aria-pressed="true" data-i18n="settings.packLiquidGlass">✨ Liquid Glass</button>
+                  <button class="m3-seg-btn" type="button" data-theme-pack="m3" aria-pressed="false" data-i18n="settings.packM3">🎨 Material Design 3</button>
                 </div>
               </div>
 
@@ -607,30 +602,8 @@
               </div>
             </div>
 
-            <div class="catppuccin-panel" id="settings-catppuccin-panel" hidden>
-              <div class="settings-theme-group">
-                <span class="settings-theme-label" data-i18n="settings.catppuccinFlavorLabel">Donkere Catppuccin-variant (licht gebruikt Latte)</span>
-                <div class="m3-segmented" id="settings-catppuccin-flavor-seg" role="group" data-i18n-aria="settings.catppuccinFlavorAria" aria-label="Catppuccin donkere variant">
-                  <button class="m3-seg-btn active" type="button" data-catppuccin-flavor="mocha" aria-pressed="true">
-                    <span class="catppuccin-flavor-dot catppuccin-flavor-dot--mocha" aria-hidden="true"></span>
-                    <span>Mocha</span>
-                  </button>
-                  <button class="m3-seg-btn" type="button" data-catppuccin-flavor="macchiato" aria-pressed="false">
-                    <span class="catppuccin-flavor-dot catppuccin-flavor-dot--macchiato" aria-hidden="true"></span>
-                    <span>Macchiato</span>
-                  </button>
-                  <button class="m3-seg-btn" type="button" data-catppuccin-flavor="frappe" aria-pressed="false">
-                    <span class="catppuccin-flavor-dot catppuccin-flavor-dot--frappe" aria-hidden="true"></span>
-                    <span>Frappé</span>
-                  </button>
-                </div>
-                <p class="card-subtitle" data-i18n="settings.catppuccinFlavorHint">In lichte modus wordt automatisch Catppuccin Latte gebruikt; in donkere modus de gekozen variant.</p>
-              </div>
-
-              <div class="settings-theme-group">
-                <span class="settings-theme-label" data-i18n="settings.catppuccinAccentLabel">Accentkleur (Catppuccin Style Guide)</span>
-                <div class="catppuccin-accent-grid" id="settings-catppuccin-accents" role="radiogroup" data-i18n-aria="settings.catppuccinAccentAria" aria-label="Catppuccin accentkleur"></div>
-              </div>
+            <div class="theme-pack-hint" id="settings-theme-pack-hint" data-i18n="settings.hintLiquidGlass">
+              Liquid Glass gebruikt gelaagd matglas, fijne 1px lichtranden en subtiele functionele glows op het dagverdict en je heen- en terugrit.
             </div>
           </article>
 
@@ -707,7 +680,7 @@
     </div>
   </div>
 
-  <!-- M3 Mobile Bottom Navigation Bar -->
+  <!-- Mobile Bottom Navigation Bar -->
   <nav class="m3-bottom-nav" id="mobile-nav" data-i18n-aria="nav.mobileAria" aria-label="Mobiele navigatie">
     <button class="nav-item active" type="button" data-nav="cockpit" aria-current="page">
       <span class="nav-pill" data-icon="dashboard"></span>
@@ -735,8 +708,8 @@
   <section class="simple-overlay" id="simple-overlay" role="dialog" aria-modal="true" tabindex="-1" hidden data-i18n-aria="simple.ariaLabel" aria-label="Stuur- en kioskmodus">
     <div class="flex-row-between">
       <div>
-        <strong style="font-size:1.2rem;" data-i18n="simple.title">Grip - Ride Or Die · Stuurmodus</strong>
-        <span class="card-subtitle" id="simple-route-label" style="margin-left:8px;">--</span>
+        <strong class="simple-top-title" data-i18n="simple.title">Grip - Ride Or Die · Stuurmodus</strong>
+        <span class="card-subtitle simple-top-route" id="simple-route-label">--</span>
       </div>
       <div class="flex-row-wrap">
         <button class="m3-btn m3-btn-tonal" id="btn-simple-day-toggle" type="button" data-i18n="simple.dayToggleBtn">Vandaag / Werkdag</button>
@@ -747,7 +720,7 @@
     <div class="simple-hero" id="simple-hero-content"></div>
   </section>
 
-  <!-- Native M3 Dialog: Kledingstuk Toevoegen / Bewerken -->
+  <!-- Native Dialog: Kledingstuk Toevoegen / Bewerken -->
   <dialog class="m3-dialog" id="wardrobe-item-dialog" closedby="any" aria-labelledby="wardrobe-dialog-title">
     <form class="dialog-inner" id="wardrobe-item-form">
       <div class="dialog-header">

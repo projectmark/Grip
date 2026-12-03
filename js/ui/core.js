@@ -6,7 +6,6 @@
   'use strict';
 
   const {
-    CATPPUCCIN_PALETTES,
     VERDICT_META,
     VALIDATION_BOUNDS,
     WARDROBE_CONFIG,
@@ -170,19 +169,11 @@
     const theme = s.theme || 'light';
     const effectiveMode = theme === 'auto' ? (systemThemeQuery?.matches ? 'dark' : 'light') : theme;
     const isDark = effectiveMode === 'dark';
-    const themePack = s.themePack === 'catppuccin' ? 'catppuccin' : 'original';
-    const catppuccinDarkFlavor = ['mocha', 'macchiato', 'frappe'].includes(s.catppuccinDarkFlavor)
-      ? s.catppuccinDarkFlavor
-      : 'mocha';
-    const catppuccinAccent = CATPPUCCIN_PALETTES?.mocha?.[s.catppuccinAccent] ? s.catppuccinAccent : 'mauve';
-    const catppuccinFlavor = isDark ? catppuccinDarkFlavor : 'latte';
+    const themePack = s.themePack === 'm3' ? 'm3' : 'liquid-glass';
     return {
       theme,
       isDark,
       themePack,
-      catppuccinDarkFlavor,
-      catppuccinAccent,
-      catppuccinFlavor,
     };
   }
 
@@ -191,19 +182,10 @@
     const rootEl = document.documentElement;
     rootEl.setAttribute('data-theme', resolved.isDark ? 'dark' : 'light');
     rootEl.setAttribute('data-theme-pack', resolved.themePack);
-    if (resolved.themePack === 'catppuccin') {
-      rootEl.setAttribute('data-catppuccin-flavor', resolved.catppuccinFlavor);
-      rootEl.setAttribute('data-catppuccin-accent', resolved.catppuccinAccent);
-    } else {
-      rootEl.removeAttribute('data-catppuccin-flavor');
-      rootEl.removeAttribute('data-catppuccin-accent');
-    }
     rootEl.style.colorScheme = resolved.isDark ? 'dark' : 'light';
     getExpressive()?.applyThemePalette({
       isDark: resolved.isDark,
       themePack: resolved.themePack,
-      catppuccinDarkFlavor: resolved.catppuccinDarkFlavor,
-      catppuccinAccent: resolved.catppuccinAccent,
     });
   }
 

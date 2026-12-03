@@ -85,9 +85,9 @@
         return `
         <button class="alt-chip ${alt.shiftMin === 0 ? 'current' : ''} ${alt.bestAlternative ? 'recommended' : ''}"
                 type="button" data-alt-shift="${Number(alt.shiftMin)}" title="${escapeHtml(altTitle)}">
-          <span style="font-weight:700;">${escapeHtml(alt.label)} · ${escapeHtml(alt.clockTime)}</span>
-          <span class="mono" style="font-weight:800;">${escapeHtml(scoreBadge)}</span>
-          ${alt.bestAlternative ? `<span style="font-size:0.68rem; font-weight:800;">${escapeHtml(tr('route.bestAltBadge', {}, '★ Beste optie'))}</span>` : ''}
+          <span class="fw-bold">${escapeHtml(alt.label)} · ${escapeHtml(alt.clockTime)}</span>
+          <span class="mono fw-extrabold">${escapeHtml(scoreBadge)}</span>
+          ${alt.bestAlternative ? `<span class="text-xs fw-extrabold">${escapeHtml(tr('route.bestAltBadge', {}, '★ Beste optie'))}</span>` : ''}
         </button>`;
       })
       .join('');
@@ -112,13 +112,13 @@
             <div class="checkpoint-time-col">
               <span class="checkpoint-clock mono">${escapeHtml(cp.clockTime)}</span>
               <span class="checkpoint-offset">${escapeHtml(tag)} · ${fmtNum(cp.kmAtPoint, 1)} km</span>
-              ${isWeakest ? `<span class="status-badge status-neutral" style="margin-top:4px; font-size:0.68rem;">${escapeHtml(tr('route.cpWeakest', {}, 'Zwakste punt'))}</span>` : ''}
+              ${isWeakest ? `<span class="status-badge status-neutral mt-xs">${escapeHtml(tr('route.cpWeakest', {}, 'Zwakste punt'))}</span>` : ''}
             </div>
 
-            <div style="display:flex; flex-direction:column; gap:8px;">
-              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
-                <strong style="font-size:0.95rem;">${escapeHtml(cp.areaLabel)}</strong>
-                <span style="font-size:0.82rem; color:var(--md-sys-color-on-surface-variant);">
+            <div class="flex-col-sm">
+              <div class="flex-row-between">
+                <strong class="text-md">${escapeHtml(cp.areaLabel)}</strong>
+                <span class="text-sm text-muted">
                   ${wmo.emoji} ${escapeHtml(wmo.label)}
                 </span>
               </div>
@@ -129,7 +129,7 @@
                 <span class="cp-stat">
                   <span class="wind-arrow" style="transform: rotate(${w.windDirDeg}deg);" title="${escapeHtml(tr('route.windDirTitle', { deg: Math.round(w.windDirDeg) }, `Windrichting ${Math.round(w.windDirDeg)}°`))}">↓</span>
                   <span class="mono">${Math.round(w.gustsKmh)} ${escapeHtml(kmhUnit)}</span>
-                  <span style="color:var(--md-sys-color-on-surface-variant);">${escapeHtml(tr('route.cpCrosswind', { kmh: cp.crosswindKmh }, `(zij ${cp.crosswindKmh})`))}</span>
+                  <span class="text-muted">${escapeHtml(tr('route.cpCrosswind', { kmh: cp.crosswindKmh }, `(zij ${cp.crosswindKmh})`))}</span>
                 </span>
                 <span class="cp-stat mono">🛣️ ${escapeHtml(tr('route.cpGrip', { pct: ev.grip.percent }, `Grip ${ev.grip.percent}%`))}</span>
                 ${cp.solarGlare?.hasGlare ? `<span class="status-badge status-yellow">${escapeHtml(tr('route.cpSolar', {}, '☀️ Laagstaande zon'))}</span>` : ''}
@@ -137,21 +137,21 @@
 
               ${
                 ev.deductions.length
-                  ? `<div style="font-size:0.78rem; color:var(--md-sys-color-on-surface-variant);">
+                  ? `<div class="text-xs text-muted">
                        ${ev.deductions.map((d) => `• ${escapeHtml(d.title)}${hidePoints ? '' : ` (${tr('guide.ptsSuffix', { pts: d.points }, `${d.points} pt`)})`}`).join(' &nbsp; ')}
                      </div>`
                   : ''
               }
             </div>
 
-            <div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px;">
+            <div class="flex-end-col">
               ${
                 hidePoints
-                  ? `<span class="status-badge ${badgeClass(ev.verdict)}" style="font-size:0.86rem; padding:6px 14px;">${verdictLabel(ev.verdict)}</span>`
-                  : `<span class="status-badge ${badgeClass(ev.verdict)} mono" style="font-size:0.92rem; padding:6px 14px;">
+                  ? `<span class="status-badge status-badge-lg ${badgeClass(ev.verdict)}">${verdictLabel(ev.verdict)}</span>`
+                  : `<span class="status-badge status-badge-lg ${badgeClass(ev.verdict)} mono">
                        ${ev.score} / 100
                      </span>
-                     <span style="font-size:0.74rem; color:var(--md-sys-color-on-surface-variant);">${verdictLabel(ev.verdict)}</span>`
+                     <span class="text-xs text-muted">${verdictLabel(ev.verdict)}</span>`
               }
             </div>
           </article>
