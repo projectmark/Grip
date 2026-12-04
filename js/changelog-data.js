@@ -16,11 +16,10 @@
       version: '0.1.0-beta',
       date: '2026-12-04',
       stage: 'beta',
-      legacyVersion: '2.4.0',
       nl: {
         title: 'Eerste bètarelease · Dual-theme UI, hybride Cockpit & SemVer',
         summary:
-          'Bundelt de voormalige 2.4.0-iteratie, de UI-verbeteringen van 4 december en de hernummering naar SemVer 2.0.0 met volledig bijgewerkte documentatie en in-app changelog.',
+          'Eerste bètarelease onder SemVer 2.0.0 met twee schakelbare designtalen, vernieuwde hybride Cockpit, uniforme caching, herschreven documentatie en ingebouwde changelog.',
         added: [
           'Eerste bètarelease onder Semantic Versioning 2.0.0 (0.1.0-beta) met formele SemVer-metadata in js/config.js en appVersion in JSON-back-ups.',
           'Twee schakelbare designtalen op het Ride Or Die-palet: Standaard (gelaagd frosted glass, 1px lichtranden en subtiele functionele glows) en zuiver Material Design 3 (matte tonale vlakken en shape-morphing zonder glows), beide in Licht, Automatisch en Donker.',
@@ -31,7 +30,7 @@
         changed: [
           'README.md en de ingebouwde Uitleg volledig herschreven op basis van een volledige code-analyse (inclusief alle drempels, neerslag-/wind-/koude-/hitte-/herfstregels, zonnestand, kledingkastlogica, cache-TTL’s en databronnen).',
           'Uniforme CacheStore (js/cache-store.js) met Europe/Amsterdam-daggrenzen, vooraf geparste Float64Array epoch-timestamps voor kwartier-matching en niet-blokkerend laden van CBS StatLine-pompprijzen.',
-          'Designtaal Liquid Glass hernoemd naar Standaard, frosted glass aangescherpt en Material Design 3-contrast en tonale tokens verbeterd.',
+          'Standaard-thema aangescherpt en Material Design 3-contrast en tonale tokens verbeterd.',
         ],
         fixed: [
           'Randclipping voorkomen bij teruglopende gesegmenteerde knoppenbalken (o.a. op smallere schermen).',
@@ -44,7 +43,7 @@
       en: {
         title: 'First beta release · Dual-theme UI, hybrid Cockpit & SemVer',
         summary:
-          'Consolidates the former 2.4.0 iteration, the December 4 UI polish, and the renumbering to SemVer 2.0.0 with fully rewritten documentation and an in-app changelog.',
+          'First beta release under SemVer 2.0.0 with two switchable design languages, hybrid Cockpit ride cards, unified caching, rewritten documentation, and an in-app changelog.',
         added: [
           'First beta release under Semantic Versioning 2.0.0 (0.1.0-beta) with SemVer metadata in js/config.js and appVersion in JSON backups.',
           'Two switchable design languages on the Ride Or Die palette: Default (layered frosted glass, 1px specular borders, and subtle functional glows) and pure Material Design 3 (high-contrast matte tonal surfaces and shape morphing without glows), both in Light, Automatic, and Dark.',
@@ -55,7 +54,7 @@
         changed: [
           'Completely rewrote README.md and the built-in Guide from a full codebase audit (covering all scoring rules, rain/wind/cold/heat/autumn penalties, solar glare, wardrobe matching, cache TTLs, and data sources).',
           'Unified CacheStore (js/cache-store.js) with Europe/Amsterdam day boundaries, pre-parsed Float64Array epoch timestamps for 15-min slot matching, and non-blocking CBS StatLine fuel fetching.',
-          'Renamed Liquid Glass to Default, refined frosted glass layers, and improved Material Design 3 contrast and tonal tokens.',
+          'Refined the Default theme and improved Material Design 3 contrast and tonal tokens.',
         ],
         fixed: [
           'Prevented border clipping on wrapped segmented button bars.',
@@ -70,7 +69,6 @@
       version: '0.0.5-alpha',
       date: '2026-12-01',
       stage: 'alpha',
-      legacyVersion: '2.3.0',
       nl: {
         title: 'Alpha-testfase · Tweetaligheid, modulaire UI & native motion',
         summary:
@@ -116,7 +114,6 @@
       version: '0.0.4-alpha',
       date: '2026-11-19',
       stage: 'alpha',
-      legacyVersion: '2.2.0',
       nl: {
         title: 'Alpha-testfase · Doorzoekbare Uitleg, Grip-logo & zero-hardcoding',
         summary:
@@ -152,7 +149,6 @@
       version: '0.0.3-alpha',
       date: '2026-11-19',
       stage: 'alpha',
-      legacyVersion: '2.1.0',
       nl: {
         title: 'Alpha-testfase · Kledingkast (Regulier vs. Gore-Tex) & brandstofgrafiek',
         summary:
@@ -188,7 +184,6 @@
       version: '0.0.2-alpha',
       date: '2026-11-18',
       stage: 'alpha',
-      legacyVersion: '2.0.0',
       nl: {
         title: 'Alpha-testfase · Eerste complete v2-webapplicatie zonder build-stap',
         summary:
@@ -218,7 +213,6 @@
       version: '0.0.1-alpha',
       date: '2026-11-18',
       stage: 'alpha',
-      legacyVersion: '1.0.0',
       nl: {
         title: 'Alpha-testfase · Initiële architectuur & puntensysteem',
         summary:

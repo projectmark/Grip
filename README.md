@@ -181,7 +181,7 @@ De `WardrobeEngine` normaliseert uurlijkse data automatisch naar een 15-minuten 
 ## Versiebeheer (SemVer) en changelog
 
 Vanaf **`0.1.0-beta`** gebruikt dit project [Semantic Versioning 2.0.0](https://semver.org/) (`MAJOR.MINOR.PATCH[-prerelease]`):
-- **Alpha-testfase (`0.0.1-alpha` t/m `0.0.5-alpha`):** alle voorgaande iteraties (voorheen intern genummerd als `1.0.0` t/m `2.3.0`) zijn hernummerd naar `0.0.x-alpha`.
+- **Alpha-testfase (`0.0.1-alpha` t/m `0.0.5-alpha`):** alle voorgaande testiteraties vóór de bètafase.
 - **Bètafase (`0.1.0-beta` en verder):**
   - `PATCH` (`0.1.1-beta`): bugfixes en kleine tekstuele of visuele correcties.
   - `MINOR` (`0.2.0-beta`): nieuwe functionaliteiten of uitbreidingen zonder brekende wijzigingen.

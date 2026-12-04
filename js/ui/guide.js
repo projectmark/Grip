@@ -75,12 +75,9 @@
       const stageLabel = isBeta
         ? tr('guide.stageBeta', {}, 'Beta')
         : tr('guide.stageAlpha', {}, 'Alpha');
-      const legacyBadge = rel.legacyVersion
-        ? `<span class="status-badge status-neutral mono">${escapeHtml(tr('guide.changelogFormerly', { legacy: rel.legacyVersion }, `voorheen ${rel.legacyVersion}`))}</span>`
-        : '';
 
       const groupParts = [];
-      const searchParts = [rel.version, rel.date, stageLabel, rel.legacyVersion || '', loc.title, loc.summary];
+      const searchParts = [rel.version, rel.date, stageLabel, loc.title, loc.summary];
       for (const key of ['added', 'changed', 'fixed', 'removed']) {
         const items = loc[key];
         if (!Array.isArray(items) || !items.length) continue;
@@ -106,7 +103,6 @@
               </div>
               <div class="changelog-release-badges">
                 <span class="status-badge ${stageBadgeCls}">${escapeHtml(stageLabel)}</span>
-                ${legacyBadge}
                 <span class="status-badge status-neutral mono">${escapeHtml(rel.date)}</span>
               </div>
             </div>

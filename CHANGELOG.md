@@ -2,7 +2,7 @@
 
 Alle belangrijke wijzigingen in **Grip - Ride Or Die** worden in dit bestand bijgehouden.
 
-Vanaf **`0.1.0-beta`** volgt dit project [Semantic Versioning 2.0.0](https://semver.org/) (`MAJOR.MINOR.PATCH[-prerelease]`) en de structuur van [Keep a Changelog 1.1.0](https://keepachangelog.com/). Alle eerdere iteraties maakten deel uit van de **alpha-testfase** en zijn met terugwerkende kracht hernummerd naar `0.0.1-alpha` t/m `0.0.5-alpha` (met vermelding van hun voormalige interne nummers `1.0.0` t/m `2.3.0`; `0.1.0-beta` bundelt ook de voormalige `2.4.0`-iteratie en de updates van 4 december 2026).
+Vanaf **`0.1.0-beta`** volgt dit project [Semantic Versioning 2.0.0](https://semver.org/) (`MAJOR.MINOR.PATCH[-prerelease]`) en de structuur van [Keep a Changelog 1.1.0](https://keepachangelog.com/). Alle eerdere iteraties maakten deel uit van de **alpha-testfase** (`0.0.1-alpha` t/m `0.0.5-alpha`).
 
 > [!NOTE]
 > Dezelfde changelog is ook direct in de app te lezen en te doorzoeken onder **Uitleg → Changelog en versies** (gevoed vanuit [js/changelog-data.js](js/changelog-data.js) zodat `file://` zonder CORS blijft werken). Werk bij elke release zowel dit bestand als `js/changelog-data.js` en `APP_META.version` in [js/config.js](js/config.js) bij.
@@ -18,7 +18,7 @@ Vanaf **`0.1.0-beta`** volgt dit project [Semantic Versioning 2.0.0](https://sem
 
 ## [0.1.0-beta] — 2026-12-04
 
-*Eerste bètarelease onder SemVer 2.0.0 (bundelt en hernummert voormalige interne iteratie `2.4.0` + updates van 4 december 2026).*
+*Eerste bètarelease onder SemVer 2.0.0.*
 
 ### Toegevoegd
 - **SemVer 2.0.0-versiebeheer:** app-versie bijgewerkt naar `0.1.0-beta` in [js/config.js](js/config.js) (incl. `releaseStage: 'beta'` en `semverSpec: 'SemVer 2.0.0'`) en `appVersion` opgenomen in JSON-back-ups via [js/state.js](js/state.js).
@@ -30,7 +30,7 @@ Vanaf **`0.1.0-beta`** volgt dit project [Semantic Versioning 2.0.0](https://sem
 ### Gewijzigd
 - **Documentatie en ingebouwde uitleg volledig herschreven:** [README.md](README.md) en de *Uitleg*-pagina ([js/ui/guide.js](js/ui/guide.js) + [js/i18n.js](js/i18n.js)) bijgewerkt op basis van een volledige analyse van alle modules, inclusief hitte-/fris-/herfstdrempels, neerslagtiers, zonnestand, zijwind, kledingkast-straffen/bonussen, extra lagen, cache-TTL's en databronnen.
 - **Uniforme `CacheStore` en snellere koude start:** [js/weather-service.js](js/weather-service.js), [js/route-engine.js](js/route-engine.js) en [js/fuel-service.js](js/fuel-service.js) gebruiken nu één gedeelde [js/cache-store.js](js/cache-store.js) met `Europe/Amsterdam`-daggrenzen, vooraf geparste `Float64Array` epoch-timestamps voor kwartier-matching en niet-blokkerend laden van CBS StatLine-pompprijzen.
-- **Standaard-thema en M3-contrast aangescherpt:** de frosted-glass designtaal *Liquid Glass* hernoemd naar *Standaard* en contrast/kleurtokens in [css/m3-tokens.css](css/m3-tokens.css) en [css/styles.css](css/styles.css) verbeterd.
+- **Standaard-thema en Material Design 3-contrast aangescherpt:** gelaagde oppervlakken van het *Standaard*-thema verfijnd en contrast- en kleurtokens voor *Material Design 3* in [css/m3-tokens.css](css/m3-tokens.css) en [css/styles.css](css/styles.css) verbeterd.
 
 ### Opgelost
 - **Randclipping bij knoppenbalken voorkomen:** teruglopende gesegmenteerde knoppenbalken behouden nu hun volledige rand in [css/styles.css](css/styles.css).
@@ -43,7 +43,7 @@ Vanaf **`0.1.0-beta`** volgt dit project [Semantic Versioning 2.0.0](https://sem
 
 ## [0.0.5-alpha] — 2026-12-01
 
-*Alpha-testfase · voorheen intern genummerd als `2.3.0`.*
+*Alpha-testfase.*
 
 ### Toegevoegd
 - **Tweetalige interface (NL standaard / EN):** nieuwe module [js/i18n.js](js/i18n.js) op `window.GRIP.I18n` met volledige woordenboeken voor Nederlands (`nl-NL`) en Engels (`en-GB`), directe hervertaling in het geheugen met nul extra API-calls en opslag in `localStorage` en JSON-back-ups.
@@ -63,7 +63,7 @@ Vanaf **`0.1.0-beta`** volgt dit project [Semantic Versioning 2.0.0](https://sem
 
 ## [0.0.4-alpha] — 2026-11-19
 
-*Alpha-testfase · voorheen intern genummerd als `2.2.0`.*
+*Alpha-testfase.*
 
 ### Toegevoegd
 - **Doorzoekbare Uitleg & Documentatie-pagina:** de voormalige info-modal is vervangen door het volwaardige tabblad *Uitleg* ([js/ui/guide.js](js/ui/guide.js)) met realtime zoekfunctie, categoriefilters, actuele score-opbouw, dynamische drempelwaarden en live databronstatus.
@@ -79,7 +79,7 @@ Vanaf **`0.1.0-beta`** volgt dit project [Semantic Versioning 2.0.0](https://sem
 
 ## [0.0.3-alpha] — 2026-11-19
 
-*Alpha-testfase · voorheen intern genummerd als `2.1.0`.*
+*Alpha-testfase.*
 
 ### Toegevoegd
 - **Dedicated Kledingkast ([js/wardrobe-engine.js](js/wardrobe-engine.js)):** eigen hoofdtabblad met een `3 × 2`-inventarismatrix per zone (*Motorjassen*, *Motorbroeken*, *Handschoenen*, *Laarzen & Schoenen*) om onderscheid te maken tussen reguliere en waterdichte (Gore-Tex) kleding voor zomer, mid-season en winter.
@@ -96,7 +96,7 @@ Vanaf **`0.1.0-beta`** volgt dit project [Semantic Versioning 2.0.0](https://sem
 
 ## [0.0.2-alpha] — 2026-11-18
 
-*Alpha-testfase · voorheen intern genummerd als `2.0.0`.*
+*Alpha-testfase.*
 
 ### Toegevoegd
 - **Serverloze v2-webapplicatie:** interactieve webapplicatie zonder build-stap of backend, direct te openen via `file://` dankzij classic IIFE-modules op `window.GRIP` ([index.html](index.html), [js/app.js](js/app.js)).
@@ -109,7 +109,7 @@ Vanaf **`0.1.0-beta`** volgt dit project [Semantic Versioning 2.0.0](https://sem
 
 ## [0.0.1-alpha] — 2026-11-18
 
-*Alpha-testfase · voorheen intern genummerd als `1.0.0`.*
+*Alpha-testfase.*
 
 ### Toegevoegd
 - **Initiële alpha-architectuur en puntensysteem:** eerste opzet van het motorweer-verkeerslicht (*Ride On* / *Opletten* / *Die Hard Only*) en de rekenregels vastgelegd als uitgangspunt voor de doorontwikkeling.
