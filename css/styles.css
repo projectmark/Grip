@@ -724,8 +724,9 @@ button, input, select {
   display: inline-flex;
   gap: 3px;
   padding: 4px;
+  max-width: 100%;
   border: var(--grip-card-border);
-  border-radius: var(--md-sys-shape-corner-full);
+  border-radius: 21px;
   background: var(--grip-seg-track-bg);
   box-shadow: var(--grip-recessed-shadow);
   backdrop-filter: var(--grip-control-backdrop);
@@ -748,6 +749,7 @@ button, input, select {
   font-size: 0.81rem;
   font-weight: 700;
   line-height: 1;
+  white-space: nowrap;
   color: var(--md-sys-color-on-surface-variant);
   cursor: pointer;
   display: inline-flex;
@@ -3705,6 +3707,11 @@ body.mode-simple .app-shell {
   }
   .m3-top-bar {
     padding: var(--md-space-3) var(--md-space-4);
+  }
+  .m3-seg-btn {
+    padding: 6px 11px;
+    font-size: 0.78rem;
+    gap: 5px;
   }
   .content-wrap {
     padding: var(--md-space-4) var(--md-space-4) 104px;
