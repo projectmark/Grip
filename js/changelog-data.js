@@ -11,7 +11,131 @@
     en: 'Starting from 0.1.0-beta, Grip follows Semantic Versioning 2.0.0 (MAJOR.MINOR.PATCH[-prerelease]) and Keep a Changelog 1.1.0. All prior iterations formed the alpha testing phase and have been renumbered to 0.0.1-alpha through 0.0.5-alpha.',
   });
 
+  /**
+   * Gestandaardiseerde wijzigingstypen (Keep a Changelog 1.1.0 × Grip verkeerslichtkleuren).
+   * - green  (groen)  : Nieuwe functies en uitbreidingen (added)
+   * - orange (oranje) : Wijzigingen en uitfaseringen (changed, deprecated)
+   * - red    (rood)   : Fixes, verwijderingen en beveiliging (fixed, removed, security)
+   */
+  const CHANGE_TYPES = Object.freeze([
+    Object.freeze({
+      key: 'added',
+      tone: 'green',
+      badgeClass: 'status-green',
+      symbol: '+',
+      i18nKey: 'guide.changelogCatAdded',
+      markdownHeading: Object.freeze({ nl: 'Toegevoegd', en: 'Added' }),
+      fallback: Object.freeze({ nl: 'Toegevoegd', en: 'Added' }),
+    }),
+    Object.freeze({
+      key: 'changed',
+      tone: 'orange',
+      badgeClass: 'status-yellow',
+      symbol: '~',
+      i18nKey: 'guide.changelogCatChanged',
+      markdownHeading: Object.freeze({ nl: 'Gewijzigd', en: 'Changed' }),
+      fallback: Object.freeze({ nl: 'Gewijzigd', en: 'Changed' }),
+    }),
+    Object.freeze({
+      key: 'deprecated',
+      tone: 'orange',
+      badgeClass: 'status-yellow',
+      symbol: '!',
+      i18nKey: 'guide.changelogCatDeprecated',
+      markdownHeading: Object.freeze({ nl: 'Verouderd', en: 'Deprecated' }),
+      fallback: Object.freeze({ nl: 'Verouderd', en: 'Deprecated' }),
+    }),
+    Object.freeze({
+      key: 'fixed',
+      tone: 'red',
+      badgeClass: 'status-red',
+      symbol: '✓',
+      i18nKey: 'guide.changelogCatFixed',
+      markdownHeading: Object.freeze({ nl: 'Opgelost', en: 'Fixed' }),
+      fallback: Object.freeze({ nl: 'Opgelost', en: 'Fixed' }),
+    }),
+    Object.freeze({
+      key: 'removed',
+      tone: 'red',
+      badgeClass: 'status-red',
+      symbol: '−',
+      i18nKey: 'guide.changelogCatRemoved',
+      markdownHeading: Object.freeze({ nl: 'Verwijderd', en: 'Removed' }),
+      fallback: Object.freeze({ nl: 'Verwijderd', en: 'Removed' }),
+    }),
+    Object.freeze({
+      key: 'security',
+      tone: 'red',
+      badgeClass: 'status-red',
+      symbol: '⚑',
+      i18nKey: 'guide.changelogCatSecurity',
+      markdownHeading: Object.freeze({ nl: 'Beveiliging', en: 'Security' }),
+      fallback: Object.freeze({ nl: 'Beveiliging', en: 'Security' }),
+    }),
+  ]);
+
+  const CHANGE_TYPE_MAP = Object.freeze(
+    CHANGE_TYPES.reduce((acc, type) => {
+      acc[type.key] = type;
+      return acc;
+    }, {})
+  );
+
+  const RELEASE_STAGES = Object.freeze({
+    stable: Object.freeze({
+      badgeClass: 'status-green',
+      i18nKey: 'guide.stageStable',
+      fallback: Object.freeze({ nl: 'Stabiel', en: 'Stable' }),
+    }),
+    rc: Object.freeze({
+      badgeClass: 'status-tertiary',
+      i18nKey: 'guide.stageRc',
+      fallback: Object.freeze({ nl: 'RC', en: 'RC' }),
+    }),
+    beta: Object.freeze({
+      badgeClass: 'status-blue',
+      i18nKey: 'guide.stageBeta',
+      fallback: Object.freeze({ nl: 'Beta', en: 'Beta' }),
+    }),
+    alpha: Object.freeze({
+      badgeClass: 'status-neutral',
+      i18nKey: 'guide.stageAlpha',
+      fallback: Object.freeze({ nl: 'Alpha', en: 'Alpha' }),
+    }),
+  });
+
   const RELEASES = Object.freeze([
+    {
+      version: '0.2.0-beta',
+      date: '2026-12-04',
+      stage: 'beta',
+      nl: {
+        title: 'Changelog-tijdlijn & gestandaardiseerde groen/oranje/rood labels',
+        summary:
+          'Vernieuwt de in-app changelog tot een verticale release-tijdlijn met centrale Keep a Changelog 1.1.0-standaardisatie op het Grip-verkeerslichtpalet en klikbare typefilters.',
+        added: [
+          'Verticale release-tijdlijn onder Uitleg → Changelog en versies met datum/versie-rail, continue verbindingslijn, release-nodes (Actueel, Beta, Alpha) en compacte overzichtsbadges per release.',
+          'Centrale CHANGE_TYPES-, CHANGE_TYPE_MAP- en RELEASE_STAGES-standaardisatie in js/changelog-data.js (groen: Toegevoegd, oranje: Gewijzigd / Verouderd, rood: Opgelost / Verwijderd / Beveiliging).',
+          'Klikbare typefilter- en legendabalk met aantallen om de tijdlijn direct op wijzigingstype te filteren.',
+        ],
+        changed: [
+          'Gestandaardiseerde groen/oranje/rood labelindeling vastgelegd in GEMINI.md, CHANGELOG.md en README.md voor alle toekomstige releases.',
+        ],
+      },
+      en: {
+        title: 'Changelog timeline & standardized green/orange/red labels',
+        summary:
+          'Transforms the in-app changelog into a vertical release timeline with centralized Keep a Changelog 1.1.0 traffic-light labels and interactive type filter pills.',
+        added: [
+          'Vertical release timeline under Guide → Changelog & Versions featuring a date/version rail, continuous spine, milestone nodes (Latest, Beta, Alpha), and compact per-release stat pills.',
+          'Centralized CHANGE_TYPES, CHANGE_TYPE_MAP, and RELEASE_STAGES standardization in js/changelog-data.js (green: Added, orange: Changed / Deprecated, red: Fixed / Removed / Security).',
+          'Interactive type filter and legend bar with item counts to filter the timeline by change category.',
+        ],
+        changed: [
+          'Documented the standardized green/orange/red changelog label schema across GEMINI.md, CHANGELOG.md, and README.md for future releases.',
+        ],
+      },
+    },
     {
       version: '0.1.1-beta',
       date: '2026-12-04',
@@ -268,6 +392,9 @@
   global.GRIP = global.GRIP || {};
   global.GRIP.Changelog = {
     SEMVER_POLICY,
+    CHANGE_TYPES,
+    CHANGE_TYPE_MAP,
+    RELEASE_STAGES,
     RELEASES,
   };
 })(window);

@@ -64,6 +64,7 @@ const dirtyViews = new Set();
 
 let activeTripTab = 'morning';
 let activeGuideCategory = 'all';
+let activeChangelogType = 'all';
 let guideSearchQuery = '';
 let latestContext = null;
 let refreshTimer = null;
@@ -173,7 +174,11 @@ function renderViewByName(viewName, ctx = latestContext) {
       renderSettingsView(ctx);
       break;
     case 'guide':
-      renderGuideView(ctx, { category: activeGuideCategory, query: guideSearchQuery });
+      renderGuideView(ctx, {
+        category: activeGuideCategory,
+        query: guideSearchQuery,
+        changelogType: activeChangelogType,
+      });
       break;
     default:
       break;
@@ -523,7 +528,12 @@ function setupEventListeners() {
       setActiveView(targetView);
       if (alreadyActive) {
         if (targetView === 'guide' && latestContext) {
-          renderGuideView(latestContext, { category: activeGuideCategory, query: guideSearchQuery, animate: false });
+          renderGuideView(latestContext, {
+            category: activeGuideCategory,
+            query: guideSearchQuery,
+            changelogType: activeChangelogType,
+            animate: false,
+          });
         }
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
@@ -701,7 +711,12 @@ function setupEventListeners() {
     dirtyViews.add('guide');
     setActiveView('guide');
     if (alreadyGuide && latestContext) {
-      renderGuideView(latestContext, { category: activeGuideCategory, query: guideSearchQuery, animate: false });
+      renderGuideView(latestContext, {
+        category: activeGuideCategory,
+        query: guideSearchQuery,
+        changelogType: activeChangelogType,
+        animate: false,
+      });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
@@ -721,7 +736,12 @@ function setupEventListeners() {
   guideSearchInput?.addEventListener('input', (e) => {
     guideSearchQuery = e.target.value;
     if (latestContext) {
-      renderGuideView(latestContext, { category: activeGuideCategory, query: guideSearchQuery, animate: false });
+      renderGuideView(latestContext, {
+        category: activeGuideCategory,
+        query: guideSearchQuery,
+        changelogType: activeChangelogType,
+        animate: false,
+      });
     }
   });
   document.getElementById('btn-guide-search-clear')?.addEventListener('click', () => {
@@ -731,7 +751,11 @@ function setupEventListeners() {
       guideSearchInput.focus();
     }
     if (latestContext) {
-      renderGuideView(latestContext, { category: activeGuideCategory, query: guideSearchQuery });
+      renderGuideView(latestContext, {
+        category: activeGuideCategory,
+        query: guideSearchQuery,
+        changelogType: activeChangelogType,
+      });
     }
   });
   const guideCatBar = document.getElementById('guide-category-bar');
@@ -741,7 +765,11 @@ function setupEventListeners() {
     M3Expressive?.animateStatePulse(tabBtn);
     activeGuideCategory = tabBtn.dataset.guideCategory;
     if (latestContext) {
-      renderGuideView(latestContext, { category: activeGuideCategory, query: guideSearchQuery });
+      renderGuideView(latestContext, {
+        category: activeGuideCategory,
+        query: guideSearchQuery,
+        changelogType: activeChangelogType,
+      });
     }
   });
   guideCatBar?.addEventListener('keydown', (e) => {
@@ -766,9 +794,25 @@ function setupEventListeners() {
     if (action === 'reset-search') {
       guideSearchQuery = '';
       activeGuideCategory = 'all';
+      activeChangelogType = 'all';
       if (guideSearchInput) guideSearchInput.value = '';
       if (latestContext) {
-        renderGuideView(latestContext, { category: activeGuideCategory, query: guideSearchQuery });
+        renderGuideView(latestContext, {
+          category: activeGuideCategory,
+          query: guideSearchQuery,
+          changelogType: activeChangelogType,
+        });
+      }
+    } else if (action === 'changelog-type') {
+      const nextType = actionEl.dataset.changelogType || 'all';
+      activeChangelogType = nextType !== 'all' && activeChangelogType === nextType ? 'all' : nextType;
+      if (latestContext) {
+        renderGuideView(latestContext, {
+          category: activeGuideCategory,
+          query: guideSearchQuery,
+          changelogType: activeChangelogType,
+          animate: false,
+        });
       }
     } else if (action === 'refresh') {
       showSnackbar(tr('msg.refreshing', {}, 'Live KNMI-, route- en CBS-data verversen...'));

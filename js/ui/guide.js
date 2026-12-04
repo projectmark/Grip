@@ -46,10 +46,48 @@
     return String(rawGran || '--');
   }
 
-  function renderChangelogBlocks(lang) {
+  function formatReleaseDate(isoDate) {
+    if (!isoDate) return '';
+    const formatted = fmtDate(`${isoDate}T12:00:00`, 'chartLong');
+    return formatted || isoDate;
+  }
+
+  function renderChangelogBlocks(lang, activeType = 'all') {
     const changelogApi = global.GRIP.Changelog;
     if (!changelogApi?.RELEASES?.length) return [];
 
+    const changeTypes = Array.isArray(changelogApi.CHANGE_TYPES) && changelogApi.CHANGE_TYPES.length
+      ? changelogApi.CHANGE_TYPES
+      : [
+          { key: 'added', tone: 'green', badgeClass: 'status-green', symbol: '+', i18nKey: 'guide.changelogCatAdded', fallback: { nl: 'Toegevoegd', en: 'Added' } },
+          { key: 'changed', tone: 'orange', badgeClass: 'status-yellow', symbol: '~', i18nKey: 'guide.changelogCatChanged', fallback: { nl: 'Gewijzigd', en: 'Changed' } },
+          { key: 'fixed', tone: 'red', badgeClass: 'status-red', symbol: '✓', i18nKey: 'guide.changelogCatFixed', fallback: { nl: 'Opgelost', en: 'Fixed' } },
+          { key: 'removed', tone: 'red', badgeClass: 'status-red', symbol: '−', i18nKey: 'guide.changelogCatRemoved', fallback: { nl: 'Verwijderd', en: 'Removed' } },
+        ];
+    const releaseStages = changelogApi.RELEASE_STAGES || {
+      beta: { badgeClass: 'status-blue', i18nKey: 'guide.stageBeta', fallback: { nl: 'Beta', en: 'Beta' } },
+      alpha: { badgeClass: 'status-neutral', i18nKey: 'guide.stageAlpha', fallback: { nl: 'Alpha', en: 'Alpha' } },
+    };
+
+    const getTypeLabel = (type) => tr(type.i18nKey, {}, type.fallback?.[lang] || type.fallback?.nl || type.key);
+
+    // Tel wijzigingen per gestandaardiseerd type over alle releases voor de legenda/filterbalk
+    const countsByType = {};
+    let totalEntries = 0;
+    for (const type of changeTypes) countsByType[type.key] = 0;
+    for (const rel of changelogApi.RELEASES) {
+      const loc = rel[lang] || rel.nl;
+      if (!loc) continue;
+      for (const type of changeTypes) {
+        const items = loc[type.key];
+        if (Array.isArray(items) && items.length) {
+          countsByType[type.key] += items.length;
+          totalEntries += items.length;
+        }
+      }
+    }
+
+    const normalizedType = countsByType[activeType] > 0 ? activeType : 'all';
     const policyText = changelogApi.SEMVER_POLICY?.[lang] || changelogApi.SEMVER_POLICY?.nl || '';
     const blocks = [];
 
@@ -60,31 +98,106 @@
       });
     }
 
-    const catLabels = {
-      added: tr('guide.changelogCatAdded', {}, 'Toegevoegd'),
-      changed: tr('guide.changelogCatChanged', {}, 'Gewijzigd'),
-      fixed: tr('guide.changelogCatFixed', {}, 'Opgelost'),
-      removed: tr('guide.changelogCatRemoved', {}, 'Verwijderd'),
-    };
+    // Gestandaardiseerde groen / oranje / rood legenda & filterbalk
+    const filterAllLabel = tr('guide.changelogFilterAll', {}, 'Alle wijzigingen');
+    const filterButtons = [
+      `
+        <button
+          class="changelog-filter-pill changelog-tone--neutral ${normalizedType === 'all' ? 'is-active' : ''}"
+          type="button"
+          data-guide-action="changelog-type"
+          data-changelog-type="all"
+          aria-pressed="${normalizedType === 'all' ? 'true' : 'false'}"
+        >
+          <span>${escapeHtml(filterAllLabel)}</span>
+          <span class="changelog-filter-count mono">${totalEntries}</span>
+        </button>
+      `,
+    ];
 
-    for (const rel of changelogApi.RELEASES) {
+    for (const type of changeTypes) {
+      const count = countsByType[type.key] || 0;
+      if (!count) continue;
+      const isSelected = normalizedType === type.key;
+      const label = getTypeLabel(type);
+      filterButtons.push(`
+        <button
+          class="changelog-filter-pill changelog-tone--${escapeHtml(type.tone)} ${isSelected ? 'is-active' : ''}"
+          type="button"
+          data-guide-action="changelog-type"
+          data-changelog-type="${escapeHtml(type.key)}"
+          aria-pressed="${isSelected ? 'true' : 'false'}"
+        >
+          <span class="changelog-type-symbol" aria-hidden="true">${escapeHtml(type.symbol)}</span>
+          <span>${escapeHtml(label)}</span>
+          <span class="changelog-filter-count mono">${count}</span>
+        </button>
+      `);
+    }
+
+    blocks.push({
+      alwaysShow: true,
+      searchText: changeTypes.map((t) => getTypeLabel(t)).join(' ').toLowerCase(),
+      html: `
+        <div class="changelog-filter-bar" role="toolbar" aria-label="${escapeHtml(tr('guide.changelogFilterAria', {}, 'Filter changelog op wijzigingstype'))}">
+          ${filterButtons.join('')}
+        </div>
+      `,
+    });
+
+    const latestLabel = tr('guide.changelogLatest', {}, 'Actueel');
+    const hasExactLatest = changelogApi.RELEASES.some((rel) => rel.version === APP_META.version);
+
+    changelogApi.RELEASES.forEach((rel, idx) => {
       const loc = rel[lang] || rel.nl;
-      if (!loc) continue;
-      const isBeta = rel.stage === 'beta';
-      const stageBadgeCls = isBeta ? 'status-blue' : 'status-neutral';
-      const stageLabel = isBeta
-        ? tr('guide.stageBeta', {}, 'Beta')
-        : tr('guide.stageAlpha', {}, 'Alpha');
+      if (!loc) return;
+
+      const stageKey = rel.stage || 'alpha';
+      const stageMeta = releaseStages[stageKey] || releaseStages.alpha;
+      const stageLabel = tr(
+        stageMeta.i18nKey,
+        {},
+        stageMeta.fallback?.[lang] || stageMeta.fallback?.nl || stageKey
+      );
+      const isLatest = hasExactLatest ? rel.version === APP_META.version : idx === 0;
+      const formattedDate = formatReleaseDate(rel.date);
 
       const groupParts = [];
-      const searchParts = [rel.version, rel.date, stageLabel, loc.title, loc.summary];
-      for (const key of ['added', 'changed', 'fixed', 'removed']) {
-        const items = loc[key];
+      const statPills = [];
+      const searchParts = [
+        rel.version,
+        `v${rel.version}`,
+        rel.date,
+        formattedDate,
+        stageLabel,
+        isLatest ? latestLabel : '',
+        loc.title,
+        loc.summary,
+      ];
+
+      for (const type of changeTypes) {
+        const items = loc[type.key];
         if (!Array.isArray(items) || !items.length) continue;
-        searchParts.push(catLabels[key], ...items);
+        const typeLabel = getTypeLabel(type);
+        statPills.push(`
+          <span
+            class="changelog-mini-pill changelog-tone--${escapeHtml(type.tone)} ${normalizedType === type.key ? 'is-emphasized' : ''}"
+            title="${escapeHtml(`${typeLabel}: ${items.length}`)}"
+          ><span aria-hidden="true">${escapeHtml(type.symbol)}</span>${items.length}</span>
+        `);
+
+        if (normalizedType !== 'all' && normalizedType !== type.key) continue;
+
+        searchParts.push(typeLabel, ...items);
         groupParts.push(`
-          <div class="changelog-group">
-            <span class="changelog-group-title">${escapeHtml(catLabels[key])}</span>
+          <div class="changelog-group changelog-tone--${escapeHtml(type.tone)}">
+            <div class="changelog-group-head">
+              <span class="status-badge ${escapeHtml(type.badgeClass)} changelog-type-badge changelog-tone--${escapeHtml(type.tone)}">
+                <span class="changelog-type-symbol" aria-hidden="true">${escapeHtml(type.symbol)}</span>
+                <span>${escapeHtml(typeLabel)}</span>
+              </span>
+              <span class="changelog-group-count mono">${items.length}</span>
+            </div>
             <ul class="changelog-list">
               ${items.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}
             </ul>
@@ -92,26 +205,48 @@
         `);
       }
 
+      if (!groupParts.length) return;
+
       blocks.push({
+        isTimeline: true,
         searchText: searchParts.join(' ').toLowerCase(),
         html: `
-          <article class="m3-card filled card-pad-sm changelog-release-card">
-            <div class="changelog-release-head">
-              <div>
-                <strong class="text-md mono">v${escapeHtml(rel.version)}</strong>
-                <div class="text-sm fw-bold">${escapeHtml(loc.title)}</div>
-              </div>
-              <div class="changelog-release-badges">
-                <span class="status-badge ${stageBadgeCls}">${escapeHtml(stageLabel)}</span>
-                <span class="status-badge status-neutral mono">${escapeHtml(rel.date)}</span>
+          <li class="changelog-timeline-item ${isLatest ? 'is-latest' : ''} stage-${escapeHtml(stageKey)}">
+            <div class="changelog-rail-meta">
+              <time class="changelog-date" datetime="${escapeHtml(rel.date)}">${escapeHtml(formattedDate)}</time>
+              <strong class="changelog-version mono">v${escapeHtml(rel.version)}</strong>
+              <div class="changelog-stage-row">
+                ${isLatest ? `<span class="status-badge status-green changelog-latest-badge">${escapeHtml(latestLabel)}</span>` : ''}
+                <span class="status-badge ${escapeHtml(stageMeta.badgeClass)}">${escapeHtml(stageLabel)}</span>
               </div>
             </div>
-            <p class="text-xs text-muted">${escapeHtml(loc.summary)}</p>
-            ${groupParts.join('')}
-          </article>
+            <div class="changelog-axis" aria-hidden="true">
+              <span class="changelog-node"></span>
+            </div>
+            <article class="m3-card filled card-pad-sm changelog-release-card">
+              <div class="changelog-release-head">
+                <div class="changelog-release-heading">
+                  <div class="changelog-mobile-meta">
+                    <strong class="changelog-version mono">v${escapeHtml(rel.version)}</strong>
+                    <time class="changelog-date-inline" datetime="${escapeHtml(rel.date)}">${escapeHtml(formattedDate)}</time>
+                    ${isLatest ? `<span class="status-badge status-green changelog-latest-badge">${escapeHtml(latestLabel)}</span>` : ''}
+                    <span class="status-badge ${escapeHtml(stageMeta.badgeClass)}">${escapeHtml(stageLabel)}</span>
+                  </div>
+                  <h3 class="changelog-release-title">${escapeHtml(loc.title)}</h3>
+                </div>
+                <div class="changelog-summary-pills" aria-hidden="true">
+                  ${statPills.join('')}
+                </div>
+              </div>
+              <p class="changelog-summary text-xs text-muted">${escapeHtml(loc.summary)}</p>
+              <div class="changelog-groups">
+                ${groupParts.join('')}
+              </div>
+            </article>
+          </li>
         `,
       });
-    }
+    });
 
     return blocks;
   }
@@ -120,6 +255,7 @@
     const { dayScore, profile, originForecast, fuelData, state } = ctx;
     const { morningTrip, eveningTrip } = dayScore;
     const category = options.category || 'all';
+    const changelogType = options.changelogType || 'all';
     const rawQuery = String(options.query || '').trim();
     const qLower = rawQuery.toLowerCase();
     const i18nInst = getI18n();
@@ -539,7 +675,8 @@
           `Alle wijzigingen per release volgens SemVer 2.0.0. Huidige versie: v${APP_META.version}.`
         ),
         layoutClass: 'guide-sections-stack',
-        blocks: renderChangelogBlocks(lang),
+        timelineAriaLabel: tr('guide.changelogTimelineAria', {}, 'Release-tijdlijn'),
+        blocks: renderChangelogBlocks(lang, changelogType),
       },
     ];
 
@@ -550,12 +687,38 @@
     for (const sec of candidateSections) {
       const secHeaderMatches =
         !qLower || sec.title.toLowerCase().includes(qLower) || sec.subtitle.toLowerCase().includes(qLower);
-      const matchedBlocks = qLower
-        ? sec.blocks.filter((b) => secHeaderMatches || b.searchText.includes(qLower))
-        : sec.blocks;
-      if (!matchedBlocks.length) continue;
+      const matchedContentBlocks = qLower
+        ? sec.blocks.filter((b) => !b.alwaysShow && (secHeaderMatches || b.searchText.includes(qLower)))
+        : sec.blocks.filter((b) => !b.alwaysShow);
+      if (!matchedContentBlocks.length) continue;
 
-      matchedBlockTotal += matchedBlocks.length;
+      const matchedBlocks = sec.blocks.filter((b) =>
+        b.alwaysShow ? true : matchedContentBlocks.includes(b)
+      );
+
+      matchedBlockTotal += matchedContentBlocks.length;
+
+      const bodyParts = [];
+      let timelineBuffer = [];
+      const flushTimeline = () => {
+        if (!timelineBuffer.length) return;
+        bodyParts.push(`
+          <ol class="changelog-timeline" aria-label="${escapeHtml(sec.timelineAriaLabel || 'Release timeline')}">
+            ${timelineBuffer.join('')}
+          </ol>
+        `);
+        timelineBuffer = [];
+      };
+      for (const block of matchedBlocks) {
+        if (block.isTimeline) {
+          timelineBuffer.push(block.html);
+        } else {
+          flushTimeline();
+          bodyParts.push(block.html);
+        }
+      }
+      flushTimeline();
+
       renderedSections.push(`
         <article class="m3-card elevated guide-section-card" data-guide-section="${escapeHtml(sec.id)}">
           <div class="card-header">
@@ -565,7 +728,7 @@
             </div>
           </div>
           <div class="${sec.layoutClass}">
-            ${matchedBlocks.map((b) => b.html).join('')}
+            ${bodyParts.join('')}
           </div>
         </article>
       `);

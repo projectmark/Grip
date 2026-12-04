@@ -19,8 +19,12 @@ Elke wijziging aan de app krijgt een nieuw versienummer volgens [Semantic Versio
 
 Werk bij elke wijziging **beide** changelog-bestanden direct bij onder het nieuwe SemVer-versienummer en de datum van vandaag (`YYYY-MM-DD`):
 
-1. **`CHANGELOG.md`** — volg [Keep a Changelog 1.1.0](https://keepachangelog.com/) met een eigen release-sectie `## [X.Y.Z-beta] — YYYY-MM-DD` en de relevante subkoppen (`### Toegevoegd`, `### Gewijzigd`, `### Opgelost`, `### Verwijderd`). Laat afgeronde wijzigingen niet ongereleased onder `[Unreleased]` achter.
-2. **`js/changelog-data.js`** — voeg bovenaan `RELEASES` het bijbehorende release-object toe met `version`, `date`, `stage` en zowel Nederlandse (`nl`) als Engelse (`en`) vertalingen (`title`, `summary` en de relevante lijsten `added`, `changed`, `fixed`, `removed`), zodat **Uitleg → Changelog en versies** in de app altijd synchroon en `file://`-compatibel blijft.
+1. **`CHANGELOG.md`** — volg [Keep a Changelog 1.1.0](https://keepachangelog.com/) met een eigen release-sectie `## [X.Y.Z-beta] — YYYY-MM-DD` en de relevante gestandaardiseerde subkoppen (`### Toegevoegd`, `### Gewijzigd`, `### Verouderd`, `### Opgelost`, `### Verwijderd`, `### Beveiliging`). Laat afgeronde wijzigingen niet ongereleased onder `[Unreleased]` achter.
+2. **`js/changelog-data.js`** — voeg bovenaan `RELEASES` het bijbehorende release-object toe met `version`, `date`, `stage` en zowel Nederlandse (`nl`) als Engelse (`en`) vertalingen (`title`, `summary` en de relevante lijsten uit `CHANGE_TYPES`), zodat **Uitleg → Changelog en versies** in de app altijd synchroon en `file://`-compatibel blijft.
+3. **Gestandaardiseerde labelkleuren (`CHANGE_TYPES` in `js/changelog-data.js`):** gebruik altijd deze vaste indeling op basis van Keep a Changelog 1.1.0 × het Grip-verkeerslichtpalet:
+   - **Groen (`green`):** `added` (`+` · *Toegevoegd* / *Added*) — nieuwe functies en uitbreidingen.
+   - **Oranje (`orange`):** `changed` (`~` · *Gewijzigd* / *Changed*) en `deprecated` (`!` · *Verouderd* / *Deprecated*) — aanpassingen of uitfaseringen van bestaande functionaliteit.
+   - **Rood (`red`):** `fixed` (`✓` · *Opgelost* / *Fixed*), `removed` (`−` · *Verwijderd* / *Removed*) en `security` (`⚑` · *Beveiliging* / *Security*) — bugfixes, verwijderingen en beveiligingsaanpassingen.
 
 ## 3. Altijd iedere change committen in Git
 

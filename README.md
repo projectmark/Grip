@@ -1,6 +1,6 @@
 # Grip - Ride Or Die
 
-**Grip - Ride Or Die** (`v0.1.1-beta`) is een serverloze webapplicatie voor Nederlandse motorrijders die woon-werkverkeer, 15-minuten KNMI-weerdata, persoonlijke kledingkast-matching en brandstofkostenvergelijking samenbrengt in één snelle browser-app. Je opent de app rechtstreeks vanaf schijf (`file://`) of via GitHub Pages, zonder build-stap, bundlers of backend. Standaard start Grip in het Nederlands (`nl-NL`) en onder *Instellingen* schakel je direct om naar Engels (`en-GB`).
+**Grip - Ride Or Die** (`v0.2.0-beta`) is een serverloze webapplicatie voor Nederlandse motorrijders die woon-werkverkeer, 15-minuten KNMI-weerdata, persoonlijke kledingkast-matching en brandstofkostenvergelijking samenbrengt in één snelle browser-app. Je opent de app rechtstreeks vanaf schijf (`file://`) of via GitHub Pages, zonder build-stap, bundlers of backend. Standaard start Grip in het Nederlands (`nl-NL`) en onder *Instellingen* schakel je direct om naar Engels (`en-GB`).
 
 ---
 
@@ -145,7 +145,7 @@ De `WardrobeEngine` normaliseert uurlijkse data automatisch naar een 15-minuten 
 | [GEMINI.md](GEMINI.md) | Verplichte agent-instructies voor SemVer 2.0.0, dubbele changelog-sync en Git-commits |
 | [css/m3-tokens.css](css/m3-tokens.css) | Design tokens voor Standaard (frosted glass) en Material Design 3 (licht & donker) |
 | [css/styles.css](css/styles.css) | Dual-theme component-, matrix-, grafiek-, changelog- en responsive stijlen |
-| [js/config.js](js/config.js) | Single source of truth: versie (`0.1.1-beta`), API-config, drempelwaarden, presets en validatiegrenzen |
+| [js/config.js](js/config.js) | Single source of truth: versie (`0.2.0-beta`), API-config, drempelwaarden, presets en validatiegrenzen |
 | [js/changelog-data.js](js/changelog-data.js) | Tweetalige SemVer-releasegegevens voor de in-app changelog onder *Uitleg* |
 | [js/i18n.js](js/i18n.js) | Tweetalige woordenboekmodule (`nl` standaard / `en`), datum-, getal- en valutaopmaak |
 | [js/state.js](js/state.js) | `StateStore` voor `localStorage`, invoervalidatie, JSON-back-up en schema v2 → v3 migratie |
@@ -187,4 +187,4 @@ Vanaf **`0.1.0-beta`** gebruikt dit project [Semantic Versioning 2.0.0](https://
   - `PATCH` (`0.1.1-beta`): bugfixes en kleine tekstuele of visuele correcties.
   - `MINOR` (`0.2.0-beta`): nieuwe functionaliteiten of uitbreidingen zonder brekende wijzigingen.
   - `MAJOR` (`1.0.0`): eerste stabiele productierelease of brekende wijziging in opslag-/back-upstructuur.
-- **Changelog bijhouden:** alle wijzigingen staan in [CHANGELOG.md](CHANGELOG.md) (onder `[Unreleased]` en per release) en gesynchroniseerd in [js/changelog-data.js](js/changelog-data.js), zodat ze zowel in de repository als direct in de app onder **Uitleg → Changelog en versies** leesbaar zijn.
+- **Changelog bijhouden:** alle wijzigingen staan in [CHANGELOG.md](CHANGELOG.md) (onder `[Unreleased]` en per release) en gesynchroniseerd in [js/changelog-data.js](js/changelog-data.js), zodat ze zowel in de repository als direct in de app onder **Uitleg → Changelog en versies** als verticale tijdlijn leesbaar en filterbaar zijn (met gestandaardiseerde verkeerslichtlabels: groen voor *Toegevoegd*, oranje voor *Gewijzigd* / *Verouderd*, rood voor *Opgelost* / *Verwijderd* / *Beveiliging*).

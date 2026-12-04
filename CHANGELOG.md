@@ -6,6 +6,25 @@ Vanaf **`0.1.0-beta`** volgt dit project [Semantic Versioning 2.0.0](https://sem
 
 > [!NOTE]
 > Dezelfde changelog is ook direct in de app te lezen en te doorzoeken onder **Uitleg → Changelog en versies** (gevoed vanuit [js/changelog-data.js](js/changelog-data.js) zodat `file://` zonder CORS blijft werken). Werk bij elke release zowel dit bestand als `js/changelog-data.js` en `APP_META.version` in [js/config.js](js/config.js) bij.
+>
+> **Gestandaardiseerde labelkleuren (Keep a Changelog 1.1.0 × Grip verkeerslicht):**
+> - **Groen:** `Toegevoegd` (`added`, `+`) — nieuwe functies en uitbreidingen.
+> - **Oranje:** `Gewijzigd` (`changed`, `~`) en `Verouderd` (`deprecated`, `!`) — wijzigingen en uitfaseringen.
+> - **Rood:** `Opgelost` (`fixed`, `✓`), `Verwijderd` (`removed`, `−`) en `Beveiliging` (`security`, `⚑`) — bugfixes, verwijderingen en beveiligingsaanpassingen.
+
+---
+
+## [0.2.0-beta] — 2026-12-04
+
+*Minor release in de bètafase.*
+
+### Toegevoegd
+- **Changelog-tijdlijn met verticale rail ([js/ui/guide.js](js/ui/guide.js), [css/styles.css](css/styles.css)):** de pagina *Uitleg → Changelog en versies* toont releases nu als verticale tijdlijn met datum/versie-rail, continue verbindingslijn, statusnodes (*Actueel*, *Beta*, *Alpha*) en compacte overzichtsbadges per release (responsief op desktop en mobiel).
+- **Gestandaardiseerde groen/oranje/rood categorie-metadata ([js/changelog-data.js](js/changelog-data.js), [js/i18n.js](js/i18n.js)):** `CHANGE_TYPES`, `CHANGE_TYPE_MAP` en `RELEASE_STAGES` toegevoegd als centrale bron voor Keep a Changelog 1.1.0 op het Grip-verkeerslichtpalet (groen voor *Toegevoegd*, oranje voor *Gewijzigd* / *Verouderd*, rood voor *Opgelost* / *Verwijderd* / *Beveiliging*).
+- **Interactieve typefilter- en legendabalk ([js/ui/guide.js](js/ui/guide.js), [js/app.js](js/app.js)):** klikbare gekleurde filterpills met aantallen om de release-tijdlijn direct per wijzigingstype te filteren.
+
+### Gewijzigd
+- **Projectdocumentatie & standaarden ([GEMINI.md](GEMINI.md), [CHANGELOG.md](CHANGELOG.md), [README.md](README.md)):** gestandaardiseerde groen/oranje/rood changelog-categorieën vastgelegd voor alle toekomstige releases en versie bijgewerkt naar `0.2.0-beta`.
 
 ---
 
