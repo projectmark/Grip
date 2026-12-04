@@ -169,7 +169,7 @@
     const theme = s.theme || 'light';
     const effectiveMode = theme === 'auto' ? (systemThemeQuery?.matches ? 'dark' : 'light') : theme;
     const isDark = effectiveMode === 'dark';
-    const themePack = s.themePack === 'm3' ? 'm3' : 'liquid-glass';
+    const themePack = s.themePack === 'm3' ? 'm3' : 'default';
     return {
       theme,
       isDark,

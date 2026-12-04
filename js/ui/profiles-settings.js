@@ -130,12 +130,12 @@
           ? tr(
               'settings.hintM3',
               {},
-              'Material Design 3 gebruikt matte tonale vlakken, strakke 1px outlined kaarten/knoppen en M3 shape-morphing zonder glows.'
+              'Material Design 3 gebruikt matte tonale vlakken met hoog contrast, strakke outlined/elevated kaarten en M3 shape-morphing zonder glows.'
             )
           : tr(
-              'settings.hintLiquidGlass',
+              'settings.hintDefault',
               {},
-              'Liquid Glass gebruikt gelaagd matglas, fijne 1px lichtranden en subtiele functionele glows op het dagverdict en je heen- en terugrit.'
+              'Standaard gebruikt gelaagd frosted glass, fijne 1px lichtranden en subtiele functionele glows op het dagverdict en je heen- en terugrit.'
             );
     }
 

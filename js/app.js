@@ -183,42 +183,20 @@ function renderViewByName(viewName, ctx = latestContext) {
 function setActiveView(viewName) {
   const prevView = store.state.settings.activeView;
   const isChanged = viewName !== prevView;
-  const prefersReduced = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
-  const applyDomUpdate = () => {
-    store.updateSettings({ activeView: viewName });
-    if (latestContext && dirtyViews.has(viewName)) {
-      renderViewByName(viewName, { ...latestContext, animate: false });
-    }
-    syncViewUI();
-    if (isChanged) {
-      window.scrollTo({ top: 0, behavior: 'instant' });
-    }
-  };
+  store.updateSettings({ activeView: viewName });
+  if (latestContext && dirtyViews.has(viewName)) {
+    renderViewByName(viewName, { ...latestContext, animate: false });
+  }
+  syncViewUI();
 
-  const focusActiveHeading = () => {
-    if (!isChanged) return;
+  if (isChanged) {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    M3Expressive?.animateNavSwitch(viewName);
     const activePanel = document.querySelector(`.view-panel[data-view="${viewName}"]`);
+    M3Expressive?.animateViewEntrance(activePanel);
     const heading = activePanel?.querySelector('h2[tabindex="-1"], h3[tabindex="-1"]');
     heading?.focus({ preventScroll: true });
-  };
-
-  if (isChanged && typeof document.startViewTransition === 'function' && !prefersReduced) {
-    const vt = document.startViewTransition(applyDomUpdate);
-    vt.ready
-      .then(() => {
-        M3Expressive?.animateNavSwitch(viewName);
-      })
-      .catch(() => {});
-    vt.finished.finally(focusActiveHeading);
-  } else {
-    applyDomUpdate();
-    if (isChanged) {
-      M3Expressive?.animateNavSwitch(viewName);
-      const activePanel = document.querySelector(`.view-panel[data-view="${viewName}"]`);
-      M3Expressive?.animateViewEntrance(activePanel);
-      focusActiveHeading();
-    }
   }
 }
 
@@ -603,7 +581,7 @@ function setupEventListeners() {
     });
   });
 
-  // Settings view: theme pack (Liquid Glass / Material Design 3), light/dark mode & hide intermediate scores
+  // Settings view: theme pack (Default / Material Design 3), light/dark mode & hide intermediate scores
   const syncThemeAndSettingsView = () => {
     applyTheme(store.state.settings);
     if (latestContext) latestContext.state = store.state;
@@ -620,7 +598,7 @@ function setupEventListeners() {
     const packLabel =
       nextPack === 'm3'
         ? tr('settings.packM3', {}, 'Material Design 3')
-        : tr('settings.packLiquidGlass', {}, 'Liquid Glass');
+        : tr('settings.packDefault', {}, 'Standaard');
     showSnackbar(tr('msg.themePackChanged', { pack: packLabel }, `Themastijl: ${packLabel}`));
   });
 

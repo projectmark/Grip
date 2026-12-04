@@ -1,6 +1,6 @@
 # Grip - Ride Or Die
 
-**Grip** (`v2.4.0`) is een serverloze webapplicatie voor Nederlandse motorrijders met twee schakelbare designtalen (**Liquid Glass** standaard en **Material Design 3**) op het *Ride Or Die*-kleurenpalet. De app combineert woon-werk routeanalyse met 15-minuten KNMI-weerdata, een persoonlijke kledingkast en een brandstofkostenvergelijker. Je opent de app rechtstreeks vanaf schijf (`file://`) of via GitHub Pages, zonder build-stap of backend. Standaard start Grip in het Nederlands; onder *Instellingen* schakel je direct om naar Engels.
+**Grip** (`v2.4.0`) is een serverloze webapplicatie voor Nederlandse motorrijders met twee schakelbare designtalen (**Standaard** met frosted glass en **Material Design 3**) op het *Ride Or Die*-kleurenpalet. De app combineert woon-werk routeanalyse met 15-minuten KNMI-weerdata, een persoonlijke kledingkast en een brandstofkostenvergelijker. Je opent de app rechtstreeks vanaf schijf (`file://`) of via GitHub Pages, zonder build-stap of backend. Standaard start Grip in het Nederlands; onder *Instellingen* schakel je direct om naar Engels.
 
 ---
 
@@ -43,7 +43,7 @@
 
 ### Instellingen, thema's, stuurmodus en talen
 - **Nederlands en Engels (`nl` standaard / `en`):** wissel onder *Instellingen* bij *Taal / Language* direct tussen Nederlands en Engels. De interface, scores, kledingadviezen, getalnotatie (`nl-NL` of `en-GB`) en het browsertabblad schakelen direct om zonder extra API-calls.
-- **Twee designtalen op het Ride Or Die-palet:** schakel onder *Instellingen* tussen **Liquid Glass** (standaard — gelaagd matglas, fijne `1px` lichtranden en subtiele functionele glows op het dagverdict, *HEEN*, *TERUG*, *NU* en het zwakste checkpoint) en zuiver **Material Design 3** (matte tonale vlakken, strakke outlined/elevated kaarten en M3 shape-morphing zonder glows), beide in *Licht*, *Automatisch* of *Donker*.
+- **Twee designtalen op het Ride Or Die-palet:** schakel onder *Instellingen* tussen **Standaard** (gelaagd frosted glass, fijne `1px` lichtranden en subtiele functionele glows op het dagverdict, *HEEN*, *TERUG*, *NU* en het zwakste checkpoint) en zuiver **Material Design 3** (matte tonale vlakken met hoog contrast volgens `m3.material.io`, strakke outlined/elevated kaarten en M3 shape-morphing zonder glows), beide in *Licht*, *Automatisch* of *Donker*.
 - **Vloeiende native interacties:** tactiele animaties via de native Web Animations API zonder externe bibliotheken, met respect voor `prefers-reduced-motion`.
 - **Rust in de interface:** verberg naar wens tussenscores bij ritten, weekdagen, uitwijkvensters en checkpoints zodat alleen de eindscore zichtbaar blijft.
 - **Uitleg en documentatie:** doorzoekbare documentatiepagina als hoofdtabblad met categoriefilters (*Huidige score-opbouw*, *Hoe Grip werkt*, *Puntensysteem en drempels*, *Kledingkast en regenlogica*, *Databronnen en cachestatus*). Alle drempels komen rechtstreeks uit [js/config.js](js/config.js).
@@ -108,13 +108,13 @@ Ontbreekt waterdichte kleding bij echte regen of past een kledingstuk niet bij d
 | [assets/grip-logo.svg](assets/grip-logo.svg) | App-logo in vectorvorm (motorfiets en zon) |
 | [manifest.json](manifest.json) | PWA-manifest voor installatie als web-app |
 | [CHANGELOG.md](CHANGELOG.md) | Chronologisch overzicht van versies en wijzigingen |
-| [css/m3-tokens.css](css/m3-tokens.css) | Design tokens voor het Ride Or Die-palet in Liquid Glass en Material Design 3 (licht & donker) |
+| [css/m3-tokens.css](css/m3-tokens.css) | Design tokens voor het Ride Or Die-palet in Standaard (frosted glass) en Material Design 3 (licht & donker) |
 | [css/styles.css](css/styles.css) | Dual-theme component-, matrix-, grafiek- en responsive stijlen |
 | [js/config.js](js/config.js) | Centrale configuratie, drempelwaarden, voertuig- en kledingpresets |
 | [js/i18n.js](js/i18n.js) | Tweetalige woordenboekmodule (`nl` standaard / `en`), datum-, getal- en valutaopmaak |
 | [js/state.js](js/state.js) | `StateStore` voor `localStorage`, validatie, JSON-back-up en v2→v3-migratie |
 | [js/cache-store.js](js/cache-store.js) | Centrale L1-geheugen- en L2-`localStorage`-cache met TTL, alias-support en `INFLIGHT`-deduplicatie |
-| [js/m3-expressive.js](js/m3-expressive.js) | Thema-bewuste WAAPI-interacties (tactiele Liquid Glass schaal vs. M3 shape-morphing) |
+| [js/m3-expressive.js](js/m3-expressive.js) | Thema-bewuste WAAPI-interacties (tactiele Standaard schaal vs. M3 shape-morphing) |
 | [js/wardrobe-engine.js](js/wardrobe-engine.js) | `WardrobeEngine`: neerslagclassificatie, kast-matching en dekkingsmatrix |
 | [js/score-engine.js](js/score-engine.js) | `ScoreEngine`: checkpoint-, rit- en dagscore plus wegdekgrip |
 | [js/weather-service.js](js/weather-service.js) | KNMI Harmonie-AROME 2 km via Open-Meteo, caching en stadzoeker |

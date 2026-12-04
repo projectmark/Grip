@@ -7,7 +7,7 @@ Alle wijzigingen in **Grip - Ride Or Die** staan hieronder per versie beschreven
 ## [2.4.0] — 2026-12-03
 
 ### Nieuw
-- **Twee zuivere designtalen op het Ride Or Die-kleurenpalet:** schakel onder *Instellingen* tussen **Liquid Glass** (standaard — gelaagd matglas, `1px` specular lichtranden en functionele subtiele glows op het dagverdict, `HEEN` amber, `TERUG` kobaltblauw, `NU`, zwakste checkpoint en actieve switches) en zuiver **Material Design 3** (matte tonale vlakken, strakke outlined/elevated kaarten en M3 shape-morphing zonder glows), beide in *Licht*, *Automatisch* en *Donker*.
+- **Twee zuivere designtalen op het Ride Or Die-kleurenpalet:** schakel onder *Instellingen* tussen **Standaard** (gelaagd frosted glass, `1px` specular lichtranden en functionele subtiele glows op het dagverdict, `HEEN` amber, `TERUG` kobaltblauw, `NU`, zwakste checkpoint en actieve switches) en zuiver **Material Design 3** (matte tonale vlakken met hoog contrast volgens `m3.material.io`, strakke outlined/elevated kaarten en M3 shape-morphing zonder glows), beide in *Licht*, *Automatisch* en *Donker*.
 - **Hybride Cockpit met prominente Ochtendrit- en Avondrit-kaarten:** direct onder het dagverdict staan nu twee volwaardige ritkaarten naast elkaar met eigen KPI-balk (*Temp*, *Regen*, *Stoten*), droog/nat-statusbadge, ritconclusie en klikbare uitwijktip.
 - **Snelle `⇄ Wissel`-knop in de bovenbalk:** draai vertrek en bestemming direct vanuit elk scherm om zonder naar *Route 15m* te wisselen.
 

@@ -102,7 +102,7 @@
   const DEFAULT_SETTINGS = Object.freeze({
   language: 'nl', // 'nl' | 'en'
   theme: 'light', // 'light' | 'auto' | 'dark'
-  themePack: 'liquid-glass', // 'liquid-glass' | 'm3'
+  themePack: 'default', // 'default' | 'm3'
   dayMode: 'today', // 'today' | 'next_workday'
   activeView: 'cockpit', // 'cockpit' | 'route' | 'wardrobe' | 'garage' | 'profiles' | 'settings' | 'guide'
   hideIntermediateScores: true,
@@ -131,7 +131,7 @@
   manualFuelPrice: { min: 0.5, max: 5.0, step: 0.001 },
   validLanguages: ['nl', 'en'],
   validThemes: ['light', 'auto', 'dark'],
-  validThemePacks: ['liquid-glass', 'm3'],
+  validThemePacks: ['default', 'm3'],
   validDayModes: ['today', 'next_workday'],
   validViews: ['cockpit', 'route', 'wardrobe', 'garage', 'profiles', 'settings', 'guide'],
   validPumpModes: ['unmanned', 'cbs', 'highway', 'manual'],

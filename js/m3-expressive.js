@@ -1,6 +1,6 @@
 /* ==========================================================================
    Grip - Ride Or Die — Dual-Theme Motion & Interaction Engine
-   Liquid Glass: Tactile iOS-style scale & lift (fixed corner radii)
+   Default: Frosted glass tactile scale & lift (fixed corner radii)
    Material Design 3: Spring physics + M3 button/chip shape morphing
    ========================================================================== */
 
@@ -85,10 +85,14 @@
     });
   }
 
-  function applyThemePalette({ isDark = false } = {}) {
+  function applyThemePalette({ isDark = false, themePack = 'default' } = {}) {
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     if (themeMeta) {
-      themeMeta.setAttribute('content', isDark ? '#081121' : '#eef4fb');
+      const content =
+        themePack === 'm3'
+          ? (isDark ? '#0e131d' : '#eff2f9')
+          : (isDark ? '#081121' : '#e8f1fb');
+      themeMeta.setAttribute('content', content);
     }
     return DEFAULT_SEED_HEX;
   }
@@ -137,7 +141,7 @@
 
     const currentTransform = el.dataset.m3Transform || 'scale(1)';
 
-    // Liquid Glass: crisp iOS tactile scale without altering border-radius
+    // Default theme: crisp tactile scale without altering border-radius
     if (!isM3Theme()) {
       delete el.dataset.m3RadiusPx;
       if (targetState === 'press') {
@@ -319,36 +323,15 @@
 
   function animateViewEntrance(viewEl) {
     if (!viewEl || prefersReducedMotion()) return;
-
-    const blocks = viewEl.querySelectorAll(
-      ':scope > .hero-verdict-card, :scope > .commute-trips-grid > .commute-hero-card, :scope > .m3-card, :scope > .grid-4 > .metric-tile, :scope > .grid-2 > .m3-card, :scope > .roadmap-banner, :scope > .guide-sections-stack > .m3-card'
+    waapiAnimate(
+      viewEl,
+      [
+        { opacity: 0, transform: 'translateY(6px)' },
+        { opacity: 1, transform: 'translateY(0)' },
+      ],
+      { duration: 200, easing: FALLBACK_EASING, fill: 'none' },
+      'viewEntrance'
     );
-    if (!blocks.length) {
-      waapiAnimate(
-        viewEl,
-        [{ transform: 'translateY(8px) scale(0.992)' }, { transform: 'translateY(0) scale(1)' }],
-        { duration: 300 },
-        'viewEntranceTransform'
-      );
-      waapiAnimate(viewEl, [{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' }, 'viewEntranceOpacity');
-      return;
-    }
-
-    blocks.forEach((block, idx) => {
-      const delay = Math.min(idx * 22, 130);
-      waapiAnimate(
-        block,
-        [{ transform: 'translateY(10px) scale(0.988)' }, { transform: 'translateY(0) scale(1)' }],
-        { duration: 320, delay, fill: 'backwards' },
-        'viewEntranceTransform'
-      );
-      waapiAnimate(
-        block,
-        [{ opacity: 0 }, { opacity: 1 }],
-        { duration: 180, easing: 'ease-out', delay, fill: 'backwards' },
-        'viewEntranceOpacity'
-      );
-    });
   }
 
   function animateNavSwitch(activeView) {

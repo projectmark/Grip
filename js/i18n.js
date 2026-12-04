@@ -332,15 +332,15 @@
         langAria: 'Taalkeuze',
         appearanceTitle: 'Uiterlijk en designthema',
         appearanceSubtitle:
-          'Kies tussen Liquid Glass (met subtiele licht- en glow-accenten) of zuiver Material Design 3 op het Ride Or Die-kleurenpalet',
+          'Kies tussen Standaard (frosted glass met subtiele licht- en glow-accenten) of zuiver Material Design 3 op hetzelfde Ride Or Die-kleurenpalet',
         packLabel: 'Designtaal',
         packAria: 'Designtaal',
-        packLiquidGlass: '✨ Liquid Glass',
+        packDefault: '✨ Standaard',
         packM3: '🎨 Material Design 3',
-        hintLiquidGlass:
-          'Liquid Glass gebruikt gelaagd matglas, fijne 1px lichtranden en subtiele functionele glows op het dagverdict en je heen- en terugrit.',
+        hintDefault:
+          'Standaard gebruikt gelaagd frosted glass, fijne 1px lichtranden en subtiele functionele glows op het dagverdict en je heen- en terugrit.',
         hintM3:
-          'Material Design 3 gebruikt matte tonale vlakken, strakke 1px outlined kaarten/knoppen en M3 shape-morphing zonder glows.',
+          'Material Design 3 gebruikt matte tonale vlakken met hoog contrast, strakke outlined/elevated kaarten en M3 shape-morphing zonder glows.',
         modeLabel: 'Licht / Donker',
         themeAria: 'Themakeuze',
         themeLight: '☀️ Licht',
@@ -1215,15 +1215,15 @@
         langAria: 'Language choice',
         appearanceTitle: 'Appearance & Design Theme',
         appearanceSubtitle:
-          'Choose between Liquid Glass (with subtle light & glow accents) or pure Material Design 3 on the Ride Or Die palette',
+          'Choose between Default (frosted glass with subtle light & glow accents) or pure Material Design 3 on the same Ride Or Die palette',
         packLabel: 'Design language',
         packAria: 'Design language',
-        packLiquidGlass: '✨ Liquid Glass',
+        packDefault: '✨ Default',
         packM3: '🎨 Material Design 3',
-        hintLiquidGlass:
-          'Liquid Glass uses frosted translucent surfaces, crisp 1px specular borders and subtle functional glows on the day verdict and commute legs.',
+        hintDefault:
+          'Default uses layered frosted glass surfaces, crisp 1px specular borders and subtle functional glows on the day verdict and commute legs.',
         hintM3:
-          'Material Design 3 uses matte tonal surfaces, crisp 1px outlined cards/buttons and M3 shape morphing without glows.',
+          'Material Design 3 uses high-contrast matte tonal surfaces, crisp outlined/elevated cards and M3 shape morphing without glows.',
         modeLabel: 'Light / Dark',
         themeAria: 'Theme choice',
         themeLight: '☀️ Light',

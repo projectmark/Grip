@@ -1,6 +1,6 @@
 /* ==========================================================================
    GRIP — Ride Or Die Dual-Theme Design Tokens
-   Themes: Liquid Glass (Default) & Material Design 3 (m3.material.io)
+   Themes: Default (Frosted Glass) & Material Design 3 (m3.material.io)
    ========================================================================== */
 
 :root {
@@ -40,23 +40,23 @@
   --md-sys-motion-duration-long: 400ms;
 
   /* ========================================================================
-     Ride Or Die Color Palette — Light Mode
+     Ride Or Die Color Palette — Default (Frosted Glass) Light Mode
      ======================================================================== */
   --md-sys-seed-color: #2563eb;
-  --md-sys-color-background: #eef4fb;
+  --md-sys-color-background: #e8f1fb;
   --md-sys-color-on-background: #0f172a;
-  --md-sys-color-surface: #eef4fb;
-  --md-sys-color-surface-dim: #dce6f3;
+  --md-sys-color-surface: #e8f1fb;
+  --md-sys-color-surface-dim: #d6e3f4;
   --md-sys-color-surface-bright: #ffffff;
   --md-sys-color-surface-container-lowest: #ffffff;
-  --md-sys-color-surface-container-low: #f7faff;
+  --md-sys-color-surface-container-low: #f6f9fe;
   --md-sys-color-surface-container: #edf3fb;
-  --md-sys-color-surface-container-high: #f2f6fc;
-  --md-sys-color-surface-container-highest: #e4edf8;
+  --md-sys-color-surface-container-high: #e4eef9;
+  --md-sys-color-surface-container-highest: #dae6f5;
   --md-sys-color-on-surface: #0f172a;
-  --md-sys-color-on-surface-variant: #55657e;
-  --md-sys-color-outline: #8b9bb4;
-  --md-sys-color-outline-variant: #d6e2f0;
+  --md-sys-color-on-surface-variant: #475569;
+  --md-sys-color-outline: #7c8ea8;
+  --md-sys-color-outline-variant: #cbd9eb;
   --md-sys-color-inverse-surface: #0f172a;
   --md-sys-color-inverse-on-surface: #f1f5f9;
   --md-sys-color-inverse-primary: #93c5fd;
@@ -71,7 +71,7 @@
   /* Secondary: Crisp Sky Blue */
   --md-sys-color-secondary: #0284c7;
   --md-sys-color-on-secondary: #ffffff;
-  --md-sys-color-secondary-container: #e0f2fe;
+  --md-sys-color-secondary-container: #d8f0fe;
   --md-sys-color-on-secondary-container: #0c4a6e;
 
   /* Tertiary: Aero Cyan-Teal */
@@ -90,12 +90,12 @@
   --m3-status-green-main: #10b981;
   --m3-status-green-text: #047857;
   --m3-status-green-on: #ffffff;
-  --m3-status-green-container: #e6f9f0;
+  --m3-status-green-container: #dcfce7;
   --m3-status-green-on-container: #065f46;
 
   --m3-status-yellow-main: #f59e0b;
   --m3-status-yellow-text: #b45309;
-  --m3-status-yellow-on: #ffffff;
+  --m3-status-yellow-on: #2b1400;
   --m3-status-yellow-container: #fef3c7;
   --m3-status-yellow-on-container: #78350f;
 
@@ -107,72 +107,85 @@
 
   /* Ride Or Die Commute Slot Highlights (Morning Amber & Evening Cobalt) */
   --grip-morning-badge-bg: #f59e0b;
-  --grip-morning-badge-fg: #ffffff;
-  --grip-morning-surface: linear-gradient(180deg, #fffef7 0%, #fef3c7 100%);
+  --grip-morning-badge-fg: #2b1400;
+  --grip-morning-surface: linear-gradient(180deg, rgba(255, 253, 240, 0.86) 0%, rgba(254, 243, 199, 0.82) 100%);
   --grip-morning-fg: #451a03;
-  --grip-morning-border: rgba(245, 158, 11, 0.55);
-  --grip-morning-glow: 0 6px 20px -3px rgba(245, 158, 11, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --grip-morning-border: rgba(245, 158, 11, 0.56);
+  --grip-morning-glow: 0 8px 22px -4px rgba(245, 158, 11, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.90);
 
   --grip-evening-badge-bg: #2563eb;
   --grip-evening-badge-fg: #ffffff;
-  --grip-evening-surface: linear-gradient(180deg, #f7faff 0%, #dbeafe 100%);
+  --grip-evening-surface: linear-gradient(180deg, rgba(245, 249, 255, 0.86) 0%, rgba(219, 234, 254, 0.84) 100%);
   --grip-evening-fg: #172554;
-  --grip-evening-border: rgba(59, 130, 246, 0.55);
-  --grip-evening-glow: 0 6px 20px -3px rgba(37, 99, 235, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --grip-evening-border: rgba(59, 130, 246, 0.56);
+  --grip-evening-glow: 0 8px 22px -4px rgba(37, 99, 235, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.90);
 
-  --grip-now-surface: linear-gradient(180deg, #f0f9ff 0%, #e0f2fe 100%);
+  --grip-now-surface: linear-gradient(180deg, rgba(240, 249, 255, 0.88) 0%, rgba(216, 240, 254, 0.84) 100%);
   --grip-now-fg: #0c4a6e;
-  --grip-now-border: rgba(2, 132, 199, 0.48);
-  --grip-now-glow: 0 6px 18px -3px rgba(2, 132, 199, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --grip-now-border: rgba(2, 132, 199, 0.52);
+  --grip-now-glow: 0 8px 20px -4px rgba(2, 132, 199, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.90);
 
   /* Meter & Range Bar Gradients (Ride Or Die Sky-to-Cobalt & Emerald) */
   --grip-bar-blue: linear-gradient(90deg, #38bdf8 0%, #2563eb 100%);
   --grip-bar-green: linear-gradient(90deg, #34d399 0%, #10b981 100%);
 
-  /* Default Surface & Glass Material Tokens (Liquid Glass Default) */
-  --grip-canvas-bg: radial-gradient(1200px 640px at 12% -8%, rgba(56, 189, 248, 0.14), transparent 62%),
-                    radial-gradient(1000px 560px at 90% 0%, rgba(37, 99, 235, 0.10), transparent 58%),
-                    #eef4fb;
-  --grip-card-bg: rgba(255, 255, 255, 0.82);
-  --grip-card-elevated-bg: rgba(255, 255, 255, 0.88);
-  --grip-card-recessed-bg: rgba(241, 246, 253, 0.88);
-  --grip-card-border: 1px solid rgba(203, 218, 236, 0.85);
-  --grip-card-shadow: 0 8px 28px -8px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.03), inset 0 1px 0 rgba(255, 255, 255, 0.92);
-  --grip-card-backdrop: blur(20px) saturate(165%);
-  --grip-shell-bg: rgba(255, 255, 255, 0.76);
-  --grip-shell-border: 1px solid rgba(203, 218, 236, 0.78);
-  --grip-shell-shadow: 0 4px 20px -4px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.88);
-  --grip-seg-track-bg: rgba(230, 238, 249, 0.85);
+  /* Default Frosted Glass Surface & Material Tokens — Light */
+  --grip-canvas-bg: radial-gradient(920px 580px at 8% -6%, rgba(56, 189, 248, 0.26), transparent 62%),
+                    radial-gradient(880px 560px at 94% 4%, rgba(37, 99, 235, 0.20), transparent 60%),
+                    radial-gradient(760px 520px at 50% 98%, rgba(14, 165, 233, 0.16), transparent 64%),
+                    radial-gradient(640px 440px at 86% 62%, rgba(99, 102, 241, 0.10), transparent 62%),
+                    #e8f1fb;
+  --grip-card-bg: rgba(255, 255, 255, 0.66);
+  --grip-card-elevated-bg: rgba(255, 255, 255, 0.74);
+  --grip-card-recessed-bg: rgba(235, 244, 255, 0.62);
+  --grip-card-border: 1px solid rgba(255, 255, 255, 0.78);
+  --grip-card-shadow: 0 10px 32px -8px rgba(15, 23, 42, 0.09), 0 2px 8px -2px rgba(37, 99, 235, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 0 0 1px rgba(182, 204, 232, 0.45);
+  --grip-card-backdrop: blur(24px) saturate(185%);
+  --grip-recessed-border: 1px solid rgba(191, 212, 238, 0.62);
+  --grip-recessed-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.78);
+  --grip-shell-bg: rgba(255, 255, 255, 0.62);
+  --grip-shell-border: 1px solid rgba(194, 214, 239, 0.72);
+  --grip-shell-shadow: 0 6px 24px -6px rgba(15, 23, 42, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --grip-control-bg: rgba(255, 255, 255, 0.64);
+  --grip-control-backdrop: blur(14px) saturate(170%);
+  --grip-overlay-bg: rgba(250, 253, 255, 0.80);
+  --grip-overlay-backdrop: blur(28px) saturate(190%);
+  --grip-input-bg: rgba(255, 255, 255, 0.72);
+  --grip-snackbar-bg: rgba(15, 23, 42, 0.84);
+  --grip-snackbar-border: 1px solid rgba(255, 255, 255, 0.16);
+  --grip-snackbar-backdrop: blur(18px) saturate(170%);
+  --grip-seg-track-bg: rgba(218, 231, 248, 0.64);
   --grip-seg-active-bg: #2563eb;
   --grip-seg-active-fg: #ffffff;
-  --grip-seg-active-shadow: 0 4px 14px -2px rgba(37, 99, 235, 0.36);
-  --grip-weakest-border: 1px solid rgba(37, 99, 235, 0.48);
-  --grip-weakest-glow: 0 8px 24px -4px rgba(37, 99, 235, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --grip-seg-active-shadow: 0 4px 14px -2px rgba(37, 99, 235, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  --grip-switch-glow: 0 0 14px -2px rgba(37, 99, 235, 0.48);
+  --grip-weakest-border: 1px solid rgba(37, 99, 235, 0.50);
+  --grip-weakest-glow: 0 8px 24px -4px rgba(37, 99, 235, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.88);
 
-  /* Verdict Banner Tokens — Liquid Glass Light */
-  --verdict-neutral-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.94) 0%, rgba(235, 245, 255, 0.90) 100%);
+  /* Verdict Banner Tokens — Default Frosted Glass Light */
+  --verdict-neutral-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.82) 0%, rgba(224, 240, 255, 0.76) 100%);
   --verdict-neutral-fg: #0f172a;
   --verdict-neutral-accent: #2563eb;
-  --verdict-neutral-border: 1px solid rgba(59, 130, 246, 0.42);
-  --verdict-neutral-glow: 0 12px 32px -8px rgba(37, 99, 235, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --verdict-neutral-border: 1px solid rgba(59, 130, 246, 0.44);
+  --verdict-neutral-glow: 0 14px 36px -8px rgba(37, 99, 235, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.96);
 
-  --verdict-green-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(234, 252, 243, 0.90) 100%);
+  --verdict-green-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.84) 0%, rgba(218, 250, 235, 0.78) 100%);
   --verdict-green-fg: #0f172a;
-  --verdict-green-accent: #10b981;
+  --verdict-green-accent: #059669;
   --verdict-green-border: 1px solid rgba(16, 185, 129, 0.48);
-  --verdict-green-glow: 0 12px 32px -8px rgba(16, 185, 129, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --verdict-green-glow: 0 14px 36px -8px rgba(16, 185, 129, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.96);
 
-  --verdict-yellow-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(254, 247, 226, 0.92) 100%);
+  --verdict-yellow-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.86) 0%, rgba(254, 242, 206, 0.82) 100%);
   --verdict-yellow-fg: #0f172a;
   --verdict-yellow-accent: #d97706;
-  --verdict-yellow-border: 1px solid rgba(245, 158, 11, 0.52);
-  --verdict-yellow-glow: 0 12px 32px -8px rgba(245, 158, 11, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --verdict-yellow-border: 1px solid rgba(245, 158, 11, 0.54);
+  --verdict-yellow-glow: 0 14px 36px -8px rgba(245, 158, 11, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.96);
 
-  --verdict-red-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(254, 235, 235, 0.92) 100%);
+  --verdict-red-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.86) 0%, rgba(254, 226, 226, 0.80) 100%);
   --verdict-red-fg: #0f172a;
   --verdict-red-accent: #dc2626;
   --verdict-red-border: 1px solid rgba(239, 68, 68, 0.50);
-  --verdict-red-glow: 0 12px 32px -8px rgba(220, 38, 38, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --verdict-red-glow: 0 14px 36px -8px rgba(220, 38, 38, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.96);
 
   --verdict-bg: var(--verdict-neutral-bg);
   --verdict-fg: var(--verdict-neutral-fg);
@@ -187,29 +200,29 @@
 }
 
 /* ==========================================================================
-   Dark Mode — Ride Or Die Deep Navy-Slate Palette
+   Dark Mode — Default (Frosted Glass) Deep Navy-Slate Palette
    ========================================================================== */
 [data-theme="dark"] {
   color-scheme: dark;
 
   --md-sys-color-background: #081121;
-  --md-sys-color-on-background: #e6eef8;
+  --md-sys-color-on-background: #e9f0fa;
   --md-sys-color-surface: #081121;
   --md-sys-color-surface-dim: #050b17;
   --md-sys-color-surface-bright: #243554;
-  --md-sys-color-surface-container-lowest: #0e192e;
+  --md-sys-color-surface-container-lowest: #0d182c;
   --md-sys-color-surface-container-low: #101d35;
   --md-sys-color-surface-container: #152542;
   --md-sys-color-surface-container-high: #1b2e50;
   --md-sys-color-surface-container-highest: #233a63;
-  --md-sys-color-on-surface: #e6eef8;
-  --md-sys-color-on-surface-variant: #94a6c0;
-  --md-sys-color-outline: #4c6082;
-  --md-sys-color-outline-variant: #253858;
-  --md-sys-color-inverse-surface: #e6eef8;
-  --md-sys-color-inverse-on-surface: #0e192e;
+  --md-sys-color-on-surface: #e9f0fa;
+  --md-sys-color-on-surface-variant: #9db0ca;
+  --md-sys-color-outline: #556b8f;
+  --md-sys-color-outline-variant: #283d60;
+  --md-sys-color-inverse-surface: #e9f0fa;
+  --md-sys-color-inverse-on-surface: #0d182c;
   --md-sys-color-inverse-primary: #2563eb;
-  --md-sys-color-scrim: rgba(4, 10, 24, 0.70);
+  --md-sys-color-scrim: rgba(4, 10, 24, 0.72);
 
   --md-sys-color-primary: #60a5fa;
   --md-sys-color-on-primary: #06204a;
@@ -234,179 +247,360 @@
   --m3-status-green-main: #34d399;
   --m3-status-green-text: #6ee7b7;
   --m3-status-green-on: #022c22;
-  --m3-status-green-container: rgba(16, 185, 129, 0.20);
+  --m3-status-green-container: rgba(16, 185, 129, 0.22);
   --m3-status-green-on-container: #a7f3d0;
 
   --m3-status-yellow-main: #fbbf24;
   --m3-status-yellow-text: #fcd34d;
   --m3-status-yellow-on: #451a03;
-  --m3-status-yellow-container: rgba(245, 158, 11, 0.22);
+  --m3-status-yellow-container: rgba(245, 158, 11, 0.24);
   --m3-status-yellow-on-container: #fde68a;
 
   --m3-status-red-main: #f87171;
   --m3-status-red-text: #fca5a5;
   --m3-status-red-on: #450a0a;
-  --m3-status-red-container: rgba(239, 68, 68, 0.22);
+  --m3-status-red-container: rgba(239, 68, 68, 0.24);
   --m3-status-red-on-container: #fecaca;
 
   --grip-morning-badge-bg: #f59e0b;
   --grip-morning-badge-fg: #1f1100;
-  --grip-morning-surface: linear-gradient(180deg, rgba(69, 39, 10, 0.72) 0%, rgba(120, 53, 15, 0.42) 100%);
+  --grip-morning-surface: linear-gradient(180deg, rgba(69, 39, 10, 0.70) 0%, rgba(120, 53, 15, 0.44) 100%);
   --grip-morning-fg: #fef3c7;
-  --grip-morning-border: rgba(251, 191, 36, 0.52);
-  --grip-morning-glow: 0 6px 22px -2px rgba(245, 158, 11, 0.28), inset 0 1px 0 rgba(254, 243, 199, 0.18);
+  --grip-morning-border: rgba(251, 191, 36, 0.54);
+  --grip-morning-glow: 0 8px 24px -2px rgba(245, 158, 11, 0.30), inset 0 1px 0 rgba(254, 243, 199, 0.20);
 
   --grip-evening-badge-bg: #3b82f6;
   --grip-evening-badge-fg: #ffffff;
-  --grip-evening-surface: linear-gradient(180deg, rgba(20, 44, 90, 0.76) 0%, rgba(30, 58, 138, 0.46) 100%);
+  --grip-evening-surface: linear-gradient(180deg, rgba(20, 44, 90, 0.74) 0%, rgba(30, 58, 138, 0.48) 100%);
   --grip-evening-fg: #dbeafe;
-  --grip-evening-border: rgba(96, 165, 250, 0.54);
-  --grip-evening-glow: 0 6px 22px -2px rgba(59, 130, 246, 0.30), inset 0 1px 0 rgba(219, 234, 254, 0.18);
+  --grip-evening-border: rgba(96, 165, 250, 0.56);
+  --grip-evening-glow: 0 8px 24px -2px rgba(59, 130, 246, 0.32), inset 0 1px 0 rgba(219, 234, 254, 0.20);
 
-  --grip-now-surface: linear-gradient(180deg, rgba(12, 65, 96, 0.72) 0%, rgba(14, 72, 86, 0.44) 100%);
+  --grip-now-surface: linear-gradient(180deg, rgba(12, 65, 96, 0.72) 0%, rgba(14, 72, 86, 0.46) 100%);
   --grip-now-fg: #e0f2fe;
-  --grip-now-border: rgba(56, 189, 248, 0.50);
-  --grip-now-glow: 0 6px 20px -2px rgba(56, 189, 248, 0.25), inset 0 1px 0 rgba(224, 242, 254, 0.16);
+  --grip-now-border: rgba(56, 189, 248, 0.52);
+  --grip-now-glow: 0 8px 22px -2px rgba(56, 189, 248, 0.26), inset 0 1px 0 rgba(224, 242, 254, 0.18);
 
-  --grip-canvas-bg: radial-gradient(1100px 600px at 14% -8%, rgba(37, 99, 235, 0.20), transparent 60%),
-                    radial-gradient(960px 540px at 88% 0%, rgba(14, 165, 233, 0.14), transparent 58%),
+  /* Default Frosted Glass Surface & Material Tokens — Dark */
+  --grip-canvas-bg: radial-gradient(980px 600px at 10% -6%, rgba(37, 99, 235, 0.30), transparent 60%),
+                    radial-gradient(900px 560px at 92% 4%, rgba(14, 165, 233, 0.22), transparent 58%),
+                    radial-gradient(760px 520px at 52% 100%, rgba(56, 189, 248, 0.14), transparent 64%),
+                    radial-gradient(640px 440px at 84% 64%, rgba(99, 102, 241, 0.14), transparent 62%),
                     #081121;
-  --grip-card-bg: rgba(16, 29, 53, 0.74);
-  --grip-card-elevated-bg: rgba(19, 34, 62, 0.80);
-  --grip-card-recessed-bg: rgba(11, 20, 38, 0.68);
-  --grip-card-border: 1px solid rgba(148, 179, 226, 0.16);
-  --grip-card-shadow: 0 10px 32px -8px rgba(2, 6, 18, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  --grip-card-backdrop: blur(22px) saturate(155%);
-  --grip-shell-bg: rgba(12, 22, 42, 0.76);
-  --grip-shell-border: 1px solid rgba(148, 179, 226, 0.14);
-  --grip-shell-shadow: 0 4px 20px -4px rgba(2, 6, 18, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  --grip-seg-track-bg: rgba(10, 19, 36, 0.78);
+  --grip-card-bg: rgba(15, 28, 52, 0.58);
+  --grip-card-elevated-bg: rgba(19, 35, 64, 0.66);
+  --grip-card-recessed-bg: rgba(10, 20, 39, 0.54);
+  --grip-card-border: 1px solid rgba(165, 200, 255, 0.18);
+  --grip-card-shadow: 0 12px 36px -8px rgba(2, 6, 18, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --grip-card-backdrop: blur(24px) saturate(175%);
+  --grip-recessed-border: 1px solid rgba(148, 184, 240, 0.14);
+  --grip-recessed-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --grip-shell-bg: rgba(11, 21, 41, 0.62);
+  --grip-shell-border: 1px solid rgba(158, 194, 248, 0.16);
+  --grip-shell-shadow: 0 6px 24px -4px rgba(2, 6, 18, 0.54), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --grip-control-bg: rgba(18, 33, 60, 0.62);
+  --grip-control-backdrop: blur(14px) saturate(165%);
+  --grip-overlay-bg: rgba(14, 26, 49, 0.78);
+  --grip-overlay-backdrop: blur(28px) saturate(185%);
+  --grip-input-bg: rgba(11, 21, 40, 0.64);
+  --grip-snackbar-bg: rgba(233, 240, 250, 0.88);
+  --grip-snackbar-border: 1px solid rgba(255, 255, 255, 0.45);
+  --grip-snackbar-backdrop: blur(18px) saturate(170%);
+  --grip-seg-track-bg: rgba(9, 18, 35, 0.68);
   --grip-seg-active-bg: #2563eb;
   --grip-seg-active-fg: #ffffff;
-  --grip-seg-active-shadow: 0 4px 16px -2px rgba(37, 99, 235, 0.48);
-  --grip-weakest-border: 1px solid rgba(96, 165, 250, 0.52);
-  --grip-weakest-glow: 0 8px 26px -4px rgba(59, 130, 246, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  --grip-seg-active-shadow: 0 4px 16px -2px rgba(37, 99, 235, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  --grip-switch-glow: 0 0 16px -2px rgba(96, 165, 250, 0.55);
+  --grip-weakest-border: 1px solid rgba(96, 165, 250, 0.54);
+  --grip-weakest-glow: 0 8px 26px -4px rgba(59, 130, 246, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.12);
 
-  --verdict-neutral-bg: linear-gradient(135deg, rgba(19, 35, 64, 0.88) 0%, rgba(23, 54, 115, 0.52) 100%);
-  --verdict-neutral-fg: #e6eef8;
+  --verdict-neutral-bg: linear-gradient(135deg, rgba(19, 36, 66, 0.78) 0%, rgba(23, 54, 115, 0.56) 100%);
+  --verdict-neutral-fg: #e9f0fa;
   --verdict-neutral-accent: #60a5fa;
-  --verdict-neutral-border: 1px solid rgba(96, 165, 250, 0.42);
-  --verdict-neutral-glow: 0 12px 34px -8px rgba(37, 99, 235, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  --verdict-neutral-border: 1px solid rgba(96, 165, 250, 0.45);
+  --verdict-neutral-glow: 0 14px 36px -8px rgba(37, 99, 235, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.14);
 
-  --verdict-green-bg: linear-gradient(135deg, rgba(14, 38, 45, 0.90) 0%, rgba(6, 78, 59, 0.55) 100%);
+  --verdict-green-bg: linear-gradient(135deg, rgba(12, 38, 44, 0.80) 0%, rgba(6, 78, 59, 0.56) 100%);
   --verdict-green-fg: #ecfdf5;
   --verdict-green-accent: #34d399;
-  --verdict-green-border: 1px solid rgba(52, 211, 153, 0.45);
-  --verdict-green-glow: 0 12px 34px -8px rgba(16, 185, 129, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  --verdict-green-border: 1px solid rgba(52, 211, 153, 0.48);
+  --verdict-green-glow: 0 14px 36px -8px rgba(16, 185, 129, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.14);
 
-  --verdict-yellow-bg: linear-gradient(135deg, rgba(46, 30, 16, 0.90) 0%, rgba(120, 53, 15, 0.52) 100%);
+  --verdict-yellow-bg: linear-gradient(135deg, rgba(46, 30, 14, 0.82) 0%, rgba(120, 53, 15, 0.56) 100%);
   --verdict-yellow-fg: #fffbeb;
   --verdict-yellow-accent: #fbbf24;
-  --verdict-yellow-border: 1px solid rgba(251, 191, 36, 0.46);
-  --verdict-yellow-glow: 0 12px 34px -8px rgba(245, 158, 11, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  --verdict-yellow-border: 1px solid rgba(251, 191, 36, 0.48);
+  --verdict-yellow-glow: 0 14px 36px -8px rgba(245, 158, 11, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.14);
 
-  --verdict-red-bg: linear-gradient(135deg, rgba(52, 18, 28, 0.90) 0%, rgba(127, 29, 29, 0.55) 100%);
+  --verdict-red-bg: linear-gradient(135deg, rgba(52, 18, 28, 0.82) 0%, rgba(127, 29, 29, 0.58) 100%);
   --verdict-red-fg: #fef2f2;
   --verdict-red-accent: #f87171;
-  --verdict-red-border: 1px solid rgba(248, 113, 113, 0.48);
-  --verdict-red-glow: 0 12px 34px -8px rgba(239, 68, 68, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  --verdict-red-border: 1px solid rgba(248, 113, 113, 0.50);
+  --verdict-red-glow: 0 14px 36px -8px rgba(239, 68, 68, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
 /* ==========================================================================
-   Theme Pack 2: Pure Material Design 3 Overrides (m3.material.io)
-   Matte Tonal Surfaces · Zero Colored Glows · Crisp Outlined/Elevated Specs
+   Theme Pack 2: Pure Material Design 3 (https://m3.material.io) — Light Mode
+   HCT Tonal Palettes from Ride Or Die Seed (#2563EB) · High WCAG AA/AAA Contrast
+   Strictly Monotonic Neutral Surface Ladder · Matte Tonal Surfaces · Zero Glows
    ========================================================================== */
 [data-theme-pack="m3"] {
+  /* M3 Light Neutral Surface Ladder (Strictly Monotonic, Cool Cobalt Undertone) */
+  --md-sys-color-background: #eff2f9;
+  --md-sys-color-on-background: #181c24;
+  --md-sys-color-surface: #eff2f9;
+  --md-sys-color-surface-dim: #d6dbe8;
+  --md-sys-color-surface-bright: #ffffff;
+  --md-sys-color-surface-container-lowest: #ffffff;
+  --md-sys-color-surface-container-low: #f6f8fd;
+  --md-sys-color-surface-container: #eff2f9;
+  --md-sys-color-surface-container-high: #e3e7f2;
+  --md-sys-color-surface-container-highest: #d7dce9;
+  --md-sys-color-on-surface: #181c24;
+  --md-sys-color-on-surface-variant: #434753;
+  --md-sys-color-outline: #737784;
+  --md-sys-color-outline-variant: #c3c6d4;
+  --md-sys-color-inverse-surface: #2d313a;
+  --md-sys-color-inverse-on-surface: #eff0f9;
+  --md-sys-color-inverse-primary: #adc6ff;
+  --md-sys-color-scrim: rgba(24, 28, 36, 0.44);
+
+  /* M3 Light Primary (Ride Or Die Cobalt — Tone 40 / 100 / 90 / 10) */
+  --md-sys-color-primary: #1f56d1;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #d8e2ff;
+  --md-sys-color-on-primary-container: #001a43;
+
+  /* M3 Light Secondary (Ride Or Die Sky Blue — Tone 40 / 100 / 88 / 10) */
+  --md-sys-color-secondary: #0e6191;
+  --md-sys-color-on-secondary: #ffffff;
+  --md-sys-color-secondary-container: #bfe0ff;
+  --md-sys-color-on-secondary-container: #001e31;
+
+  /* M3 Light Tertiary (Ride Or Die Aero Cyan-Teal — Tone 40 / 100 / 90 / 10) */
+  --md-sys-color-tertiary: #006879;
+  --md-sys-color-on-tertiary: #ffffff;
+  --md-sys-color-tertiary-container: #aeefff;
+  --md-sys-color-on-tertiary-container: #001f26;
+
+  /* M3 Light Error (Tone 40 / 100 / 90 / 10) */
+  --md-sys-color-error: #ba1a1a;
+  --md-sys-color-on-error: #ffffff;
+  --md-sys-color-error-container: #ffdad6;
+  --md-sys-color-on-error-container: #410002;
+
+  /* M3 Extended Semantic Roles (Ride Or Die Emerald / Amber / Red) */
+  --m3-status-green-main: #006c4c;
+  --m3-status-green-text: #006c4c;
+  --m3-status-green-on: #ffffff;
+  --m3-status-green-container: #c2f2dc;
+  --m3-status-green-on-container: #002115;
+
+  --m3-status-yellow-main: #8f5000;
+  --m3-status-yellow-text: #824900;
+  --m3-status-yellow-on: #ffffff;
+  --m3-status-yellow-container: #ffdfb3;
+  --m3-status-yellow-on-container: #2d1600;
+
+  --m3-status-red-main: #ba1a1a;
+  --m3-status-red-text: #ba1a1a;
+  --m3-status-red-on: #ffffff;
+  --m3-status-red-container: #ffdad6;
+  --m3-status-red-on-container: #410002;
+
+  /* M3 Solid Tonal Bars (No Gradients) */
+  --grip-bar-blue: var(--md-sys-color-primary);
+  --grip-bar-green: var(--m3-status-green-main);
+
+  /* M3 Surface & Elevation Mapping (Zero Backdrop Blur, Zero Glows) */
   --grip-canvas-bg: var(--md-sys-color-surface);
   --grip-card-bg: var(--md-sys-color-surface-container-lowest);
-  --grip-card-elevated-bg: var(--md-sys-color-surface-container-low);
-  --grip-card-recessed-bg: var(--md-sys-color-surface-container-high);
+  --grip-card-elevated-bg: var(--md-sys-color-surface-container-lowest);
+  --grip-card-recessed-bg: var(--md-sys-color-surface-container);
   --grip-card-border: 1px solid var(--md-sys-color-outline-variant);
   --grip-card-shadow: none;
   --grip-card-backdrop: none;
-  --grip-shell-bg: var(--md-sys-color-surface-container-low);
-  --grip-shell-border: none;
+  --grip-recessed-border: 1px solid var(--md-sys-color-outline-variant);
+  --grip-recessed-shadow: none;
+  --grip-shell-bg: var(--md-sys-color-surface-container-high);
+  --grip-shell-border: 1px solid var(--md-sys-color-outline-variant);
   --grip-shell-shadow: none;
-  --grip-seg-track-bg: var(--md-sys-color-surface-container-highest);
+  --grip-control-bg: var(--md-sys-color-surface-container-lowest);
+  --grip-control-backdrop: none;
+  --grip-overlay-bg: var(--md-sys-color-surface-container-high);
+  --grip-overlay-backdrop: none;
+  --grip-input-bg: var(--md-sys-color-surface-container-lowest);
+  --grip-snackbar-bg: var(--md-sys-color-inverse-surface);
+  --grip-snackbar-border: none;
+  --grip-snackbar-backdrop: none;
+  --grip-seg-track-bg: var(--md-sys-color-surface-container-lowest);
   --grip-seg-active-bg: var(--md-sys-color-secondary-container);
   --grip-seg-active-fg: var(--md-sys-color-on-secondary-container);
   --grip-seg-active-shadow: none;
-  --grip-weakest-border: none;
+  --grip-switch-glow: none;
+  --grip-weakest-border: 1px solid var(--md-sys-color-secondary);
   --grip-weakest-glow: none;
 
-  /* Matte Tonal Commute Slot Highlights (No Glow) */
-  --grip-morning-surface: #fef3c7;
-  --grip-morning-fg: #78350f;
-  --grip-morning-border: transparent;
+  /* Matte Tonal Commute Slot Highlights (High Contrast, No Glow) */
+  --grip-morning-badge-bg: #8f5000;
+  --grip-morning-badge-fg: #ffffff;
+  --grip-morning-surface: #ffdfb3;
+  --grip-morning-fg: #2d1600;
+  --grip-morning-border: #b86b00;
   --grip-morning-glow: none;
 
+  --grip-evening-badge-bg: var(--md-sys-color-primary);
+  --grip-evening-badge-fg: var(--md-sys-color-on-primary);
   --grip-evening-surface: var(--md-sys-color-primary-container);
   --grip-evening-fg: var(--md-sys-color-on-primary-container);
-  --grip-evening-border: transparent;
+  --grip-evening-border: var(--md-sys-color-primary);
   --grip-evening-glow: none;
 
   --grip-now-surface: var(--md-sys-color-secondary-container);
   --grip-now-fg: var(--md-sys-color-on-secondary-container);
-  --grip-now-border: transparent;
+  --grip-now-border: var(--md-sys-color-secondary);
   --grip-now-glow: none;
 
-  /* Solid Tonal Verdict Containers (Light M3) */
-  --m3-status-green-container: #d1fae5;
-  --m3-status-yellow-container: #fef3c7;
-  --m3-status-red-container: #fee2e2;
-
+  /* Solid M3 Tonal Verdict Containers (Light M3 — Tone 90 / Tone 10) */
   --verdict-neutral-bg: var(--md-sys-color-primary-container);
   --verdict-neutral-fg: var(--md-sys-color-on-primary-container);
-  --verdict-neutral-border: none;
+  --verdict-neutral-accent: var(--md-sys-color-primary);
+  --verdict-neutral-border: 1px solid color-mix(in srgb, var(--md-sys-color-primary) 26%, transparent);
   --verdict-neutral-glow: none;
 
-  --verdict-green-bg: #dcfce7;
-  --verdict-green-fg: #064e3b;
-  --verdict-green-accent: #059669;
-  --verdict-green-border: none;
+  --verdict-green-bg: var(--m3-status-green-container);
+  --verdict-green-fg: var(--m3-status-green-on-container);
+  --verdict-green-accent: var(--m3-status-green-main);
+  --verdict-green-border: 1px solid color-mix(in srgb, var(--m3-status-green-main) 28%, transparent);
   --verdict-green-glow: none;
 
-  --verdict-yellow-bg: #fef3c7;
-  --verdict-yellow-fg: #78350f;
-  --verdict-yellow-accent: #d97706;
-  --verdict-yellow-border: none;
+  --verdict-yellow-bg: var(--m3-status-yellow-container);
+  --verdict-yellow-fg: var(--m3-status-yellow-on-container);
+  --verdict-yellow-accent: var(--m3-status-yellow-main);
+  --verdict-yellow-border: 1px solid color-mix(in srgb, var(--m3-status-yellow-main) 30%, transparent);
   --verdict-yellow-glow: none;
 
-  --verdict-red-bg: #fee2e2;
-  --verdict-red-fg: #7f1d1d;
-  --verdict-red-accent: #dc2626;
-  --verdict-red-border: none;
+  --verdict-red-bg: var(--m3-status-red-container);
+  --verdict-red-fg: var(--m3-status-red-on-container);
+  --verdict-red-accent: var(--m3-status-red-main);
+  --verdict-red-border: 1px solid color-mix(in srgb, var(--m3-status-red-main) 28%, transparent);
   --verdict-red-glow: none;
 }
 
+/* ==========================================================================
+   Theme Pack 2: Pure Material Design 3 — Dark Mode
+   Deep Ride Or Die Navy-Slate Neutrals · Tones 4/6/10/12/17/22 & 80/20/30/90
+   ========================================================================== */
 [data-theme="dark"][data-theme-pack="m3"] {
-  --m3-status-green-container: #064e3b;
-  --m3-status-yellow-container: #78350f;
-  --m3-status-red-container: #7f1d1d;
+  /* M3 Dark Neutral Surface Ladder (Strictly Monotonic: Lowest < Surface < Low < Container < High < Highest) */
+  --md-sys-color-background: #0e131d;
+  --md-sys-color-on-background: #e3e7f2;
+  --md-sys-color-surface: #0e131d;
+  --md-sys-color-surface-dim: #0e131d;
+  --md-sys-color-surface-bright: #343d52;
+  --md-sys-color-surface-container-lowest: #090d15;
+  --md-sys-color-surface-container-low: #151c29;
+  --md-sys-color-surface-container: #1b2333;
+  --md-sys-color-surface-container-high: #232d41;
+  --md-sys-color-surface-container-highest: #2b364d;
+  --md-sys-color-on-surface: #e3e7f2;
+  --md-sys-color-on-surface-variant: #c1c7d6;
+  --md-sys-color-outline: #8b92a3;
+  --md-sys-color-outline-variant: #3b4459;
+  --md-sys-color-inverse-surface: #e3e7f2;
+  --md-sys-color-inverse-on-surface: #161c28;
+  --md-sys-color-inverse-primary: #1f56d1;
+  --md-sys-color-scrim: rgba(4, 8, 16, 0.72);
 
-  --grip-morning-surface: #5c2d0c;
-  --grip-morning-fg: #fde68a;
+  /* M3 Dark Primary (Ride Or Die Cobalt — Tone 80 / 20 / 30 / 90) */
+  --md-sys-color-primary: #adc6ff;
+  --md-sys-color-on-primary: #002e6e;
+  --md-sys-color-primary-container: #00449b;
+  --md-sys-color-on-primary-container: #d8e2ff;
 
+  /* M3 Dark Secondary (Ride Or Die Sky Blue — Tone 80 / 20 / 30 / 90) */
+  --md-sys-color-secondary: #8ecdff;
+  --md-sys-color-on-secondary: #00344f;
+  --md-sys-color-secondary-container: #004b72;
+  --md-sys-color-on-secondary-container: #cbe6ff;
+
+  /* M3 Dark Tertiary (Ride Or Die Aero Cyan-Teal — Tone 80 / 20 / 30 / 90) */
+  --md-sys-color-tertiary: #6dd5ea;
+  --md-sys-color-on-tertiary: #003640;
+  --md-sys-color-tertiary-container: #004e5c;
+  --md-sys-color-on-tertiary-container: #aeefff;
+
+  /* M3 Dark Error (Tone 80 / 20 / 30 / 90) */
+  --md-sys-color-error: #ffb4ab;
+  --md-sys-color-on-error: #690005;
+  --md-sys-color-error-container: #8c1d18;
+  --md-sys-color-on-error-container: #ffdad6;
+
+  /* M3 Dark Extended Semantic Roles (Tone 80 / 20 / 30 / 90) */
+  --m3-status-green-main: #6ddba9;
+  --m3-status-green-text: #6ddba9;
+  --m3-status-green-on: #003826;
+  --m3-status-green-container: #005138;
+  --m3-status-green-on-container: #c2f2dc;
+
+  --m3-status-yellow-main: #ffba5c;
+  --m3-status-yellow-text: #ffba5c;
+  --m3-status-yellow-on: #3a1f00;
+  --m3-status-yellow-container: #653900;
+  --m3-status-yellow-on-container: #ffdfb3;
+
+  --m3-status-red-main: #ffb4ab;
+  --m3-status-red-text: #ffb4ab;
+  --m3-status-red-on: #690005;
+  --m3-status-red-container: #8c1d18;
+  --m3-status-red-on-container: #ffdad6;
+
+  /* M3 Dark Surface Mapping */
+  --grip-card-bg: var(--md-sys-color-surface-container-low);
+  --grip-card-elevated-bg: var(--md-sys-color-surface-container);
+  --grip-card-recessed-bg: var(--md-sys-color-surface-container-high);
+  --grip-shell-bg: var(--md-sys-color-surface-container-low);
+  --grip-control-bg: var(--md-sys-color-surface-container-low);
+  --grip-input-bg: var(--md-sys-color-surface-container-lowest);
+  --grip-seg-track-bg: var(--md-sys-color-surface-container-low);
+
+  /* Matte Tonal Commute Slot Highlights (Dark M3) */
+  --grip-morning-badge-bg: #ffba5c;
+  --grip-morning-badge-fg: #3a1f00;
+  --grip-morning-surface: #653900;
+  --grip-morning-fg: #ffdfb3;
+  --grip-morning-border: #ffba5c;
+
+  --grip-evening-badge-bg: var(--md-sys-color-primary);
+  --grip-evening-badge-fg: var(--md-sys-color-on-primary);
   --grip-evening-surface: var(--md-sys-color-primary-container);
   --grip-evening-fg: var(--md-sys-color-on-primary-container);
+  --grip-evening-border: var(--md-sys-color-primary);
 
   --grip-now-surface: var(--md-sys-color-secondary-container);
   --grip-now-fg: var(--md-sys-color-on-secondary-container);
+  --grip-now-border: var(--md-sys-color-secondary);
 
+  /* Solid M3 Tonal Verdict Containers (Dark M3 — Tone 30 / Tone 90) */
   --verdict-neutral-bg: var(--md-sys-color-primary-container);
   --verdict-neutral-fg: var(--md-sys-color-on-primary-container);
+  --verdict-neutral-accent: var(--md-sys-color-primary);
+  --verdict-neutral-border: 1px solid color-mix(in srgb, var(--md-sys-color-primary) 34%, transparent);
 
-  --verdict-green-bg: #064e3b;
-  --verdict-green-fg: #d1fae5;
-  --verdict-green-accent: #34d399;
+  --verdict-green-bg: var(--m3-status-green-container);
+  --verdict-green-fg: var(--m3-status-green-on-container);
+  --verdict-green-accent: var(--m3-status-green-main);
+  --verdict-green-border: 1px solid color-mix(in srgb, var(--m3-status-green-main) 34%, transparent);
 
-  --verdict-yellow-bg: #78350f;
-  --verdict-yellow-fg: #fef3c7;
-  --verdict-yellow-accent: #fbbf24;
+  --verdict-yellow-bg: var(--m3-status-yellow-container);
+  --verdict-yellow-fg: var(--m3-status-yellow-on-container);
+  --verdict-yellow-accent: var(--m3-status-yellow-main);
+  --verdict-yellow-border: 1px solid color-mix(in srgb, var(--m3-status-yellow-main) 36%, transparent);
 
-  --verdict-red-bg: #7f1d1d;
-  --verdict-red-fg: #fee2e2;
-  --verdict-red-accent: #f87171;
+  --verdict-red-bg: var(--m3-status-red-container);
+  --verdict-red-fg: var(--m3-status-red-on-container);
+  --verdict-red-accent: var(--m3-status-red-main);
+  --verdict-red-border: 1px solid color-mix(in srgb, var(--m3-status-red-main) 34%, transparent);
 }
 
 /* ==========================================================================
