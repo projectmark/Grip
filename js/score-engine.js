@@ -1,6 +1,6 @@
 /* ==========================================================================
-   Grip - Ride Or Die — Unified ScoreEngine 3.0 (Kledingkast 3.0 & Ochtend/Avond)
-   Conform reference_point_system.md incl. WardrobeEngine 3.0
+   Grip - Ride Or Die — ScoreEngine & WardrobeEngine Integratie
+   Berekent 15-minuten checkpointscores, rit- en dagverdicts plus wegdekgrip
    ========================================================================== */
 
 (function (global) {

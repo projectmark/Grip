@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Grip - Ride Or Die — Guide, Score Breakdown & Data Sources View
+   Grip - Ride Or Die — Guide, Score Breakdown, Data Sources & Changelog View
    ========================================================================== */
 
 (function (global) {
@@ -7,6 +7,7 @@
 
   const {
     API_CONFIG,
+    APP_META,
     DEDUCTION_RULES,
     GRIP_LEVELS,
     ROUTE_CONFIG,
@@ -45,6 +46,80 @@
     return String(rawGran || '--');
   }
 
+  function renderChangelogBlocks(lang) {
+    const changelogApi = global.GRIP.Changelog;
+    if (!changelogApi?.RELEASES?.length) return [];
+
+    const policyText = changelogApi.SEMVER_POLICY?.[lang] || changelogApi.SEMVER_POLICY?.nl || '';
+    const blocks = [];
+
+    if (policyText) {
+      blocks.push({
+        searchText: tr('guide.changelogSemverKw', {}, 'changelog semver beta alpha versie'),
+        html: `<div class="guide-callout">${escapeHtml(policyText)}</div>`,
+      });
+    }
+
+    const catLabels = {
+      added: tr('guide.changelogCatAdded', {}, 'Toegevoegd'),
+      changed: tr('guide.changelogCatChanged', {}, 'Gewijzigd'),
+      fixed: tr('guide.changelogCatFixed', {}, 'Opgelost'),
+      removed: tr('guide.changelogCatRemoved', {}, 'Verwijderd'),
+    };
+
+    for (const rel of changelogApi.RELEASES) {
+      const loc = rel[lang] || rel.nl;
+      if (!loc) continue;
+      const isBeta = rel.stage === 'beta';
+      const stageBadgeCls = isBeta ? 'status-blue' : 'status-neutral';
+      const stageLabel = isBeta
+        ? tr('guide.stageBeta', {}, 'Beta')
+        : tr('guide.stageAlpha', {}, 'Alpha');
+      const legacyBadge = rel.legacyVersion
+        ? `<span class="status-badge status-neutral mono">${escapeHtml(tr('guide.changelogFormerly', { legacy: rel.legacyVersion }, `voorheen ${rel.legacyVersion}`))}</span>`
+        : '';
+
+      const groupParts = [];
+      const searchParts = [rel.version, rel.date, stageLabel, rel.legacyVersion || '', loc.title, loc.summary];
+      for (const key of ['added', 'changed', 'fixed', 'removed']) {
+        const items = loc[key];
+        if (!Array.isArray(items) || !items.length) continue;
+        searchParts.push(catLabels[key], ...items);
+        groupParts.push(`
+          <div class="changelog-group">
+            <span class="changelog-group-title">${escapeHtml(catLabels[key])}</span>
+            <ul class="changelog-list">
+              ${items.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}
+            </ul>
+          </div>
+        `);
+      }
+
+      blocks.push({
+        searchText: searchParts.join(' ').toLowerCase(),
+        html: `
+          <article class="m3-card filled card-pad-sm changelog-release-card">
+            <div class="changelog-release-head">
+              <div>
+                <strong class="text-md mono">v${escapeHtml(rel.version)}</strong>
+                <div class="text-sm fw-bold">${escapeHtml(loc.title)}</div>
+              </div>
+              <div class="changelog-release-badges">
+                <span class="status-badge ${stageBadgeCls}">${escapeHtml(stageLabel)}</span>
+                ${legacyBadge}
+                <span class="status-badge status-neutral mono">${escapeHtml(rel.date)}</span>
+              </div>
+            </div>
+            <p class="text-xs text-muted">${escapeHtml(loc.summary)}</p>
+            ${groupParts.join('')}
+          </article>
+        `,
+      });
+    }
+
+    return blocks;
+  }
+
   function renderGuideView(ctx, options = {}) {
     const { dayScore, profile, originForecast, fuelData, state } = ctx;
     const { morningTrip, eveningTrip } = dayScore;
@@ -62,6 +137,11 @@
 
     const clearBtn = document.getElementById('btn-guide-search-clear');
     if (clearBtn) clearBtn.hidden = rawQuery.length === 0;
+
+    const versionBadgeEl = document.getElementById('guide-version-badge');
+    if (versionBadgeEl) {
+      versionBadgeEl.textContent = `v${APP_META.version}`;
+    }
 
     const contentEl = document.getElementById('guide-content');
     const countEl = document.getElementById('guide-search-count');
@@ -124,9 +204,11 @@
     const wt = WARDROBE_CONFIG.defaultTempThresholds;
     const toff = WARDROBE_CONFIG.thermalOffsets;
     const re = r.WARDROBE.rainExposure;
+    const wr = r.WARDROBE;
     const weatherTtlMin = Math.round(API_CONFIG.cache.weatherTtlMs / 60000);
     const routeTtlDays = Math.round(API_CONFIG.cache.routeTtlMs / 86400000);
     const fuelTtlHours = Math.round(API_CONFIG.cache.fuelTtlMs / 3600000);
+    const geoTtlDays = Math.round(API_CONFIG.cache.geocodeTtlMs / 86400000);
     const altOffsets = ROUTE_CONFIG.departureAlternativeOffsets;
     const altSpanLabel =
       lang === 'en'
@@ -155,6 +237,7 @@
       ? tr('guide.secBreakdownWeakPart', { time: wp.clockTime, area: wp.areaLabel }, ` · Zwakste checkpoint: ${wp.clockTime} (${wp.areaLabel})`)
       : '';
     const gripLevelLoc = (key, fallbackLabel) => (i18nInst ? i18nInst.tGrip(key) : fallbackLabel);
+    const stageLabel = APP_META.releaseStage === 'beta' ? tr('guide.stageBeta', {}, 'Beta') : tr('guide.stageAlpha', {}, 'Alpha');
 
     const sections = [
       {
@@ -171,29 +254,29 @@
       {
         id: 'how_it_works',
         title: tr('guide.secHowTitle', {}, '🧭 Hoe Grip werkt'),
-        subtitle: tr('guide.secHowSub', {}, 'De zes pijlers achter woon-werkadvies, routering, kledingkast en lokale privacy'),
+        subtitle: tr('guide.secHowSub', {}, 'Alle onderdelen van Cockpit, Route 15m, Kledingkast, Garage, Profielen en thema’s'),
         layoutClass: 'info-guide-grid',
         blocks: [
           {
-            searchText: tr('guide.how1Kw', {}, 'cockpit verkeerslicht'),
+            searchText: tr('guide.how1Kw', {}, 'cockpit verkeerslicht ochtendrit avondrit'),
             html: `
               <div class="info-step-card">
-                <strong>${escapeHtml(tr('guide.how1Title', {}, '🚦 1. Cockpit en verkeerslicht'))}</strong>
+                <strong>${escapeHtml(tr('guide.how1Title', {}, '🚦 1. Cockpit en ritkaarten'))}</strong>
                 <p>${escapeHtml(tr('guide.how1Body', {}, ''))}</p>
               </div>
             `,
           },
           {
-            searchText: tr('guide.how2Kw', {}, 'osrm 15 minuten'),
+            searchText: tr('guide.how2Kw', {}, 'osrm 15 minuten checkpoints zonnestand zijwind'),
             html: `
               <div class="info-step-card">
-                <strong>${escapeHtml(tr('guide.how2Title', {}, '🗺️ 2. 15-minuten route checkpoints'))}</strong>
-                <p>${escapeHtml(tr('guide.how2Body', { interval: ROUTE_CONFIG.intervalMinutes }, ''))}</p>
+                <strong>${escapeHtml(tr('guide.how2Title', {}, '🗺️ 2. Route 15m, zijwind en zonnestand'))}</strong>
+                <p>${escapeHtml(tr('guide.how2Body', { interval: ROUTE_CONFIG.intervalMinutes, sunAlt: t.SOLAR.MAX_ALTITUDE_DEG, sunAz: t.SOLAR.MAX_AZIMUTH_DIFF_DEG }, ''))}</p>
               </div>
             `,
           },
           {
-            searchText: tr('guide.how3Kw', {}, 'zwakste schakel'),
+            searchText: tr('guide.how3Kw', {}, 'zwakste schakel uitwijkvensters'),
             html: `
               <div class="info-step-card">
                 <strong>${escapeHtml(tr('guide.how3Title', {}, '⛓️ 3. Zwakste schakel en uitwijkvensters'))}</strong>
@@ -202,11 +285,11 @@
             `,
           },
           {
-            searchText: tr('guide.how4Kw', {}, 'kledingkast gore-tex'),
+            searchText: tr('guide.how4Kw', {}, 'kledingkast gore-tex matrix'),
             html: `
               <div class="info-step-card">
                 <strong>${escapeHtml(tr('guide.how4Title', {}, '🧥 4. Kledingkast (regulier vs. Gore-Tex)'))}</strong>
-                <p>${escapeHtml(tr('guide.how4Body', {}, ''))}</p>
+                <p>${escapeHtml(tr('guide.how4Body', { maxItems: VALIDATION_BOUNDS.maxWardrobeItems }, ''))}</p>
               </div>
             `,
           },
@@ -220,11 +303,29 @@
             `,
           },
           {
-            searchText: tr('guide.how6Kw', {}, 'privacy cache'),
+            searchText: tr('guide.how6Kw', {}, 'profielen backup regentolerantie'),
             html: `
               <div class="info-step-card">
-                <strong>${escapeHtml(tr('guide.how6Title', {}, '🔒 6. Privacy, snelheid en slimme cache'))}</strong>
-                <p>${escapeHtml(tr('guide.how6Body', { weatherMin: weatherTtlMin, routeDays: routeTtlDays, fuelHours: fuelTtlHours }, ''))}</p>
+                <strong>${escapeHtml(tr('guide.how6Title', {}, '👤 6. Profielen en JSON-back-up'))}</strong>
+                <p>${escapeHtml(tr('guide.how6Body', { maxProfiles: VALIDATION_BOUNDS.maxProfiles }, ''))}</p>
+              </div>
+            `,
+          },
+          {
+            searchText: tr('guide.how7Kw', {}, 'thema standaard material design 3 taal stuurmodus'),
+            html: `
+              <div class="info-step-card">
+                <strong>${escapeHtml(tr('guide.how7Title', {}, '🎨 7. Thema’s, talen en stuurmodus'))}</strong>
+                <p>${escapeHtml(tr('guide.how7Body', {}, ''))}</p>
+              </div>
+            `,
+          },
+          {
+            searchText: tr('guide.how8Kw', {}, 'privacy cache file:// offline'),
+            html: `
+              <div class="info-step-card">
+                <strong>${escapeHtml(tr('guide.how8Title', {}, '🔒 8. Privacy, snelheid en uniforme cache'))}</strong>
+                <p>${escapeHtml(tr('guide.how8Body', { weatherMin: weatherTtlMin, routeDays: routeTtlDays, fuelHours: fuelTtlHours, geoDays: geoTtlDays }, ''))}</p>
               </div>
             `,
           },
@@ -283,11 +384,17 @@
                       <tr><th scope="col">${escapeHtml(tr('guide.colFactor', {}, 'Factor'))}</th><th scope="col">${escapeHtml(tr('guide.colThreshold', {}, 'Drempelwaarde'))}</th><th scope="col">${escapeHtml(tr('guide.colDeduction', {}, 'Aftrek'))}</th></tr>
                     </thead>
                     <tbody>
-                      <tr><td>${escapeHtml(tr('guide.dedRain', {}, ''))}</td><td class="mono">&gt; ${fmtNum(t.RAIN.SEVERE_MM, 1)} / ${fmtNum(t.RAIN.MODERATE_MM, 1)} / ${fmtNum(t.RAIN.LIGHT_MM, 2)} mm</td><td class="mono">${escapeHtml(tr('guide.ptsSuffix', { pts: `${r.RAIN_TIERS.severe.flexible} / ${r.RAIN_TIERS.moderate.flexible} / ${r.RAIN_TIERS.light.flexible}` }, ''))}</td></tr>
+                      <tr><td>${escapeHtml(tr('guide.dedRainSevere', {}, ''))}</td><td class="mono">&gt; ${fmtNum(t.RAIN.SEVERE_MM, 1)} mm (&gt; ${fmtNum(t.RAIN.HEAVY_MM, 1)} mm + &gt; ${t.RAIN.SEVERE_PROB_PERCENT}%)</td><td class="mono">${escapeHtml(tr('guide.ptsRange3', { a: r.RAIN_TIERS.severe.all_weather, b: r.RAIN_TIERS.severe.flexible, c: r.RAIN_TIERS.severe.avoid }, ''))}</td></tr>
+                      <tr><td>${escapeHtml(tr('guide.dedRainModerate', {}, ''))}</td><td class="mono">&gt; ${fmtNum(t.RAIN.MODERATE_MM, 1)} mm (&gt; ${fmtNum(t.RAIN.DAMP_MM, 1)} mm + &gt; ${t.RAIN.HIGH_PROB_PERCENT}%)</td><td class="mono">${escapeHtml(tr('guide.ptsRange3', { a: r.RAIN_TIERS.moderate.all_weather, b: r.RAIN_TIERS.moderate.flexible, c: r.RAIN_TIERS.moderate.avoid }, ''))}</td></tr>
+                      <tr><td>${escapeHtml(tr('guide.dedRainLight', {}, ''))}</td><td class="mono">&gt; ${fmtNum(t.RAIN.LIGHT_MM, 2)} mm</td><td class="mono">${escapeHtml(tr('guide.ptsRange3', { a: r.RAIN_TIERS.light.all_weather, b: r.RAIN_TIERS.light.flexible, c: r.RAIN_TIERS.light.avoid }, ''))}</td></tr>
+                      <tr><td>${escapeHtml(tr('guide.dedRainTrace', {}, ''))}</td><td class="mono">&gt; ${fmtNum(t.RAIN.TRACE_MM, 2)} mm</td><td class="mono">${escapeHtml(tr('guide.ptsRange3', { a: r.RAIN_TIERS.trace.all_weather, b: r.RAIN_TIERS.trace.flexible, c: r.RAIN_TIERS.trace.avoid }, ''))}</td></tr>
+                      <tr><td>${escapeHtml(tr('guide.dedRainProbOnly', {}, ''))}</td><td class="mono">≤ ${fmtNum(t.RAIN.TRACE_MM, 2)} mm + &gt; ${t.RAIN.PROB_ONLY_PERCENT}%</td><td class="mono">${escapeHtml(tr('guide.ptsRange3', { a: r.RAIN_TIERS.probOnly.all_weather, b: r.RAIN_TIERS.probOnly.flexible, c: r.RAIN_TIERS.probOnly.avoid }, ''))}</td></tr>
                       <tr><td>${escapeHtml(tr('guide.dedWindUser', {}, ''))}</td><td class="mono">${escapeHtml(tr('guide.dedWindUserThr', {}, ''))}</td><td class="mono">${escapeHtml(tr('guide.ptsSuffix', { pts: `${r.WIND_TIERS.overUser} (${r.WIND_TIERS.overUserPlus10})` }, ''))}</td></tr>
                       <tr><td>${escapeHtml(tr('guide.dedWindFixed', {}, ''))}</td><td class="mono">${escapeHtml(tr('guide.dedWindFixedThr', { strong: t.WIND.STRONG_GUSTS, mod: t.WIND.MODERATE_GUSTS }, ''))}</td><td class="mono">${escapeHtml(tr('guide.ptsSuffix', { pts: `${r.WIND_TIERS.over50} / ${r.WIND_TIERS.over40}` }, ''))}</td></tr>
                       <tr><td>${escapeHtml(tr('guide.dedColdWet', {}, ''))}</td><td class="mono">${escapeHtml(tr('guide.dedColdWetThr', { temp: fmtNum(t.TEMP.COMPOUND_COLD_WET, 1), rain: fmtNum(t.RAIN.TRACE_MM, 2) }, ''))}</td><td class="mono">${escapeHtml(tr('guide.ptsSuffix', { pts: r.COMPOUND.coldWet }, ''))}</td></tr>
-                      <tr><td>${escapeHtml(tr('guide.dedMinTemp', { floor: fmtNum(t.TEMP.HEATED_GLOVES_FLOOR, 0) }, ''))}</td><td class="mono">${escapeHtml(tr('guide.dedMinTempThr', {}, '< minTemp'))}</td><td class="mono">${escapeHtml(tr('guide.dedMinTempPts', { gloves: r.COMPOUND.coldHeatedGloves, grips: r.COMPOUND.coldHeatedGrips, none: r.COMPOUND.coldNoHeatedGloves }, ''))}</td></tr>
+                      <tr><td>${escapeHtml(tr('guide.dedMinTemp', { floor: fmtNum(t.TEMP.HEATED_GLOVES_FLOOR, 0), gripsFloor: fmtNum(t.TEMP.COLD_RISK, 0) }, ''))}</td><td class="mono">${escapeHtml(tr('guide.dedMinTempThr', { floor: fmtNum(t.TEMP.HEATED_GLOVES_FLOOR, 0) }, ''))}</td><td class="mono">${escapeHtml(tr('guide.dedMinTempPts', { gloves: r.COMPOUND.coldHeatedGloves, grips: r.COMPOUND.coldHeatedGrips, none: r.COMPOUND.coldNoHeatedGloves }, ''))}</td></tr>
+                      <tr><td>${escapeHtml(tr('guide.dedFresh', {}, ''))}</td><td class="mono">${escapeHtml(tr('guide.dedFreshThr', { upper: fmtNum(t.TEMP.FRESH_UPPER, 1) }, ''))}</td><td class="mono">${escapeHtml(tr('guide.ptsSuffix', { pts: r.COMPOUND.fresh }, ''))}</td></tr>
+                      <tr><td>${escapeHtml(tr('guide.dedHeat', {}, ''))}</td><td class="mono">&gt; ${fmtNum(t.TEMP.EXTREME_HEAT, 0)} °C</td><td class="mono">${escapeHtml(tr('guide.dedHeatPts', { mesh: r.COMPOUND.extremeHeatWithMesh, closed: r.COMPOUND.extremeHeat }, ''))}</td></tr>
                       <tr><td>${escapeHtml(tr('guide.dedAutumn', { mod: t.WIND.MODERATE_GUSTS }, ''))}</td><td class="mono">${escapeHtml(tr('guide.dedAutumnThr', {}, 'Seizoen'))}</td><td class="mono">${escapeHtml(tr('guide.ptsSuffix', { pts: r.COMPOUND.autumnLeaves }, ''))}</td></tr>
                     </tbody>
                   </table>
@@ -324,7 +431,7 @@
       },
       {
         id: 'wardrobe_guide',
-        title: tr('guide.secWardrobeTitle', {}, '🧥 Kledingkast 3.0, regenniveaus en thermolagen'),
+        title: tr('guide.secWardrobeTitle', {}, '🧥 Kledingkast, regenniveaus en thermolagen'),
         subtitle: tr(
           'guide.secWardrobeSub',
           { w: wt.winterMaxC, m: wt.midMaxC },
@@ -338,8 +445,9 @@
               <div class="info-step-card">
                 <strong>${escapeHtml(tr('guide.wRainCardTitle', {}, '🌦️ Vier regenniveaus (per 15 min)'))}</strong>
                 <p>${tr('guide.wRainDry', { trace: fmtNum(t.RAIN.TRACE_MM, 2) }, '')}</p>
-                <p>${tr('guide.wRainLight', { lightMax: fmtNum(re.lightMaxMm15, 2) }, '')}</p>
-                <p>${tr('guide.wRainReal', { realMax: fmtNum(re.realMaxMm15, 1), wetCnt: re.realMaxWetCount }, '')}</p>
+                <p>${tr('guide.wRainLight', { lightMax: fmtNum(re.lightMaxMm15, 2), lightTotal: fmtNum(re.lightMaxTotalMm, 1) }, '')}</p>
+                <p>${tr('guide.wRainReal', { realMax: fmtNum(re.realMaxMm15, 1), wetCnt: re.realMaxWetCount, realTotal: fmtNum(re.realMaxTotalMm, 1) }, '')}</p>
+                <p>${tr('guide.wRainHeavy', {}, '')}</p>
               </div>
             `,
           },
@@ -347,9 +455,9 @@
             searchText: tr('guide.wSoakKw', {}, 'gore-tex doorslag'),
             html: `
               <div class="info-step-card">
-                <strong>${escapeHtml(tr('guide.wSoakCardTitle', {}, '💧 Doorslag en natte sokken'))}</strong>
-                <p>${escapeHtml(tr('guide.wSoakBody1', { j: r.WARDROBE.soakRealRain.jacket, p: r.WARDROBE.soakRealRain.pants, b: r.WARDROBE.soakRealRain.boots, g: r.WARDROBE.soakRealRain.gloves }, ''))}</p>
-                <p>${tr('guide.wSoakBody2', {}, '')}</p>
+                <strong>${escapeHtml(tr('guide.wSoakCardTitle', {}, '💧 Doorslag, natte sokken en seizoensmismatch'))}</strong>
+                <p>${escapeHtml(tr('guide.wSoakBody1', { j: wr.soakRealRain.jacket, p: wr.soakRealRain.pants, b: wr.soakRealRain.boots, g: wr.soakRealRain.gloves, lj: wr.soakLightRain.jacket, lp: wr.soakLightRain.pants, lb: wr.soakLightRain.boots, lg: wr.soakLightRain.gloves }, ''))}</p>
+                <p>${tr('guide.wSoakBody2', { cj: wr.wrongSeasonCold.jacket, cp: wr.wrongSeasonCold.pants, cg: wr.wrongSeasonCold.gloves, cb: wr.wrongSeasonCold.boots, cMax: wr.wrongSeasonCold.maxTotal, hj: wr.wrongSeasonHot.jacket, hp: wr.wrongSeasonHot.pants, hg: wr.wrongSeasonHot.gloves, hb: wr.wrongSeasonHot.boots, hMax: wr.wrongSeasonHot.maxTotal }, '')}</p>
               </div>
             `,
           },
@@ -357,8 +465,9 @@
             searchText: tr('guide.wThermalKw', {}, 'thermovoering'),
             html: `
               <div class="info-step-card">
-                <strong>${escapeHtml(tr('guide.wThermalCardTitle', {}, '🌡️ Warmtelagen en seizoensrek'))}</strong>
-                <p>${tr('guide.wThermalBody', { th: toff.removableThermalGainC, bl: toff.baselayerGainC, ve: toff.heatedVestGainC, grC: toff.heatedGripsColdGainC, grS: toff.heatedGripsSummerGainC }, '')}</p>
+                <strong>${escapeHtml(tr('guide.wThermalCardTitle', {}, '🌡️ Warmtelagen en extra advies onderweg'))}</strong>
+                <p>${tr('guide.wThermalBody', { th: toff.removableThermalGainC, bl: toff.baselayerGainC, ve: toff.heatedVestGainC, grC: toff.heatedGripsColdGainC, grS: toff.heatedGripsSummerGainC, floor: toff.heatedFloorC }, '')}</p>
+                <p>${tr('guide.wThermalBody2', { collarMax: wr.collarAdviceMaxTempC, sunMin: wr.sunvisorAdviceMinTempC, splitDiff: wr.splitTempDiffThresholdC }, '')}</p>
               </div>
             `,
           },
@@ -367,7 +476,8 @@
             html: `
               <div class="info-step-card">
                 <strong>${escapeHtml(tr('guide.wTolCardTitle', {}, '🧭 Heen- vs. terugrit regentolerantie'))}</strong>
-                <p>${tr('guide.wTolBody', {}, '')}</p>
+                <p>${tr('guide.wTolBody', { strictPen: wr.strictDryPenalty, lightBonus: wr.lightRainOkBonus, lightCap: wr.lightRainOkCap, lightRealPen: wr.lightRainOkRealRainPenalty }, '')}</p>
+                <p>${tr('guide.wTolBody2', { wpRelief: wr.waterproofOkRelief, wpCap: wr.waterproofOkCap, wpMissingPen: wr.waterproofOkMissingPenalty, awPct: Math.round(wr.allWeatherFactor * 100) }, '')}</p>
               </div>
             `,
           },
@@ -376,7 +486,7 @@
       {
         id: 'sources',
         title: tr('guide.secSourcesTitle', {}, '🛰️ Databronnen, cache-efficiëntie en systeemstatus'),
-        subtitle: tr('guide.secSourcesSub', {}, 'Live overzicht van gebruikte modellen, caching (L1 geheugen + L2 browseropslag) en profielgegevens'),
+        subtitle: tr('guide.secSourcesSub', {}, 'Live overzicht van gebruikte modellen, caching (L1 geheugen + L2 browseropslag), versie en profielgegevens'),
         layoutClass: 'guide-sections-stack',
         blocks: [
           {
@@ -412,11 +522,28 @@
                     <span class="text-muted">${escapeHtml(tr('guide.srcProfileMeta1', { minT: profile.preferences.minTemp, maxG: profile.preferences.maxGusts, items: (profile.wardrobe?.items || []).length, wp: (profile.wardrobe?.items || []).filter((i) => i.rainRating === 'waterproof').length }, ''))}</span>
                     <span class="text-muted">${escapeHtml(tr('guide.srcProfileMeta2', { maxP: VALIDATION_BOUNDS.maxProfiles }, `Max ${VALIDATION_BOUNDS.maxProfiles} lokale profielen · XSS-gefilterd`))}</span>
                   </div>
+                  <div class="tech-meta-item">
+                    <span class="tech-meta-label">${escapeHtml(tr('guide.srcVersionLabel', {}, 'App-versie en SemVer'))}</span>
+                    <span class="mono">${escapeHtml(tr('guide.srcVersionValue', { version: APP_META.version, stage: stageLabel }, `Grip v${APP_META.version} (${stageLabel})`))}</span>
+                    <span class="text-muted">${escapeHtml(tr('guide.srcVersionMeta1', { spec: APP_META.semverSpec || 'SemVer 2.0.0', schema: state?.schemaVersion || 3 }, `${APP_META.semverSpec || 'SemVer 2.0.0'} · Profielschema v${state?.schemaVersion || 3}`))}</span>
+                    <span class="text-muted">${escapeHtml(tr('guide.srcVersionMeta2', { geoDays: geoTtlDays }, `Stadzoeker TTL ${geoTtlDays}d · GPS via Nominatim`))}</span>
+                  </div>
                 </div>
               </div>
             `,
           },
         ],
+      },
+      {
+        id: 'changelog',
+        title: tr('guide.secChangelogTitle', {}, '📋 Changelog en versiegeschiedenis'),
+        subtitle: tr(
+          'guide.secChangelogSub',
+          { version: APP_META.version },
+          `Alle wijzigingen per release volgens SemVer 2.0.0. Huidige versie: v${APP_META.version}.`
+        ),
+        layoutClass: 'guide-sections-stack',
+        blocks: renderChangelogBlocks(lang),
       },
     ];
 

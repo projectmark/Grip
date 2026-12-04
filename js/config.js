@@ -8,7 +8,9 @@
   const APP_META = {
   name: 'Grip',
   subtitle: 'Ride Or Die',
-  version: '2.4.0',
+  version: '0.1.0-beta',
+  releaseStage: 'beta',
+  semverSpec: 'SemVer 2.0.0',
   storageKey: 'grip_ride_or_die_v2',
   weatherCachePrefix: 'grip_weather_v2_',
   routeCachePrefix: 'grip_route_v2_',

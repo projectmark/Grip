@@ -3430,6 +3430,49 @@ dialog.m3-dialog::backdrop {
   border: none;
 }
 
+.changelog-release-card {
+  gap: var(--md-space-3);
+}
+
+.changelog-release-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--md-space-2);
+}
+
+.changelog-release-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.changelog-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.changelog-group-title {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.changelog-list {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.82rem;
+  line-height: 1.48;
+}
+
 /* ==========================================================================
    Simple / Stuur Kiosk Overlay Mode (#simple & #fullscreen)
    ========================================================================== */

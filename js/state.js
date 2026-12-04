@@ -552,6 +552,7 @@ class StateStore {
   exportBackupPayload() {
     return {
       app: 'GRIP-RideOrDie',
+      appVersion: APP_META.version,
       schemaVersion: 3,
       exportedAt: new Date().toISOString(),
       data: structuredClone(this.state),

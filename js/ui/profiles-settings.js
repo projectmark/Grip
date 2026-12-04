@@ -5,7 +5,7 @@
 (function (global) {
   'use strict';
 
-  const { TRIP_RAIN_TOLERANCES } = global.GRIP.Config;
+  const { APP_META, TRIP_RAIN_TOLERANCES } = global.GRIP.Config;
   const { getNormalizedWardrobe } = global.GRIP.WardrobeEngine;
   const {
     displayName,
@@ -148,6 +148,14 @@
     const hideToggle = document.getElementById('toggle-hide-intermediate-scores');
     if (hideToggle) {
       hideToggle.checked = Boolean(settings.hideIntermediateScores);
+    }
+    const changelogBtn = document.getElementById('btn-settings-changelog');
+    if (changelogBtn) {
+      changelogBtn.textContent = tr(
+        'settings.openChangelogBtn',
+        { version: APP_META.version },
+        `Changelog bekijken (v${APP_META.version})`
+      );
     }
   }
 

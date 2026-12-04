@@ -707,6 +707,7 @@ function setupEventListeners() {
   };
   document.getElementById('btn-open-breakdown').addEventListener('click', () => openGuidePage('breakdown'));
   document.getElementById('btn-settings-score-info').addEventListener('click', () => openGuidePage('point_system'));
+  document.getElementById('btn-settings-changelog')?.addEventListener('click', () => openGuidePage('changelog'));
   const scoreRingWrap = document.getElementById('hero-score-ring-wrap');
   scoreRingWrap?.addEventListener('click', () => openGuidePage('breakdown'));
   scoreRingWrap?.addEventListener('keydown', (e) => {
