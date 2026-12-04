@@ -11,7 +11,8 @@ Vanaf **`0.1.0-beta`** volgt dit project [Semantic Versioning 2.0.0](https://sem
 
 ## [Unreleased]
 
-_Nog geen nieuwe wijzigingen sinds `0.1.0-beta`. Nieuwe aanpassingen worden hier verzameld onder `Toegevoegd`, `Gewijzigd`, `Opgelost` of `Verwijderd` voordat een volgende versie wordt vastgelegd._
+### Opgelost
+- **Horizontale overflow voorkomen ([css/styles.css](css/styles.css)):** `overflow-x: clip` toegevoegd op `html` en `body` (met behoud van `position: sticky` op navigatierail en bovenbalk), `width: 100%; max-width: 100%; min-width: 0` aangescherpt op de hoofdkolommen, bovenbalk, kaarten en `.hourly-scroll`, en mobiele `1fr`-grids omgezet naar `minmax(0, 1fr)`.
 
 ---
 

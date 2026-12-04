@@ -10,12 +10,15 @@
 html {
   font-size: 16px;
   scroll-behavior: smooth;
+  overflow-x: clip;
   scrollbar-color: var(--md-sys-color-outline) var(--md-sys-color-surface-container-low);
 }
 
 body {
   margin: 0;
   min-height: 100dvh;
+  max-width: 100%;
+  overflow-x: clip;
   font-family: var(--md-sys-typescale-font-plain);
   background: var(--grip-canvas-bg);
   background-color: var(--md-sys-color-surface);
@@ -260,6 +263,8 @@ button, input, select {
 .app-shell {
   display: grid;
   grid-template-columns: 90px minmax(0, 1fr);
+  width: 100%;
+  max-width: 100%;
   min-height: 100dvh;
 }
 
@@ -496,6 +501,8 @@ button, input, select {
 .main-column {
   display: flex;
   flex-direction: column;
+  width: 100%;
+  max-width: 100%;
   min-width: 0;
 }
 
@@ -503,6 +510,9 @@ button, input, select {
   position: sticky;
   top: 0;
   z-index: 25;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   background: var(--grip-shell-bg);
   border-bottom: var(--grip-shell-border);
   backdrop-filter: var(--grip-card-backdrop);
@@ -598,6 +608,8 @@ button, input, select {
   align-items: center;
   gap: var(--md-space-2);
   flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .top-bar-actions .m3-chip.pill {
@@ -837,6 +849,7 @@ button, input, select {
 .content-wrap {
   width: 100%;
   max-width: 1320px;
+  min-width: 0;
   margin: 0 auto;
   padding: var(--md-space-5) var(--md-space-6) 84px;
   display: flex;
@@ -1281,6 +1294,7 @@ button, input, select {
   flex-direction: column;
   justify-content: space-between;
   gap: var(--md-space-2);
+  min-width: 0;
 }
 
 [data-theme-pack="m3"] .metric-tile {
@@ -1443,6 +1457,7 @@ button, input, select {
   background: var(--grip-card-recessed-bg);
   border: var(--grip-recessed-border);
   box-shadow: var(--grip-recessed-shadow);
+  min-width: 0;
 }
 
 [data-theme-pack="m3"] .gear-row {
@@ -1565,6 +1580,7 @@ button, input, select {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-width: 0;
 }
 
 .live-weather-hero {
@@ -1662,6 +1678,7 @@ button, input, select {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
 }
 
 [data-theme-pack="m3"] .cockpit-fuel-panel {
@@ -1684,6 +1701,7 @@ button, input, select {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
 }
 
 [data-theme-pack="m3"] .cockpit-vehicle-box {
@@ -2252,7 +2270,8 @@ button, input, select {
 
 .route-preset-select {
   width: auto;
-  min-width: 210px;
+  min-width: min(210px, 100%);
+  max-width: 100%;
 }
 
 .m3-field {
@@ -2567,6 +2586,9 @@ button, input, select {
 .hourly-scroll {
   display: flex;
   gap: 10px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   overflow-x: auto;
   padding: 8px 4px 16px;
   scrollbar-width: thin;
@@ -2767,6 +2789,7 @@ button, input, select {
 
 .fuel-chart-shell {
   width: 100%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -3692,7 +3715,7 @@ body.mode-simple .app-shell {
 
 @media (max-width: 839px) {
   .app-shell {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .m3-nav-rail {
     display: none;
@@ -3732,13 +3755,13 @@ body.mode-simple .app-shell {
     font-size: 0.68rem;
   }
   .wardrobe-coverage-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .wardrobe-matrix-head {
     display: none;
   }
   .wardrobe-matrix-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 8px;
     padding-bottom: 12px;
   }
@@ -3772,7 +3795,7 @@ body.mode-simple .app-shell {
     border-radius: var(--md-sys-shape-corner-large);
   }
   .hero-verdict-card {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     padding: var(--md-space-5);
     border-radius: var(--md-sys-shape-corner-extra-large);
   }
@@ -3795,7 +3818,7 @@ body.mode-simple .app-shell {
     display: none;
   }
   .checkpoint-card {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--md-space-3);
   }
   .checkpoint-time-col {
