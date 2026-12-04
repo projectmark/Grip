@@ -1,6 +1,6 @@
 # Grip - Ride Or Die
 
-**Grip - Ride Or Die** (`v0.1.0-beta`) is een serverloze webapplicatie voor Nederlandse motorrijders die woon-werkverkeer, 15-minuten KNMI-weerdata, persoonlijke kledingkast-matching en brandstofkostenvergelijking samenbrengt in één snelle browser-app. Je opent de app rechtstreeks vanaf schijf (`file://`) of via GitHub Pages, zonder build-stap, bundlers of backend. Standaard start Grip in het Nederlands (`nl-NL`) en onder *Instellingen* schakel je direct om naar Engels (`en-GB`).
+**Grip - Ride Or Die** (`v0.1.1-beta`) is een serverloze webapplicatie voor Nederlandse motorrijders die woon-werkverkeer, 15-minuten KNMI-weerdata, persoonlijke kledingkast-matching en brandstofkostenvergelijking samenbrengt in één snelle browser-app. Je opent de app rechtstreeks vanaf schijf (`file://`) of via GitHub Pages, zonder build-stap, bundlers of backend. Standaard start Grip in het Nederlands (`nl-NL`) en onder *Instellingen* schakel je direct om naar Engels (`en-GB`).
 
 ---
 
@@ -142,9 +142,10 @@ De `WardrobeEngine` normaliseert uurlijkse data automatisch naar een 15-minuten 
 | [assets/grip-logo.svg](assets/grip-logo.svg) | Vector-logo van Grip |
 | [README.md](README.md) | Projectoverzicht, functies, architectuur en SemVer-beleid |
 | [CHANGELOG.md](CHANGELOG.md) | Chronologisch overzicht van versies en wijzigingen (Keep a Changelog 1.1.0) |
+| [GEMINI.md](GEMINI.md) | Verplichte agent-instructies voor SemVer 2.0.0, dubbele changelog-sync en Git-commits |
 | [css/m3-tokens.css](css/m3-tokens.css) | Design tokens voor Standaard (frosted glass) en Material Design 3 (licht & donker) |
 | [css/styles.css](css/styles.css) | Dual-theme component-, matrix-, grafiek-, changelog- en responsive stijlen |
-| [js/config.js](js/config.js) | Single source of truth: versie (`0.1.0-beta`), API-config, drempelwaarden, presets en validatiegrenzen |
+| [js/config.js](js/config.js) | Single source of truth: versie (`0.1.1-beta`), API-config, drempelwaarden, presets en validatiegrenzen |
 | [js/changelog-data.js](js/changelog-data.js) | Tweetalige SemVer-releasegegevens voor de in-app changelog onder *Uitleg* |
 | [js/i18n.js](js/i18n.js) | Tweetalige woordenboekmodule (`nl` standaard / `en`), datum-, getal- en valutaopmaak |
 | [js/state.js](js/state.js) | `StateStore` voor `localStorage`, invoervalidatie, JSON-back-up en schema v2 → v3 migratie |

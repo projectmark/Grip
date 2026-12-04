@@ -13,6 +13,39 @@
 
   const RELEASES = Object.freeze([
     {
+      version: '0.1.1-beta',
+      date: '2026-12-04',
+      stage: 'beta',
+      nl: {
+        title: 'Patchrelease · Horizontale overflow-fix, opschoning & Gemini-instructies',
+        summary:
+          'Voorkomt ongewenst horizontaal scrollen, schoont legacy-versieverwijzingen op en legt verplichte SemVer-, changelog- en commit-regels vast in GEMINI.md.',
+        added: [
+          'Projectinstructies in GEMINI.md met verplichte regels voor Semantic Versioning 2.0.0, dubbele changelog-synchronisatie (CHANGELOG.md + js/changelog-data.js) en het altijd committen van elke wijziging in Git.',
+        ],
+        changed: [
+          'Legacy-versiebadges en oude interne versieverwijzingen opgeruimd uit CHANGELOG.md, README.md, js/changelog-data.js, js/i18n.js en js/ui/guide.js.',
+        ],
+        fixed: [
+          'Ongewenste horizontale pagina-overflow voorkomen met overflow-x: clip en aangescherpte flex/grid-containment (minmax(0, 1fr) en min-width: 0) in css/styles.css.',
+        ],
+      },
+      en: {
+        title: 'Patch release · Horizontal overflow fix, cleanup & Gemini rules',
+        summary:
+          'Prevents unwanted horizontal scrolling, removes legacy version references, and adds mandatory SemVer, changelog, and Git commit rules in GEMINI.md.',
+        added: [
+          'Added GEMINI.md project instructions enforcing Semantic Versioning 2.0.0, dual changelog synchronization (CHANGELOG.md + js/changelog-data.js), and committing every change in Git.',
+        ],
+        changed: [
+          'Removed legacy version badges and old internal version references across CHANGELOG.md, README.md, js/changelog-data.js, js/i18n.js, and js/ui/guide.js.',
+        ],
+        fixed: [
+          'Prevented unwanted horizontal page scroll with overflow-x: clip and tightened flex/grid containment (minmax(0, 1fr) and min-width: 0) in css/styles.css.',
+        ],
+      },
+    },
+    {
       version: '0.1.0-beta',
       date: '2026-12-04',
       stage: 'beta',

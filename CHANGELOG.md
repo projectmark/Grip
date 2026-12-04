@@ -9,7 +9,15 @@ Vanaf **`0.1.0-beta`** volgt dit project [Semantic Versioning 2.0.0](https://sem
 
 ---
 
-## [Unreleased]
+## [0.1.1-beta] — 2026-12-04
+
+*Patchrelease in de bètafase.*
+
+### Toegevoegd
+- **Gemini / Agent-instructies ([GEMINI.md](GEMINI.md)):** projectregels toegevoegd die verplichten om bij elke wijziging Semantic Versioning 2.0.0 toe te passen, zowel [CHANGELOG.md](CHANGELOG.md) als [js/changelog-data.js](js/changelog-data.js) synchroon bij te werken en iedere afgeronde change direct in Git te committen.
+
+### Gewijzigd
+- **Versiegeschiedenis opgeschoond:** verouderde legacy-versiebadges en interne hernummeringsverwijzingen verwijderd uit [CHANGELOG.md](CHANGELOG.md), [README.md](README.md), [js/changelog-data.js](js/changelog-data.js), [js/i18n.js](js/i18n.js) en [js/ui/guide.js](js/ui/guide.js).
 
 ### Opgelost
 - **Horizontale overflow voorkomen ([css/styles.css](css/styles.css)):** `overflow-x: clip` toegevoegd op `html` en `body` (met behoud van `position: sticky` op navigatierail en bovenbalk), `width: 100%; max-width: 100%; min-width: 0` aangescherpt op de hoofdkolommen, bovenbalk, kaarten en `.hourly-scroll`, en mobiele `1fr`-grids omgezet naar `minmax(0, 1fr)`.
