@@ -7,8 +7,8 @@
   'use strict';
 
   const SEMVER_POLICY = Object.freeze({
-    nl: 'Vanaf 0.1.0-beta volgt Grip Semantic Versioning 2.0.0 (MAJOR.MINOR.PATCH[-prerelease]) en Keep a Changelog 1.1.0. Alle voorgaande iteraties vormden de alpha-testfase en zijn hernummerd naar 0.0.1-alpha t/m 0.0.5-alpha.',
-    en: 'Starting from 0.1.0-beta, Grip follows Semantic Versioning 2.0.0 (MAJOR.MINOR.PATCH[-prerelease]) and Keep a Changelog 1.1.0. All prior iterations formed the alpha testing phase and have been renumbered to 0.0.1-alpha through 0.0.5-alpha.',
+    nl: 'Vanaf 0.1.0-beta gebruikt Grip overzichtelijke versienummers (Semantic Versioning 2.0.0) en vaste kleurlabels: groen voor nieuwe functies, oranje voor wijzigingen en rood voor opgeloste problemen.',
+    en: 'Starting from 0.1.0-beta, Grip uses clear Semantic Versioning 2.0.0 release numbers and standardized color labels: green for new features, orange for changes, and red for fixes.',
   });
 
   /**
@@ -106,33 +106,50 @@
 
   const RELEASES = Object.freeze([
     {
+      version: '0.2.1-beta',
+      date: '2026-12-04',
+      stage: 'beta',
+      nl: {
+        title: 'Leesbaardere changelog & schrijfrichtlijnen',
+        summary:
+          'Alle release-omschrijvingen herschreven naar korte, begrijpelijke taal zonder technisch jargon.',
+        changed: [
+          'Alle changelog-versies herschreven naar heldere, compacte punten voor eindgebruikers.',
+          'Vaste richtlijnen toegevoegd om toekomstige updates overzichtelijk en begrijpelijk te beschrijven.',
+        ],
+      },
+      en: {
+        title: 'More readable changelog & writing guidelines',
+        summary:
+          'Rewrote all release notes into short, plain language free of technical jargon.',
+        changed: [
+          'Rewrote all changelog entries into clear, compact summaries for end users.',
+          'Added writing guidelines to keep future release notes concise and easy to read.',
+        ],
+      },
+    },
+    {
       version: '0.2.0-beta',
       date: '2026-12-04',
       stage: 'beta',
       nl: {
-        title: 'Changelog-tijdlijn & gestandaardiseerde groen/oranje/rood labels',
+        title: 'Changelog-tijdlijn & gekleurde labels',
         summary:
-          'Vernieuwt de in-app changelog tot een verticale release-tijdlijn met centrale Keep a Changelog 1.1.0-standaardisatie op het Grip-verkeerslichtpalet en klikbare typefilters.',
+          'De changelog-pagina heeft nu een overzichtelijke tijdlijn met gekleurde labels en filters.',
         added: [
-          'Verticale release-tijdlijn onder Uitleg → Changelog en versies met datum/versie-rail, continue verbindingslijn, release-nodes (Actueel, Beta, Alpha) en compacte overzichtsbadges per release.',
-          'Centrale CHANGE_TYPES-, CHANGE_TYPE_MAP- en RELEASE_STAGES-standaardisatie in js/changelog-data.js (groen: Toegevoegd, oranje: Gewijzigd / Verouderd, rood: Opgelost / Verwijderd / Beveiliging).',
-          'Klikbare typefilter- en legendabalk met aantallen om de tijdlijn direct op wijzigingstype te filteren.',
-        ],
-        changed: [
-          'Gestandaardiseerde groen/oranje/rood labelindeling vastgelegd in GEMINI.md, CHANGELOG.md en README.md voor alle toekomstige releases.',
+          'Verticale tijdlijn op de changelog-pagina met datum, versie, statusbadge en compacte tellingen per release.',
+          'Gestandaardiseerde groen-, oranje- en roodlabels voor nieuwe functies, wijzigingen en opgeloste problemen.',
+          'Klikbare filterknoppen boven de tijdlijn om direct op type wijziging te filteren.',
         ],
       },
       en: {
-        title: 'Changelog timeline & standardized green/orange/red labels',
+        title: 'Changelog timeline & color-coded labels',
         summary:
-          'Transforms the in-app changelog into a vertical release timeline with centralized Keep a Changelog 1.1.0 traffic-light labels and interactive type filter pills.',
+          'The changelog page now features a clean vertical timeline with color-coded labels and filters.',
         added: [
-          'Vertical release timeline under Guide → Changelog & Versions featuring a date/version rail, continuous spine, milestone nodes (Latest, Beta, Alpha), and compact per-release stat pills.',
-          'Centralized CHANGE_TYPES, CHANGE_TYPE_MAP, and RELEASE_STAGES standardization in js/changelog-data.js (green: Added, orange: Changed / Deprecated, red: Fixed / Removed / Security).',
-          'Interactive type filter and legend bar with item counts to filter the timeline by change category.',
-        ],
-        changed: [
-          'Documented the standardized green/orange/red changelog label schema across GEMINI.md, CHANGELOG.md, and README.md for future releases.',
+          'Vertical timeline on the changelog page showing dates, versions, status badges, and per-release counts.',
+          'Standardized green, orange, and red labels for new features, changes, and fixes.',
+          'Clickable filter pills above the timeline to filter directly by change type.',
         ],
       },
     },
@@ -141,31 +158,27 @@
       date: '2026-12-04',
       stage: 'beta',
       nl: {
-        title: 'Patchrelease · Horizontale overflow-fix, opschoning & Gemini-instructies',
+        title: 'Lay-outfix & opschoning',
         summary:
-          'Voorkomt ongewenst horizontaal scrollen, schoont legacy-versieverwijzingen op en legt verplichte SemVer-, changelog- en commit-regels vast in GEMINI.md.',
-        added: [
-          'Projectinstructies in GEMINI.md met verplichte regels voor Semantic Versioning 2.0.0, dubbele changelog-synchronisatie (CHANGELOG.md + js/changelog-data.js) en het altijd committen van elke wijziging in Git.',
-        ],
+          'Oplossing voor ongewenst zijwaarts scrollen en algemene opschoning van de app.',
         changed: [
-          'Legacy-versiebadges en oude interne versieverwijzingen opgeruimd uit CHANGELOG.md, README.md, js/changelog-data.js, js/i18n.js en js/ui/guide.js.',
+          'Algemene opschoning van verouderde tekst- en versieverwijzingen.',
+          'Interne richtlijnen toegevoegd voor consistente versie- en updateverwerking.',
         ],
         fixed: [
-          'Ongewenste horizontale pagina-overflow voorkomen met overflow-x: clip en aangescherpte flex/grid-containment (minmax(0, 1fr) en min-width: 0) in css/styles.css.',
+          'Ongewenst horizontaal scrollen opgelost op mobiel en desktop.',
         ],
       },
       en: {
-        title: 'Patch release · Horizontal overflow fix, cleanup & Gemini rules',
+        title: 'Layout fix & general cleanup',
         summary:
-          'Prevents unwanted horizontal scrolling, removes legacy version references, and adds mandatory SemVer, changelog, and Git commit rules in GEMINI.md.',
-        added: [
-          'Added GEMINI.md project instructions enforcing Semantic Versioning 2.0.0, dual changelog synchronization (CHANGELOG.md + js/changelog-data.js), and committing every change in Git.',
-        ],
+          'Fixed unwanted sideways scrolling and cleaned up outdated references.',
         changed: [
-          'Removed legacy version badges and old internal version references across CHANGELOG.md, README.md, js/changelog-data.js, js/i18n.js, and js/ui/guide.js.',
+          'Cleaned up outdated text and version references across the app.',
+          'Added internal guidelines for consistent version and release updates.',
         ],
         fixed: [
-          'Prevented unwanted horizontal page scroll with overflow-x: clip and tightened flex/grid containment (minmax(0, 1fr) and min-width: 0) in css/styles.css.',
+          'Fixed unwanted horizontal scrolling on mobile and desktop screens.',
         ],
       },
     },
@@ -174,51 +187,49 @@
       date: '2026-12-04',
       stage: 'beta',
       nl: {
-        title: 'Eerste bètarelease · Dual-theme UI, hybride Cockpit & SemVer',
+        title: 'Eerste bètarelease · Vernieuwde Cockpit & twee thema’s',
         summary:
-          'Eerste bètarelease onder SemVer 2.0.0 met twee schakelbare designtalen, vernieuwde hybride Cockpit, uniforme caching, herschreven documentatie en ingebouwde changelog.',
+          'Grote stap naar de bètafase met twee visuele stijlen, een overzichtelijkere Cockpit en een ingebouwde changelog.',
         added: [
-          'Eerste bètarelease onder Semantic Versioning 2.0.0 (0.1.0-beta) met formele SemVer-metadata in js/config.js en appVersion in JSON-back-ups.',
-          'Twee schakelbare designtalen op het Ride Or Die-palet: Standaard (gelaagd frosted glass, 1px lichtranden en subtiele functionele glows) en zuiver Material Design 3 (matte tonale vlakken en shape-morphing zonder glows), beide in Licht, Automatisch en Donker.',
-          'Hybride Cockpit met prominente Ochtendrit- en Avondrit-kaarten naast elkaar, inclusief eigen KPI-balk (Temp, Regen, Stoten), statusbadge, ritconclusie en klikbare uitwijktip.',
-          'Snelle ⇄ Wissel-knop in de bovenbalk om vertrek en bestemming vanuit elk scherm direct om te draaien.',
-          'In-app leesbare en doorzoekbare Changelog en versies onder Uitleg, inclusief directe snelknop met actuele versie onder Instellingen.',
+          'Keuze uit twee visuele stijlen onder Instellingen: Standaard (glas-effect) en Material Design 3 (strak en contrastrijk), beide in Licht, Automatisch en Donker.',
+          'Vernieuwde Cockpit met duidelijke kaarten voor de ochtend- en avondrit naast elkaar, inclusief temperatuur, regen, windstoten en klikbare vertrektips.',
+          'Snelle wisselknop in de bovenbalk om vertrek en bestemming vanaf elk scherm om te draaien.',
+          'Ingebouwde changelog onder Uitleg en een directe snelknop onder Instellingen.',
         ],
         changed: [
-          'README.md en de ingebouwde Uitleg volledig herschreven op basis van een volledige code-analyse (inclusief alle drempels, neerslag-/wind-/koude-/hitte-/herfstregels, zonnestand, kledingkastlogica, cache-TTL’s en databronnen).',
-          'Uniforme CacheStore (js/cache-store.js) met Europe/Amsterdam-daggrenzen, vooraf geparste Float64Array epoch-timestamps voor kwartier-matching en niet-blokkerend laden van CBS StatLine-pompprijzen.',
-          'Standaard-thema aangescherpt en Material Design 3-contrast en tonale tokens verbeterd.',
+          'Uitlegpagina volledig vernieuwd met actuele beschrijvingen van het puntensysteem, kledingadvies en databronnen.',
+          'Snelheidsverbeteringen bij het opstarten en het ophalen van weer-, route- en brandstofgegevens.',
+          'Vormgeving en contrast van beide thema’s verder verfijnd.',
         ],
         fixed: [
-          'Randclipping voorkomen bij teruglopende gesegmenteerde knoppenbalken (o.a. op smallere schermen).',
-          'Dode verwijzingen naar de verwijderde reference/-map opgeruimd uit CHANGELOG.md, README.md en js/score-engine.js.',
+          'Randen van knoppenbalken worden op smallere schermen niet langer afgesneden.',
+          'Verouderde verwijzingen opgeruimd.',
         ],
         removed: [
-          'Catppuccin-thema’s, zware 4-assige Roboto Flex-fontbundel, gekartelde bloem-/scallop-maskers, muisvolgende orbs, dubbele desktop-actieknoppen en de legacy reference/-map.',
+          'Overbodige thema’s, zware lettertypebundels en dubbele knoppen verwijderd voor een lichtere en rustigere app.',
         ],
       },
       en: {
-        title: 'First beta release · Dual-theme UI, hybrid Cockpit & SemVer',
+        title: 'First beta release · Redesigned Cockpit & dual themes',
         summary:
-          'First beta release under SemVer 2.0.0 with two switchable design languages, hybrid Cockpit ride cards, unified caching, rewritten documentation, and an in-app changelog.',
+          'First beta milestone featuring two visual styles, side-by-side commute cards, and an in-app changelog.',
         added: [
-          'First beta release under Semantic Versioning 2.0.0 (0.1.0-beta) with SemVer metadata in js/config.js and appVersion in JSON backups.',
-          'Two switchable design languages on the Ride Or Die palette: Default (layered frosted glass, 1px specular borders, and subtle functional glows) and pure Material Design 3 (high-contrast matte tonal surfaces and shape morphing without glows), both in Light, Automatic, and Dark.',
-          'Hybrid Cockpit with prominent side-by-side Morning and Evening Ride cards featuring per-leg KPI strips (Temp, Rain, Gusts), status badges, ride summaries, and one-click departure tips.',
-          'Quick ⇄ Swap button in the top bar to reverse departure and destination from any screen.',
-          'In-app readable and searchable Changelog & Versions tab inside Guide, plus a direct versioned shortcut button under Settings.',
+          'Choice of two visual styles in Settings: Default (frosted glass) and Material Design 3 (clean, high-contrast surfaces), both in Light, Automatic, and Dark.',
+          'Redesigned Cockpit with side-by-side Morning and Evening Ride cards showing temperature, rain, gusts, and clickable departure tips.',
+          'Quick swap button in the top bar to reverse origin and destination from any screen.',
+          'In-app changelog under Guide with a direct shortcut in Settings.',
         ],
         changed: [
-          'Completely rewrote README.md and the built-in Guide from a full codebase audit (covering all scoring rules, rain/wind/cold/heat/autumn penalties, solar glare, wardrobe matching, cache TTLs, and data sources).',
-          'Unified CacheStore (js/cache-store.js) with Europe/Amsterdam day boundaries, pre-parsed Float64Array epoch timestamps for 15-min slot matching, and non-blocking CBS StatLine fuel fetching.',
-          'Refined the Default theme and improved Material Design 3 contrast and tonal tokens.',
+          'Rewrote the Guide page with up-to-date explanations of scoring rules, gear advice, and data sources.',
+          'Performance improvements for startup and loading weather, route, and fuel data.',
+          'Refined styling and contrast across both themes.',
         ],
         fixed: [
-          'Prevented border clipping on wrapped segmented button bars.',
-          'Cleaned up dead links to the removed reference/ directory across CHANGELOG.md, README.md, and js/score-engine.js.',
+          'Fixed clipped borders on wrapped button bars on narrower screens.',
+          'Cleaned up outdated references.',
         ],
         removed: [
-          'Catppuccin themes, heavy 4-axis Roboto Flex font bundle, jagged scallop masks, cursor-tracking orbs, duplicate desktop topbar action buttons, and the legacy reference/ directory.',
+          'Removed unused themes, heavy font bundles, and duplicate buttons for a lighter, cleaner app.',
         ],
       },
     },
@@ -227,43 +238,35 @@
       date: '2026-12-01',
       stage: 'alpha',
       nl: {
-        title: 'Alpha-testfase · Tweetaligheid, modulaire UI & native motion',
+        title: 'Tweetaligheid, vloeiendere animaties & verbeteringen',
         summary:
-          'Introduceerde Nederlandse en Engelse ondersteuning, native WAAPI-animaties zonder vendor-bundels, opgesplitste UI-modules en moderne toegankelijkheid.',
+          'Engelse taalondersteuning toegevoegd en de app sneller, lichter en toegankelijker gemaakt.',
         added: [
-          'Tweetalige interface (js/i18n.js) met Nederlands als standaard en Engels als tweede taal, inclusief locale-afhankelijke notatie (nl-NL / en-GB) en directe hervertaling in het geheugen.',
-          'Eigen kaart Taal / Language onder Instellingen (opgeslagen in localStorage en JSON-back-ups).',
+          'Volledige Engelse vertaling naast Nederlands, direct te wisselen onder Instellingen.',
         ],
         changed: [
-          '290 KB externe vendor-bibliotheken vervangen door native Web Animations API-interacties (js/m3-expressive.js) met respect voor prefers-reduced-motion.',
-          'Monolithische UI-renderer opgesplitst in gerichte modules onder js/ui/ (core, cockpit, route, wardrobe, garage, profiles-settings, guide).',
-          'Gedeelde CacheStore geëxtraheerd, OSRM-geometrie vereenvoudigd (overview=simplified), en fetch-privacy aangescherpt (credentials: omit, referrerPolicy: no-referrer).',
-          'Moderne HTML5/a11y-verbeteringen toegevoegd (<dialog>, <search>, popover, inert en volledige toetsenbordnavigatie op comboboxes).',
+          'Externe bibliotheken verwijderd en vervangen door lichtere, vloeiendere animaties.',
+          'Algemene verbeteringen onder de motorkap voor snellere weergave, betere privacy en toetsenbordbediening.',
         ],
         fixed: [
-          'Dubbele entree-animaties bij eerste pagina-load en schermwissels opgelost.',
-          'Hover-clipping op dagelijkse vooruitblik- en lijstkaarten voorkomen.',
-          'Bovenbalk-iconen, profielpil en labels op een uniforme 44px-middenlijn uitgelijnd.',
+          'Dubbele startanimaties bij het openen en wisselen van schermen opgelost.',
+          'Kleine weergavefouten bij kaarten en uitlijning in de bovenbalk opgelost.',
         ],
       },
       en: {
-        title: 'Alpha testing · Bilingual UI, modular views & native motion',
+        title: 'Bilingual support, smoother motion & polish',
         summary:
-          'Introduced Dutch and English localization, zero-dependency WAAPI motion, split UI view modules, and modern web accessibility.',
+          'Added English language support and made the app faster, lighter, and more accessible.',
         added: [
-          'Bilingual interface (js/i18n.js) defaulting to Dutch with full English support, locale-aware formatting (nl-NL / en-GB), and instant in-memory re-translation.',
-          'Dedicated Language card under Settings persisted in localStorage and JSON backups.',
+          'Full English translation alongside Dutch, switchable anytime in Settings.',
         ],
         changed: [
-          'Replaced 290 KB of vendor libraries with native Web Animations API motion (js/m3-expressive.js) respecting prefers-reduced-motion.',
-          'Split the monolithic UI renderer into focused modules under js/ui/ (core, cockpit, route, wardrobe, garage, profiles-settings, guide).',
-          'Extracted shared CacheStore, simplified OSRM geometry (overview=simplified), and hardened fetch privacy (credentials: omit, referrerPolicy: no-referrer).',
-          'Adopted modern HTML5/a11y primitives (<dialog>, <search>, popover, inert, and full keyboard navigation for comboboxes).',
+          'Replaced heavy external libraries with lighter, smoother native animations.',
+          'Under-the-hood improvements for faster rendering, stronger privacy, and keyboard navigation.',
         ],
         fixed: [
-          'Eliminated double entrance animations on initial load and view switches.',
-          'Prevented hover clipping on daily forecast and timeline cards.',
-          'Aligned top bar icons, profile pill, and labels on a uniform 44px centerline.',
+          'Fixed double entrance animations on load and screen switches.',
+          'Fixed minor card clipping and top bar alignment issues.',
         ],
       },
     },
@@ -272,33 +275,31 @@
       date: '2026-11-19',
       stage: 'alpha',
       nl: {
-        title: 'Alpha-testfase · Doorzoekbare Uitleg, Grip-logo & zero-hardcoding',
+        title: 'Doorzoekbare Uitleg, nieuw logo & snellere app',
         summary:
-          'Vervangt de info-modal door het hoofdtabblad Uitleg, voegt het vectorlogo met dynamisch browsertabblad toe en centraliseert alle constanten.',
+          'Eigen Uitleg-tabblad met zoekfunctie, herkenbaar Grip-logo en snellere berekeningen.',
         added: [
-          'Doorzoekbaar hoofdtabblad Uitleg met categoriefilters, realtime zoekbalk, live score-opbouw, drempeltabellen en databronstatus.',
-          'Vectorlogo (assets/grip-logo.svg) en dynamisch browsertabblad met weer-emoji, temperatuur, korte dagstatus en live SVG-favicon.',
-          'Zero-hardcoding configuratie in js/config.js inclusief automatische synchronisatie van HTML-slidergrenzen via syncStaticBoundsFromConfig().',
+          'Volwaardig tabblad Uitleg met zoekbalk, categoriefilters, actuele score-opbouw en status van databronnen.',
+          'Nieuw Grip-logo en live weerstatus (temperatuur en advies) direct in het browsertabblad.',
         ],
         changed: [
-          'Weercache verruimd naar 30 minuten met hergebruik van volledige vertrekdata voor nabijgelegen checkpoints (full → slim), plus L1+L2 caching voor OSRM (30 dagen), stadzoeker (7 dagen) en CBS (12 uur).',
-          'Synchrone herberekening in het geheugen (rescoreCommuteTrip) bij aanpassingen aan kledingkast, tolerantie of vertrektijden.',
-          'Alle zichtbare merkvermeldingen en metadata gelijkgetrokken naar Grip en Grip - Ride Or Die.',
+          'Weer-, route- en brandstofgegevens worden slimmer bewaard zodat de app sneller laadt.',
+          'Aanpassingen aan kleding, voorkeuren of vertrektijden werken de ritscore nu direct bij zonder opnieuw te laden.',
+          'Naamgeving overal gelijkgetrokken naar Grip - Ride Or Die.',
         ],
       },
       en: {
-        title: 'Alpha testing · Searchable Guide, Grip branding & zero hardcoding',
+        title: 'Searchable Guide, new logo & faster updates',
         summary:
-          'Replaced the old info modal with a dedicated searchable Guide tab, added the vector logo with a dynamic weather tab, and centralized all constants.',
+          'Dedicated searchable Guide tab, new Grip branding, and instant score recalculation.',
         added: [
-          'Searchable Guide main tab with category tabs, live search, current score breakdown, threshold tables, and data source status.',
-          'Vector logo (assets/grip-logo.svg) and dynamic browser tab showing live weather emoji, temperature, verdict, and live SVG favicon.',
-          'Zero-hardcoding configuration in js/config.js with automatic HTML slider bound synchronization via syncStaticBoundsFromConfig().',
+          'Dedicated Guide tab with live search, category filters, current score breakdown, and data source status.',
+          'New Grip logo and live weather status (temperature and verdict) directly in the browser tab.',
         ],
         changed: [
-          'Extended weather cache to 30 minutes with full-to-slim origin reuse for route checkpoints, plus L1+L2 caching for OSRM (30 days), geocoding (7 days), and CBS (12 hours).',
-          'Synchronous in-memory rescoring (rescoreCommuteTrip) when changing wardrobe items, tolerances, or departure times.',
-          'Unified all visible titles, metadata, and docs under Grip and Grip - Ride Or Die.',
+          'Smarter caching for weather, route, and fuel data so the app loads noticeably faster.',
+          'Changes to gear, preferences, or departure times now recalculate scores instantly without reloading data.',
+          'Unified app naming under Grip - Ride Or Die.',
         ],
       },
     },
@@ -307,33 +308,31 @@
       date: '2026-11-19',
       stage: 'alpha',
       nl: {
-        title: 'Alpha-testfase · Kledingkast (Regulier vs. Gore-Tex) & brandstofgrafiek',
+        title: 'Kledingkast & vernieuwde brandstofgrafiek',
         summary:
-          'Introduceerde het eigen tabblad Kledingkast met bijbehorende matching-engine, aparte heen/terug-regentolerantie en de vernieuwde SVG-brandstofgrafiek.',
+          'Eigen kledingkast voor persoonlijke uitrusting, aparte regentolerantie per rit en een interactieve brandstofgrafiek.',
         added: [
-          'Dedicated Kledingkast (js/wardrobe-engine.js) met een 3 × 2-matrix per zone (jas, broek, handschoenen, laarzen) voor reguliere vs. waterdichte (Gore-Tex) kleding.',
-          'Instelbare seizoensgrenzen (standaard < 9 °C winter, 9–18 °C mid-season, > 18 °C zomer), 4 startpresets, 11 extra lagen en een live 3 × 3-dekkingsmatrix.',
-          'Aparte regentolerantie voor ochtend- en avondrit onder Profielen en automatische profielmigratie van schema v2 naar schemaVersion: 3.',
-          'Initiële README.md met projectoverzicht.',
+          'Tabblad Kledingkast om eigen motorjassen, broeken, handschoenen en laarzen (regulier of waterdicht) per seizoen bij te houden.',
+          'Instelbare seizoensgrenzen, extra lagen, startpresets en een overzicht van je kledingdekking.',
+          'Aparte regentolerantie voor de ochtend- en avondrit onder Profielen.',
         ],
         changed: [
-          'Interactieve SVG-brandstofprijstrendgrafiek met schakelbare series, crosshair-tooltip en tabulaire typografie.',
-          'Uitgebalanceerde Cockpit-kaarten voor Persoonlijk uitrustingsadvies en Actueel weer en pompkoers (met 14-daagse minisparkline).',
+          'Interactieve brandstofgrafiek met betere leesbaarheid en duidelijke prijstrends.',
+          'Overzichtelijkere kaarten op de Cockpit voor kledingadvies, actueel weer en brandstofprijs.',
         ],
       },
       en: {
-        title: 'Alpha testing · Wardrobe (Regular vs. Gore-Tex) & fuel trend chart',
+        title: 'Wardrobe & redesigned fuel trend chart',
         summary:
-          'Introduced the dedicated Wardrobe tab and matching engine, separate outbound/return rain tolerance, and the interactive SVG fuel trend chart.',
+          'Personal gear wardrobe, separate rain tolerance per commute leg, and an interactive fuel chart.',
         added: [
-          'Dedicated Wardrobe engine (js/wardrobe-engine.js) with a 3 × 2 inventory matrix per zone (jacket, pants, gloves, boots) separating regular vs. waterproof (Gore-Tex) gear.',
-          'Adjustable season temperature sliders (defaults < 9 °C winter, 9–18 °C mid-season, > 18 °C summer), 4 starter presets, 11 extra layers, and a live 3 × 3 coverage matrix.',
-          'Independent morning and evening rain tolerances under Profiles plus automatic schema v2 to schemaVersion: 3 migration.',
-          'Initial README.md project documentation.',
+          'Wardrobe tab to track your jackets, pants, gloves, and boots (regular or waterproof) across seasons.',
+          'Adjustable season thresholds, extra layers, starter presets, and a live gear coverage overview.',
+          'Separate rain tolerance settings for morning and evening rides under Profiles.',
         ],
         changed: [
-          'Interactive SVG fuel price trend chart with toggleable series pills, crosshair tooltip, and tabular typography.',
-          'Balanced Cockpit cards for Personal Gear Advice and Live Weather & Fuel Rate (with 14-day mini sparkline).',
+          'Interactive fuel price trend chart with improved readability.',
+          'Cleaner Cockpit cards for personal gear advice, current weather, and fuel rates.',
         ],
       },
     },
@@ -342,27 +341,27 @@
       date: '2026-11-18',
       stage: 'alpha',
       nl: {
-        title: 'Alpha-testfase · Eerste complete v2-webapplicatie zonder build-stap',
+        title: 'Eerste complete versie van de web-app',
         summary:
-          'Bouwde de interactieve serverloze app met 15-minuten routeanalyse, KNMI-weerdata, CBS-brandstofvergelijker, profielen en Stuurmodus.',
+          'Volledige app met routeweer per kwartier, brandstofvergelijker, profielen en Stuurmodus.',
         added: [
-          'Volledige client-side app architectuur via classic IIFE-modules op window.GRIP (direct te openen via file:// zonder CORS-fouten).',
-          '15-minuten routeanalyse (js/route-engine.js) met OSRM-wegroutering, zijwindberekening, laagstaande-zoncontrole en uitwijkvensters (-30 tot +90 min).',
-          'Live KNMI Harmonie-AROME 2 km-weermodel via Open-Meteo (js/weather-service.js) voor actueel weer, 27-uurs trend en 7-daagse vooruitblik.',
-          'CBS StatLine 80416NED-brandstofvergelijker (js/fuel-service.js) met motor- en autopresets, 4 pompmodi en verbruiksvergelijking.',
-          'Lokale profielen met JSON-back-up, anonieme start (Utrecht → Amersfoort), Instellingen (licht/auto/donker, alleen eindscore tonen) en Stuur-/kioskmodus (#simple / #fullscreen).',
+          'Complete web-app die direct in de browser werkt zonder installatie of account.',
+          'Routeanalyse per kwartier langs je woon-werktraject inclusief zijwind, laagstaande zon en uitwijktijden.',
+          'Actueel weer, uurlijkse trend en 7-daagse vooruitblik op basis van KNMI-weerdata, inclusief stadzoeker en GPS.',
+          'Brandstofvergelijker op basis van Nederlandse pompprijzen voor motor versus auto.',
+          'Lokale profielen met back-upfunctie, licht/donker thema en schermvullende Stuurmodus.',
         ],
       },
       en: {
-        title: 'Alpha testing · First complete zero-build web application',
+        title: 'First complete web app version',
         summary:
-          'Built the serverless interactive web app featuring 15-minute corridor checkpoints, KNMI weather, CBS fuel comparator, local profiles, and Handlebar Mode.',
+          'Full app with 15-minute route weather, fuel comparator, local profiles, and Handlebar Mode.',
         added: [
-          'Complete client-side app architecture using classic IIFE modules on window.GRIP (opens directly via file:// with no build step or CORS issues).',
-          '15-minute route analysis (js/route-engine.js) with OSRM road routing, crosswind calculation, low sun glare detection, and departure windows (-30 to +90 min).',
-          'Live KNMI Harmonie-AROME 2 km weather model via Open-Meteo (js/weather-service.js) for current weather, 27-hour strip, and 7-day outlook.',
-          'CBS StatLine 80416NED fuel comparator (js/fuel-service.js) with motorcycle and car presets, 4 pump modes, and commute cost comparison.',
-          'Local profiles with JSON backup, anonymous defaults (Utrecht → Amersfoort), Settings (light/auto/dark, clean score-only mode), and Handlebar/Kiosk mode (#simple / #fullscreen).',
+          'Complete web app that runs directly in the browser without installation or an account.',
+          '15-minute route weather analysis including crosswinds, low sun glare, and alternative departure times.',
+          'Live weather, hourly trend, and 7-day forecast using KNMI data, with city search and GPS.',
+          'Fuel cost comparator based on Dutch pump prices comparing motorcycle vs. car.',
+          'Local profiles with backup support, light/dark themes, and fullscreen Handlebar Mode.',
         ],
       },
     },
@@ -371,19 +370,19 @@
       date: '2026-11-18',
       stage: 'alpha',
       nl: {
-        title: 'Alpha-testfase · Initiële architectuur & puntensysteem',
+        title: 'Eerste opzet & puntensysteem',
         summary:
-          'Eerste vastlegging van het motorweer-puntensysteem en de oorspronkelijke Ride Or Die-referentiespecificatie.',
+          'Basis van het motorweer-verkeerslicht en het puntensysteem vastgelegd.',
         added: [
-          'Oorspronkelijke architectuur, verkeerslichtverdict (Ride On / Opletten / Die Hard Only) en puntensysteemspecificatie vastgelegd als startpunt voor de doorontwikkeling.',
+          'Eerste opzet van het motorweer-advies (Ride On, Opletten, Die Hard Only) en de bijbehorende rekenregels.',
         ],
       },
       en: {
-        title: 'Alpha testing · Initial architecture & point system specification',
+        title: 'Initial concept & scoring model',
         summary:
-          'Initial definition of the motorcycle weather scoring model and the original Ride Or Die reference specification.',
+          'Laid down the foundation for the motorcycle weather traffic-light verdict and scoring model.',
         added: [
-          'Defined the initial architecture, traffic-light verdict tiers (Ride On / Caution / Die Hard Only), and point deduction model as the foundation for further development.',
+          'Initial design of the motorcycle weather verdict (Ride On, Caution, Die Hard Only) and scoring rules.',
         ],
       },
     },

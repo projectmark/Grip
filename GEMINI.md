@@ -25,6 +25,16 @@ Werk bij elke wijziging **beide** changelog-bestanden direct bij onder het nieuw
    - **Groen (`green`):** `added` (`+` · *Toegevoegd* / *Added*) — nieuwe functies en uitbreidingen.
    - **Oranje (`orange`):** `changed` (`~` · *Gewijzigd* / *Changed*) en `deprecated` (`!` · *Verouderd* / *Deprecated*) — aanpassingen of uitfaseringen van bestaande functionaliteit.
    - **Rood (`red`):** `fixed` (`✓` · *Opgelost* / *Fixed*), `removed` (`−` · *Verwijderd* / *Removed*) en `security` (`⚑` · *Beveiliging* / *Security*) — bugfixes, verwijderingen en beveiligingsaanpassingen.
+4. **Schrijfstijl voor eindgebruikers (verplicht):**
+   - Schrijf elk changelog-punt vanuit het perspectief van de eindgebruiker (motorrijder), niet vanuit de ontwikkelaar.
+   - **Geen technisch jargon:** vermeld geen bestandsnamen (`css/styles.css`, `js/...`), functienamen, CSS-eigenschappen (`overflow-x`, `minmax`), interne variabelen, schema-versies of API-parameters.
+   - **Compact en scanbaar:** houd ieder punt bij voorkeur op één korte, concrete zin.
+   - **Groepeer technische wijzigingen:** vat refactoring, caching, CSS-fixes of achter-de-schermen-werk samen in heldere taal, bijvoorbeeld:
+     - *Wel:* `"Horizontaal verspringen van de pagina opgelost op mobiel en desktop."`
+     - *Niet:* `"overflow-x: clip en minmax(0, 1fr) toegevoegd in css/styles.css."`
+     - *Wel:* `"Snelheidsverbeteringen bij het ophalen van weer-, route- en brandstofgegevens."`
+     - *Niet:* `"Uniforme CacheStore met Float64Array epoch-timestamps en niet-blokkerende CBS-fetch."`
+     - *Wel:* `"Algemene verbeteringen onder de motorkap voor betrouwbaarheid en onderhoud."`
 
 ## 3. Altijd iedere change committen in Git
 

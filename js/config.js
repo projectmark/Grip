@@ -8,7 +8,7 @@
   const APP_META = {
   name: 'Grip',
   subtitle: 'Ride Or Die',
-  version: '0.2.0-beta',
+  version: '0.2.1-beta',
   releaseStage: 'beta',
   semverSpec: 'SemVer 2.0.0',
   storageKey: 'grip_ride_or_die_v2',
